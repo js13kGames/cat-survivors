@@ -1,6 +1,44 @@
+import { addTextParticle, drawText, drawTextParticles } from "./bubble";
+import {
+  color_debug_red,
+  color_deco_base,
+  color_deco_hl,
+  color_gray,
+  color_ground,
+  color_shadows,
+  color_stroke_black,
+} from "./colors";
+import { DEBUG_RADIUS, WORLD_SCALE_Y } from "./const";
 import { captureVideo } from "./dev/capture-video";
-import { ctx, pointerIsDown, pointerX, pointerY } from "./system";
-import { zzfx } from "./zzfx";
+import { addXpDrop, drawDrop, DropItem, drops, type Drop } from "./drops";
+import { EntityType } from "./entity_type";
+import {
+  beginFrame,
+  ctx,
+  dt,
+  endFrame,
+  gameHeight,
+  gameWidth,
+  keyboardDown,
+  keyboardIsDown,
+  pointerIsDown,
+  pointerX,
+  pointerY,
+  rawDeltaTime,
+  time,
+} from "./system";
+import {
+  getHpMax,
+  getMagnetRadius,
+  getMoveSpeed,
+  getPawDamage,
+  getPawDistance,
+  getPawReloadSpeed,
+  levelUpScreen,
+  openLevelUp,
+  UpgradeKind,
+} from "./upgrade";
+import { reach } from "./utils";
 
 // const svgText =
 //   '<svg xmlns="http://www.w3.org/2000/svg" width="47.4" height="40.65" viewBox="21 18.5 158 135.5"><path d="M25,50 l150,0 0,100 -150,0 z" stroke-width="4" stroke="black" fill="rgb(128,224,255)" fill-opacity="1" ></path><path shape-rendering="crispEdges" d="M25,50 L175,150 M25,150 L175,50" stroke-width="4" stroke="black" fill="black" ></path><g transform="translate(0,0)" stroke-width="4" stroke="black" fill="none" ><circle cx="100" cy="30" r="7.5" fill="black" ></circle><circle cx="70" cy="30" r="7.5" fill="black" ></circle><circle cx="130" cy="30" r="7.5" fill="black" ></circle></g></svg>';
@@ -8,16 +46,19 @@ import { zzfx } from "./zzfx";
 // const imgElement = new Image();
 // imgElement.src = svgDataUri;
 
-captureVideo();
-
-let frameIndex = 0;
-let time = 0;
+if (__DEBUG_MODE__) {
+  captureVideo();
+}
 
 interface Entity {
-  type: number;
+  type: EntityType;
   hp: number;
+  hpMax: number;
   x: number;
   y: number;
+  shadowSize: number;
+  radius: number;
+  hit: number;
 }
 
 interface Cat extends Entity {
@@ -29,11 +70,16 @@ interface Cat extends Entity {
   y2: number;
   x3: number;
   y3: number;
+  xp: number;
+  level: number;
+  hitRadius: number;
+  wobble: number;
 }
 
 let cat: Cat = {
   type: 0,
   hp: 100,
+  hpMax: 100,
   x: -5,
   y: 0,
   x0: 0,
@@ -44,13 +90,21 @@ let cat: Cat = {
   y2: 0,
   x3: -10 - 10 - 20,
   y3: 0,
+  hit: 0,
+  shadowSize: 12,
+  radius: 15,
+  hitRadius: 15,
+  xp: 0,
+  level: 0,
+  wobble: 0,
 };
 
 let catMoveSpeed = 0;
 let catMoveDirection = 0;
 
 let cameraX = cat.x;
-let cameraY = cat.y;
+let cameraY = cat.y * WORLD_SCALE_Y;
+let cameraShake = 0;
 
 interface Decor {
   x: number;
@@ -58,9 +112,8 @@ interface Decor {
 }
 
 interface Enemy extends Entity {
-  x: number;
-  y: number;
-  hp: number;
+  moveTime: number;
+  attackTimer: number;
 }
 
 const decor: Decor[] = [];
@@ -74,26 +127,71 @@ for (let i = 0; i < 1000; ++i) {
 }
 
 for (let i = 0; i < 1000; ++i) {
-  enemies.push({
-    type: 1,
-    x: Math.random() * 1000,
-    y: Math.random() * 1000,
-    hp: 50,
-  });
+  if (Math.random() > 0.8) {
+    enemies.push({
+      type: EntityType.Enemy,
+      x: Math.random() * 1000,
+      y: Math.random() * 1000,
+      hp: 20,
+      hpMax: 20,
+      moveTime: 10 * Math.random(),
+      shadowSize: 8,
+      radius: 10,
+      hit: 0,
+      attackTimer: 0,
+    });
+  } else {
+    enemies.push({
+      type: EntityType.Enemy,
+      x: Math.random() * 1000,
+      y: Math.random() * 1000,
+      hp: 5,
+      hpMax: 5,
+      moveTime: 20 * Math.random(),
+      shadowSize: 4,
+      radius: 5,
+      hit: 0,
+      attackTimer: 0,
+    });
+  }
 }
 
+const updateHitCounter = (entity: Entity) => {
+  if (entity.hit > 0) {
+    entity.hit = Math.max(0, entity.hit - dt * 8);
+  }
+};
+
+const getNextLevelXp = () => (cat.level + 1) * 20;
+
 const updateCat = () => {
-  const jdx = pointerX - cameraX - cat.x0;
-  const jdy = pointerY - cameraY - cat.y0;
+  const dhp = getHpMax() - cat.hpMax;
+  if (dhp > 0) {
+    cat.hpMax += dhp;
+    cat.hp += dhp;
+  }
+  updateHitCounter(cat);
+  cat.wobble = reach(cat.wobble, 0, dt * 4);
+  const kdx =
+    (keyboardIsDown["ArrowRight"] | keyboardIsDown["KeyD"]) -
+    (keyboardIsDown["ArrowLeft"] | keyboardIsDown["KeyA"]);
+  const kdy =
+    (keyboardIsDown["ArrowDown"] | keyboardIsDown["KeyS"]) -
+    (keyboardIsDown["ArrowUp"] | keyboardIsDown["KeyW"]);
+  const isKeyboard = kdx || kdy;
+  const jdx = isKeyboard ? kdx : pointerX - cameraX - cat.x0;
+  const jdy = isKeyboard ? kdy : pointerY - cameraY - cat.y0 * WORLD_SCALE_Y;
+
   catMoveDirection = Math.atan2(jdy, jdx);
-  catMoveSpeed = pointerIsDown ? Math.min(1, Math.hypot(jdy, jdx)) : 0;
-  const moveVelocity = 2 * catMoveSpeed;
+  catMoveSpeed =
+    pointerIsDown || isKeyboard ? Math.min(1, Math.hypot(jdy, jdx)) : 0;
+  const moveVelocity = getMoveSpeed() * catMoveSpeed;
 
   const moveX = Math.cos(catMoveDirection) * moveVelocity;
   const moveY = Math.sin(catMoveDirection) * moveVelocity;
 
-  cat.x0 += 0.2 * moveX;
-  cat.y0 += 0.2 * moveY;
+  cat.x0 += 20 * dt * moveX;
+  cat.y0 += 20 * dt * moveY;
 
   {
     let dx = cat.x0 - cat.x1;
@@ -137,17 +235,69 @@ const updateCat = () => {
 
   cat.x = (cat.x1 + cat.x0) / 2;
   cat.y = (cat.y1 + cat.y0) / 2;
+
+  const magnetRadius = getMagnetRadius();
+  for (let i = 0; i < drops.length; ) {
+    const drop = drops[i];
+    const dx = cat.x - drop.x;
+    const dy = cat.y - drop.y;
+    const l = Math.hypot(dx, dy);
+    if (l <= drop.radius + 5) {
+      drops.splice(i, 1);
+      if (drop.item === DropItem.Xp) {
+        addCatXp(drop.count);
+      } else if (drop.item === DropItem.Hp) {
+        cat.hp = Math.min(cat.hpMax, cat.hp + drop.count);
+      }
+      cat.wobble = 1;
+    } else if (l <= drop.radius + magnetRadius) {
+      drop.vx = drop.vx * 0.9 + (50 * dx) / l;
+      drop.vy = drop.vy * 0.9 + (50 * dy) / l;
+      drop.x += drop.vx * dt;
+      drop.y += drop.vy * dt;
+      ++i;
+    } else {
+      drop.vx = drop.vx * Math.exp(-dt * 4);
+      drop.vy = drop.vy * Math.exp(-dt * 4);
+      drop.x += drop.vx * dt;
+      drop.y += drop.vy * dt;
+      ++i;
+    }
+  }
+};
+
+const bwColor = (t: number) => "#" + ((t * 16) | 0).toString(16).repeat(3);
+const easeQuadOut = (t: number) => t * (2 - t);
+const checkBodyCollision = (a: Entity, b: Entity) => {
+  const nx = a.x - b.x;
+  const ny = a.y - b.y;
+  const sqrDist = nx * nx + ny * ny;
+  const D = a.radius + b.radius;
+  if (sqrDist > 0 && sqrDist < D * D) {
+    const pen = (D / Math.sqrt(sqrDist) - 1) / 2;
+    const scale = 1 * pen;
+    a.x += nx * scale;
+    a.y += ny * scale;
+    b.x -= nx * scale;
+    b.y -= ny * scale;
+  }
 };
 
 const drawCat = () => {
+  const color = bwColor(easeQuadOut(cat.hit));
+
   const move = -Math.cos(catMoveDirection);
-  const moveVelocity = 2 * catMoveSpeed;
+  const moveVelocity = getMoveSpeed() * catMoveSpeed;
   const moveX = Math.cos(catMoveDirection) * moveVelocity;
   const moveY = Math.sin(catMoveDirection) * moveVelocity;
   const tailX = cat.x1 - cat.x0;
   const tailY = cat.y1 - cat.y0;
   ctx.save();
-  ctx.translate(cat.x0, cat.y0);
+  ctx.translate(cat.x0, cat.y0 * WORLD_SCALE_Y);
+  ctx.scale(
+    1 + 0.2 * Math.cos(time * 32) * cat.wobble,
+    1 + 0.2 * Math.sin(time * 32) * cat.wobble
+  );
 
   // draw head
   ctx.lineCap = "butt";
@@ -157,8 +307,8 @@ const drawCat = () => {
   ctx.quadraticCurveTo(0 + tailX * 0.5, -5 + tailY * 0.5, tailX, -5 + tailY);
 
   ctx.lineJoin = "round";
-  ctx.strokeStyle = "black";
-  ctx.fillStyle = "black";
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
   ctx.lineWidth = 10;
   ctx.stroke();
 
@@ -201,7 +351,7 @@ const drawCat = () => {
     const df = Math.PI / 2;
     const mx = Math.abs(moveX) * catMoveSpeed;
     const my = 3 * catMoveSpeed * Math.sign(-moveX);
-    const mt = time * 12 * moveVelocity;
+    const mt = time * 12 * Math.min(2, moveVelocity);
     let c1 = mx * Math.cos(mt);
     let c2 = my * Math.sin(mt);
     ctx.moveTo(-3, -5);
@@ -228,7 +378,7 @@ const drawCat = () => {
   }
 
   ctx.save();
-  ctx.fillStyle = "black";
+  ctx.fillStyle = color;
   ctx.translate(0, -15);
   ctx.rotate(move / 3);
   ctx.translate(move * 2, 0);
@@ -252,7 +402,7 @@ const drawCat = () => {
     ctx.beginPath();
     ctx.arc(3 - off, 5, 0.5, 0, Math.PI * 2);
     ctx.arc(-3 - off, 5, 0.5, 0, Math.PI * 2);
-    ctx.fillStyle = "black";
+    ctx.fillStyle = color;
     ctx.fill();
 
     // mouth
@@ -270,7 +420,7 @@ const drawCat = () => {
     ctx.beginPath();
     ctx.arc(-off, 12 - 5, 0.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "black";
+    ctx.fillStyle = color;
   } else {
     const off = move * 2;
     ctx.arc(3 - off, 5, 2, 0, Math.PI * 2);
@@ -284,45 +434,76 @@ const drawCat = () => {
 };
 
 let update = (_T: number) => {
-  time = _T / 1000;
-  requestAnimationFrame(update);
-  //...
-  const w = b.clientWidth;
-  const h = b.clientHeight;
-  const SIZE = 320;
-  const scale = (Math.min(w, h) * devicePixelRatio) / SIZE;
-  const gw = ((w * devicePixelRatio) / scale) | 0;
-  const gh = ((h * devicePixelRatio) / scale) | 0;
-  c.width = w * devicePixelRatio;
-  c.height = h * devicePixelRatio;
-  c.style.width = w + "px";
-  c.style.height = h + "px";
-  ctx.transform(scale, 0, 0, scale, 0, 0);
+  // requestAnimationFrame(update);
+  setTimeout(update, 1 / 60);
+  _T = performance.now();
+  beginFrame(_T);
 
-  ctx.fillStyle = "#234";
-  ctx.fillRect(0, 0, gw, gh);
-  ctx.fillStyle = "black";
+  ctx.fillStyle = color_ground;
+  ctx.fillRect(0, 0, gameWidth, gameHeight);
 
   ctx.globalAlpha = 0.1;
+  ctx.fillStyle = "black";
   ctx.arc(pointerX, pointerY, 2, 0, Math.PI * 2);
   ctx.fill();
   ctx.globalAlpha = 1;
-  // ctx.imageSmoothingEnabled = false;
-  // ctx.arc(gw / 2, gh / 2, 30, 0, Math.PI * 2);
-  // ctx.fill();
-  // ctx.fillStyle = "yellow";
-  // ctx.beginPath();
-  // ctx.arc(gw / 2 - 10, gh / 2, 10, 0, Math.PI * 2);
-  // ctx.fill();
 
   updateCat();
-  cameraX = gw / 2 - cat.x;
-  cameraY = gh / 2 - cat.y;
+
+  let minDist = 10000;
+  let minDistEnemy: Enemy | undefined;
+  for (let i = 0; i < enemies.length; ++i) {
+    const enemy = enemies[i];
+    for (let j = i + 1; j < enemies.length; ++j) {
+      const b = enemies[j];
+      checkBodyCollision(enemy, b);
+    }
+    checkBodyCollision(enemy, cat);
+
+    updateHitCounter(enemy);
+    let lx = cat.x - enemy.x;
+    let ly = cat.y - enemy.y;
+    const l = Math.hypot(lx, ly);
+    if (l < minDist) {
+      minDist = l;
+      minDistEnemy = enemy;
+    }
+    enemy.attackTimer = Math.max(0, enemy.attackTimer - dt);
+    if (l < 5 + cat.hitRadius + enemy.radius && enemy.attackTimer <= 0) {
+      enemy.attackTimer = 1;
+      hitCat(1);
+    }
+    enemy.moveTime += dt * 8;
+    if (l > 0) {
+      const moveF = Math.max(0, Math.sin(enemy.moveTime));
+      const speed = dt * moveF * 8;
+      enemy.x += (speed * lx) / l;
+      enemy.y += (speed * ly) / l;
+    }
+  }
+
+  if (minDistEnemy) {
+    updateCatToNearestEnemy(minDistEnemy);
+  }
+  for (let i = 0; i < enemies.length; ) {
+    const enemy = enemies[i];
+    if (enemy.hp <= 0) {
+      enemies.splice(i, 1);
+    } else {
+      ++i;
+    }
+  }
+
+  cameraX = gameWidth / 2 - cat.x;
+  cameraY = gameHeight / 2 - cat.y * WORLD_SCALE_Y;
   // cameraX = gw / 2;
   // cameraY = gh / 2;
 
   ctx.save();
-  ctx.translate(cameraX, cameraY);
+  cameraShake = Math.max(0, cameraShake - rawDeltaTime * 8);
+  const cameraShakeValueX = (4 * cameraShake * (Math.random() - 0.5)) | 0;
+  const cameraShakeValueY = (4 * cameraShake * (Math.random() - 0.5)) | 0;
+  ctx.translate(cameraX + cameraShakeValueX, cameraY + cameraShakeValueY);
   ctx.scale(1, 1);
 
   ctx.globalAlpha = 0.1;
@@ -331,76 +512,264 @@ let update = (_T: number) => {
   ctx.fill();
   ctx.globalAlpha = 1;
 
-  ctx.fillStyle = "gray";
   for (const deco of decor) {
     ctx.beginPath();
-    ctx.fillStyle = "gray";
+    ctx.fillStyle = color_deco_base;
     ctx.ellipse(deco.x, deco.y, 2, 1, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.fillStyle = "white";
+    ctx.fillStyle = color_deco_hl;
     ctx.ellipse(deco.x - 1, deco.y, 1, 0.5, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  const objects = [cat, ...enemies];
+  const objects = [cat, ...enemies, ...drops];
   objects.sort((a, b) => a.y - b.y);
 
   // ctx.globalAlpha = 0.2;
-  ctx.fillStyle = "#223";
+  ctx.fillStyle = color_shadows;
   for (const obj of objects) {
     ctx.beginPath();
-    ctx.ellipse(obj.x, obj.y, 12, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(
+      obj.x,
+      obj.y * WORLD_SCALE_Y,
+      obj.shadowSize,
+      obj.shadowSize * WORLD_SCALE_Y,
+      0,
+      0,
+      Math.PI * 2
+    );
     ctx.fill();
+
+    if (DEBUG_RADIUS) {
+      ctx.beginPath();
+      ctx.ellipse(
+        obj.x,
+        obj.y * WORLD_SCALE_Y,
+        obj.radius,
+        obj.radius * WORLD_SCALE_Y,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.strokeStyle = color_debug_red;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
   }
   // ctx.globalAlpha = 1;
 
   for (const obj of objects) {
-    if (obj.type === 0) {
+    if (obj.type === EntityType.Player) {
       drawCat();
-    } else {
-      drawEnemy(obj);
+    } else if (obj.type === EntityType.Enemy) {
+      drawEnemy(obj as Enemy);
+    } else if (obj.type === EntityType.Drop) {
+      drawDrop(obj as Drop);
     }
   }
 
+  drawPaw();
+
+  drawHealthBar();
+  drawTextParticles();
+
   ctx.restore();
 
-  if (frameIndex % 200 === 0) {
-    zzfx(
-      ...[
-        1.5,
-        ,
-        671,
-        0.16,
-        0.15,
-        0.23,
-        ,
-        4.8,
-        ,
-        ,
-        ,
-        ,
-        ,
-        0.7,
-        ,
-        ,
-        0.19,
-        0.54,
-        0.17,
-        ,
-        -806,
-      ]
-    );
-  }
-  ++frameIndex;
-};
-requestAnimationFrame(update);
+  drawXpBar();
+  levelUpScreen();
 
-const drawEnemy = (obj: Enemy) => {
+  if (__DEBUG_MODE__) {
+    // if (frameIndex % 200 === 0) {
+    //   playSound_test();
+    // }
+  }
+
+  handleCheats();
+
+  endFrame();
+};
+// requestAnimationFrame(update);
+setTimeout(update, 1 / 60);
+
+const drawEnemy = (enemy: Enemy) => {
+  ctx.save();
+  const iat = enemy.attackTimer ** 3;
+  const attackPunch = Math.sin(iat * Math.PI) / 4;
+  const attackDx = attackPunch * (cat.x - enemy.x);
+  const attackDy = attackPunch * (cat.y - enemy.y);
+  ctx.translate(enemy.x + attackDx, (enemy.y + attackDy) * WORLD_SCALE_Y);
+  const moveF = Math.max(0, Math.sin(enemy.moveTime));
+  ctx.scale(1, 0.9 + 0.2 * moveF);
   ctx.beginPath();
-  ctx.fillStyle = "gray";
-  ctx.strokeStyle = "black";
-  ctx.arc(obj.x, obj.y - 10, 10, 0, Math.PI * 2);
+  ctx.fillStyle = color_gray;
+  ctx.strokeStyle = color_stroke_black;
+  ctx.arc(0, -enemy.radius, enemy.radius, 0, Math.PI * 2);
+  ctx.strokeStyle = color_stroke_black;
+  ctx.fillStyle = bwColor(0.5 + 0.5 * easeQuadOut(enemy.hit));
   ctx.fill();
   ctx.stroke();
+  ctx.restore();
+};
+
+const drawHealthBar = () => {
+  const w = 30;
+  const w2 = (w * cat.hp) / cat.hpMax;
+  const h = 2;
+  ctx.save();
+  ctx.translate(cat.x - w / 2, cat.y * WORLD_SCALE_Y + 14);
+  ctx.lineCap = "round";
+  ctx.lineWidth = h + 2;
+  ctx.strokeStyle = "#222";
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(w, 0);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.lineWidth = h;
+  ctx.strokeStyle = "#210";
+  ctx.moveTo(0, 0);
+  ctx.lineTo(w, 0);
+  ctx.stroke();
+
+  if (w2 > 0) {
+    ctx.beginPath();
+    ctx.lineWidth = h;
+    ctx.strokeStyle = "#C42";
+    ctx.moveTo(0, 0);
+    ctx.lineTo(w2, 0);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.lineWidth = h / 3;
+    ctx.strokeStyle = "#F88";
+    ctx.moveTo(0, -h / 3);
+    ctx.lineTo(w2, -h / 3);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+};
+
+const drawXpBar = () => {
+  const w = gameWidth - 16 - 20;
+  const w2 = (w * cat.xp) / getNextLevelXp();
+  const h = 3;
+
+  drawText(4, 8 + 1.2, "Lvl. " + (cat.level + 1), "#fff", 5);
+  ctx.save();
+  ctx.translate(8 + 20, 8);
+  ctx.beginPath();
+  ctx.lineCap = "round";
+  ctx.lineWidth = h + 2;
+  ctx.strokeStyle = "#111";
+  ctx.moveTo(0, 0);
+  ctx.lineTo(w, 0);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.lineWidth = h;
+  ctx.strokeStyle = "#042";
+  ctx.moveTo(0, 0);
+  ctx.lineTo(w, 0);
+  ctx.stroke();
+
+  if (w2 > 0) {
+    ctx.beginPath();
+    ctx.lineWidth = h;
+    ctx.strokeStyle = "#2C4";
+    ctx.moveTo(0, 0);
+    ctx.lineTo(w2, 0);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.lineWidth = h / 3;
+    ctx.strokeStyle = "#8F8";
+    ctx.moveTo(0, -h / 3);
+    ctx.lineTo(w2, -h / 3);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+};
+
+const hitCat = (damage: number) => {
+  cat.hp = Math.max(0, cat.hp - damage);
+  cat.hit = 1;
+  cameraShake = 1;
+  addTextParticle(cat.x, cat.y, "" + damage, "#900");
+};
+
+const hitEnemy = (enemy: Enemy, damage: number) => {
+  enemy.hp = Math.max(0, enemy.hp - damage);
+  enemy.hit = 1;
+  addTextParticle(enemy.x, enemy.y, "" + damage, "#fff");
+  if (!enemy.hp) {
+    addXpDrop(enemy.x, enemy.y);
+  }
+};
+
+let weaponPawX = 0;
+let weaponPawY = 0;
+let weaponPawR = 0;
+let weaponPawTimer = 0;
+const updateWeapons = () => {
+  weaponPawTimer -= dt * getPawReloadSpeed();
+};
+
+const updateCatToNearestEnemy = (enemy: Enemy) => {
+  updateWeapons();
+  const dx = enemy.x - cat.x;
+  const dy = enemy.y - cat.y;
+  const l = Math.hypot(dx, dy);
+  if (l <= getPawDistance() && weaponPawTimer <= 0) {
+    hitEnemy(enemy, getPawDamage());
+    weaponPawTimer = 1;
+    weaponPawX = enemy.x;
+    weaponPawY = enemy.y;
+    weaponPawR = Math.random() * Math.PI * 2;
+  }
+};
+
+function addCatXp(count: number) {
+  cat.xp += count;
+  const nextLevelXp = getNextLevelXp();
+  if (cat.xp >= nextLevelXp) {
+    cat.xp -= nextLevelXp;
+    ++cat.level;
+    openLevelUp();
+  }
+}
+
+const handleCheats = () => {
+  if (keyboardDown["Digit1"]) {
+    addCatXp(1);
+  } else if (keyboardDown["Digit2"]) {
+    addCatXp(getNextLevelXp() - cat.xp);
+  }
+};
+
+const drawPaw = () => {
+  if (weaponPawTimer > 0) {
+    const t0 = weaponPawTimer ** 2;
+    const t = Math.min(1, 4 * (1 - weaponPawTimer));
+    const it = 1 - t;
+    ctx.save();
+    ctx.translate(weaponPawX, weaponPawY * WORLD_SCALE_Y - 10);
+    ctx.rotate(weaponPawR + Math.sin(it * Math.PI));
+    ctx.scale(it, 2 * it);
+    ctx.translate(0, Math.sin(it * Math.PI) * 10);
+    ctx.strokeStyle = color_stroke_black;
+    ctx.beginPath();
+    ctx.strokeStyle = "#fff";
+    ctx.moveTo(0, -5);
+    ctx.lineTo(0, 5);
+    ctx.moveTo(-2, -5);
+    ctx.lineTo(-2, 5);
+    ctx.moveTo(2, -5);
+    ctx.lineTo(2, 5);
+    ctx.stroke();
+    ctx.restore();
+  }
 };

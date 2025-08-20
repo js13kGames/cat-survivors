@@ -1,0 +1,106 @@
+import { drawTextCenter } from "./bubble";
+import {
+  ctx,
+  gameHeight,
+  gameWidth,
+  pointerDown,
+  pointerX,
+  pointerY,
+  rawDeltaTime,
+  setGamePause,
+} from "./system";
+import { reach, shuffle } from "./utils";
+
+export const enum UpgradeKind {
+  MaxHp = 0,
+  MoveSpeed = 1,
+  MagnetRadius = 2,
+  PawDamage = 3,
+  PawSpeed = 4,
+  PawDistance = 5,
+}
+
+const texts = [
+  "+ Max HP",
+  "+ Move Speed",
+  "+ Pick Radius",
+  "+ Paw damage",
+  "+ paw speed",
+  "+ paw distance",
+];
+
+let rolledUpgrades: UpgradeKind[] = [0, 1, 2];
+let levelUpOpen = 0;
+let levelUpActive = 0;
+let selectedUpgrade: UpgradeKind | undefined = undefined;
+
+const upgradeCard = (x: number, y: number, index: number) => {
+  const w = 90;
+  const h = 150;
+  const tx = -w / 2 + x;
+  const ty = -h / 2 + y;
+  const over =
+    pointerX >= tx &&
+    pointerY >= ty &&
+    pointerX <= tx + w &&
+    pointerY <= ty + h;
+
+  const upgrade = rolledUpgrades[index];
+
+  ctx.fillStyle = over ? "gray" : "#444";
+  ctx.save();
+  ctx.translate(x, y + (gameHeight / 2) * (1 - levelUpOpen) ** 3);
+  ctx.rotate(-0.01 + index * 0.01);
+  ctx.fillRect(-w / 2, -h / 2, w, h);
+  drawTextCenter(0, -h / 2 + 15, "Lvl. " + (levels[upgrade] + 1), "#fff", 10);
+  drawTextCenter(0, 0, texts[upgrade], "#fff", 10);
+
+  ctx.restore();
+
+  if (over && pointerDown) {
+    doUpgrade(upgrade);
+    levelUpActive = 0;
+    setGamePause(1);
+  }
+};
+
+export const openLevelUp = () => {
+  rolledUpgrades = [0, 1, 2, 3, 4, 5];
+  shuffle(rolledUpgrades);
+  levelUpActive = 1;
+  setGamePause(0);
+};
+
+export const levelUpScreen = (): void => {
+  levelUpOpen = reach(levelUpOpen, levelUpActive, rawDeltaTime * 2);
+  if (levelUpOpen > 0) {
+    drawTextCenter(
+      gameWidth / 2,
+      50 - (gameHeight / 2) * (1 - levelUpOpen) ** 3,
+      "Level Up!",
+      "#ff0",
+      15
+    );
+    upgradeCard(gameWidth / 2 - 110, gameHeight / 2, 0);
+    upgradeCard(gameWidth / 2, gameHeight / 2, 1);
+    upgradeCard(gameWidth / 2 + 110, gameHeight / 2, 2);
+  }
+};
+
+// let levels = [0, 0, 0, 0, 0, 0];
+let levels = [10, 5, 10, 10, 10, 10];
+
+export const getHpMax = () => 50 + levels[UpgradeKind.MaxHp] * 10;
+export const getMagnetRadius = () =>
+  (20 * (1 + 0.2 * levels[UpgradeKind.MagnetRadius])) | 0;
+export const getMoveSpeed = () => 2 + levels[UpgradeKind.MoveSpeed];
+
+export const getPawDamage = () =>
+  (10 * (1 + 0.2 * levels[UpgradeKind.PawDamage])) | 0;
+export const getPawReloadSpeed = () => 1 + levels[UpgradeKind.PawSpeed];
+export const getPawDistance = () =>
+  50 * (1 + 0.2 * levels[UpgradeKind.PawDistance]);
+
+const doUpgrade = (upgrade: UpgradeKind) => {
+  ++levels[upgrade];
+};
