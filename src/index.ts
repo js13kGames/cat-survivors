@@ -1,15 +1,22 @@
-import { addTextParticle, drawText, drawTextParticles } from "./bubble";
+import {
+  addTextParticle,
+  drawText,
+  drawTextParticles,
+  textParticles,
+} from "./bubble";
 import {
   beginCamera,
   cameraPointerX,
   cameraPointerY,
   shakeCamera,
   testVisible,
+  visibleX0,
+  visibleX1,
+  visibleY0,
+  visibleY1,
 } from "./camera";
 import {
   color_debug_red,
-  color_deco_base,
-  color_deco_hl,
   color_gray,
   color_ground,
   color_shadows,
@@ -22,6 +29,7 @@ import { EntityType } from "./entity_type";
 import { drawGround } from "./ground";
 import {
   drawOverlayParticles,
+  groundParticles,
   overlayParticles,
   ParticleType,
 } from "./particles";
@@ -70,6 +78,7 @@ interface Entity {
   hit: number;
   vx: number;
   vy: number;
+  deadTime: number;
 }
 
 interface Cat extends Entity {
@@ -87,7 +96,7 @@ interface Cat extends Entity {
   wobble: number;
 }
 
-let cat: Cat = {
+const createCat = (): Cat => ({
   type: 0,
   hp: 100,
   hpMax: 100,
@@ -110,54 +119,30 @@ let cat: Cat = {
   wobble: 0,
   vx: 0,
   vy: 0,
-};
+  deadTime: 0,
+});
+
+let cat: Cat = createCat();
 
 let catMoveSpeed = 0;
 let catMoveDirection = 0;
-
-interface Decor {
-  x: number;
-  y: number;
-}
+let gameActive = 0;
 
 interface Enemy extends Entity {
   moveTime: number;
   attackTimer: number;
   dropXp: number;
+  maxVelocity: number;
 }
 
-const decor: Decor[] = [];
 const enemies: Enemy[] = [];
 
-for (let i = 0; i < 1000; ++i) {
-  decor.push({
-    x: Math.random() * 1000,
-    y: Math.random() * 1000,
-  });
-}
-
-for (let i = 0; i < 1000; ++i) {
-  if (Math.random() > 0.8) {
+const spawnEnemy = (x: number, y: number, level: number) => {
+  if (level === 0) {
     enemies.push({
       type: EntityType.Enemy,
-      x: Math.random() * 1000,
-      y: Math.random() * 1000,
-      hp: 20,
-      hpMax: 20,
-      moveTime: 10 * Math.random(),
-      shadowSize: 8,
-      radius: 10,
-      hit: 0,
-      attackTimer: 0,
-      vx: 0,
-      vy: 0,
-      dropXp: 2,
-    });
-  } else {
-    enemies.push({
-      type: EntityType.Enemy,
-      x: Math.random() * 1000,
-      y: Math.random() * 1000,
+      x,
+      y,
       hp: 5,
       hpMax: 5,
       moveTime: 20 * Math.random(),
@@ -168,9 +153,70 @@ for (let i = 0; i < 1000; ++i) {
       vx: 0,
       vy: 0,
       dropXp: 1,
+      deadTime: 0,
+      maxVelocity: 40,
+    });
+  } else {
+    enemies.push({
+      type: EntityType.Enemy,
+      x,
+      y,
+      hp: 20,
+      hpMax: 20,
+      moveTime: 10 * Math.random(),
+      shadowSize: 8,
+      radius: 10,
+      hit: 0,
+      attackTimer: 0,
+      vx: 0,
+      vy: 0,
+      dropXp: 2,
+      deadTime: 0,
+      maxVelocity: 20,
     });
   }
-}
+};
+
+const startLevel = () => {
+  enemies.length = 0;
+  cat = createCat();
+  drops.length = 0;
+  overlayParticles.length = 0;
+  groundParticles.length = 0;
+  textParticles.length = 0;
+
+  for (let i = 0; i < 8; ++i) {
+    const a = Math.random() * Math.PI * 2;
+    const d = 50 + Math.random() * 40;
+    spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 0);
+  }
+};
+
+let timeGenerateEnemy = 5;
+let timeToNextWave = 10;
+const spawnMoreEnemies = () => {
+  const visibleDist =
+    Math.hypot(visibleX1 - visibleX0, visibleY1 - visibleY0) / 2 + 45;
+  timeToNextWave -= dt;
+
+  if (timeToNextWave <= 0) {
+    for (let i = 0; i < 10 * (cat.level + 1); ++i) {
+      const a = Math.random() * Math.PI * 2;
+      const d = visibleDist + Math.random() * 100;
+      spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 0);
+    }
+    timeToNextWave = 10;
+  }
+  timeGenerateEnemy -= dt;
+  if (timeGenerateEnemy <= 0) {
+    timeGenerateEnemy = 5 / (cat.level + 1);
+    const a = Math.random() * Math.PI * 2;
+    const d = visibleDist + Math.random() * 100;
+    spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 1);
+  }
+};
+
+startLevel();
 
 const updateHitCounter = (entity: Entity) => {
   if (entity.hit > 0) {
@@ -178,7 +224,7 @@ const updateHitCounter = (entity: Entity) => {
   }
 };
 
-const getNextLevelXp = () => 5 * cat.level ** 3;
+const getNextLevelXp = () => 5 * (cat.level + 1) ** 3;
 
 const updateCat = () => {
   const dhp = getHpMax() - cat.hpMax;
@@ -500,38 +546,45 @@ let update = (_T: number) => {
     checkBodyCollision(enemy, cat);
 
     updateHitCounter(enemy);
-    let lx = cat.x - enemy.x;
-    let ly = cat.y - enemy.y;
-    const l = Math.hypot(lx, ly);
-    if (l < minDist) {
-      minDist = l;
-      minDistEnemy = enemy;
-    }
-    enemy.attackTimer = Math.max(0, enemy.attackTimer - dt);
-    if (l < 5 + cat.hitRadius + enemy.radius && enemy.attackTimer <= 0) {
-      enemy.attackTimer = 1;
-      hitCat(1);
-    }
-    enemy.moveTime += dt * 8;
-    if (l > 0) {
-      const moveF = Math.max(0, Math.sin(enemy.moveTime));
-      const speed = dt * moveF * 8;
-      enemy.x += (speed * lx) / l;
-      enemy.y += (speed * ly) / l;
+
+    if (enemy.hp) {
+      let lx = cat.x - enemy.x;
+      let ly = cat.y - enemy.y;
+      const l = Math.hypot(lx, ly);
+      if (l < minDist) {
+        minDist = l;
+        minDistEnemy = enemy;
+      }
+      enemy.attackTimer = Math.max(0, enemy.attackTimer - dt);
+      if (l < 5 + cat.hitRadius + enemy.radius && enemy.attackTimer <= 0) {
+        enemy.attackTimer = 1;
+        hitCat(1);
+      }
+      enemy.moveTime += dt * 8;
+      if (l > 0) {
+        const moveF = Math.max(0, Math.sin(enemy.moveTime));
+        const speed = dt * moveF * enemy.maxVelocity;
+        enemy.x += (speed * lx) / l;
+        enemy.y += (speed * ly) / l;
+      }
+    } else {
+      enemy.vx *= Math.exp(-5 * dt);
+      enemy.vy *= Math.exp(-5 * dt);
+      enemy.x += enemy.vx * dt;
+      enemy.y += enemy.vy * dt;
+      enemy.deadTime += dt;
+      if (enemy.deadTime > 5) {
+        enemies.splice(i--, 1);
+      }
     }
   }
 
   if (minDistEnemy) {
     updateCatToNearestEnemy(minDistEnemy);
   }
-  for (let i = 0; i < enemies.length; ) {
-    const enemy = enemies[i];
-    if (enemy.hp <= 0) {
-      enemies.splice(i, 1);
-    } else {
-      ++i;
-    }
-  }
+
+  spawnMoreEnemies();
+
   beginCamera(cat.x, cat.y * WORLD_SCALE_Y, 2);
 
   ctx.globalAlpha = 0.4;
@@ -618,21 +671,44 @@ setTimeout(update, 1 / 60);
 
 const drawEnemy = (enemy: Enemy) => {
   ctx.save();
-  const iat = enemy.attackTimer ** 3;
-  const attackPunch = Math.sin(iat * Math.PI) / 4;
-  const attackDx = attackPunch * (cat.x - enemy.x);
-  const attackDy = attackPunch * (cat.y - enemy.y);
-  ctx.translate(enemy.x + attackDx, (enemy.y + attackDy) * WORLD_SCALE_Y);
-  const moveF = Math.max(0, Math.sin(enemy.moveTime));
-  ctx.scale(1, 0.9 + 0.2 * moveF);
-  ctx.beginPath();
-  ctx.fillStyle = color_gray;
-  ctx.strokeStyle = color_stroke_black;
-  ctx.arc(0, -enemy.radius, enemy.radius, 0, Math.PI * 2);
-  ctx.strokeStyle = color_stroke_black;
-  ctx.fillStyle = bwColor(0.5 + 0.5 * easeQuadOut(enemy.hit));
-  ctx.fill();
-  ctx.stroke();
+  if (enemy.hp) {
+    const iat = enemy.attackTimer ** 3;
+    const attackPunch = Math.sin(iat * Math.PI) / 4;
+    const attackDx = attackPunch * (cat.x - enemy.x);
+    const attackDy = attackPunch * (cat.y - enemy.y);
+    ctx.translate(enemy.x + attackDx, (enemy.y + attackDy) * WORLD_SCALE_Y);
+    const moveF = Math.max(0, Math.sin(enemy.moveTime));
+    ctx.scale(1, 0.9 + 0.2 * moveF);
+    ctx.beginPath();
+    ctx.fillStyle = color_gray;
+    ctx.strokeStyle = color_stroke_black;
+    ctx.arc(0, -enemy.radius, enemy.radius, 0, Math.PI * 2);
+    ctx.strokeStyle = color_stroke_black;
+    ctx.fillStyle = bwColor(0.5 + 0.5 * easeQuadOut(enemy.hit));
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    if (enemy.deadTime > 2 && (enemy.deadTime * 4) % 2 < 1) {
+    } else {
+      const rt = enemy.deadTime / 5;
+      ctx.translate(
+        enemy.x,
+        (enemy.y -
+          enemy.radius -
+          20 * Math.sin(Math.min(1, enemy.deadTime * 2) * Math.PI)) *
+          WORLD_SCALE_Y
+      );
+
+      ctx.rotate((1 - (1 - rt) ** 3) * enemy.moveTime);
+      ctx.scale(1, 1 - 0.2 * Math.min(1, enemy.deadTime * 2));
+      ctx.beginPath();
+      ctx.arc(0, 0, enemy.radius, 0, Math.PI * 2);
+      ctx.fillStyle = bwColor(0.1 + 0.9 * easeQuadOut(enemy.hit));
+
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
   ctx.restore();
 };
 
@@ -731,6 +807,16 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
   addTextParticle(enemy.x, enemy.y, "" + damage, "#fff");
   if (!enemy.hp) {
     addXpDrop(enemy.x, enemy.y, enemy.dropXp);
+    enemy.vx = enemy.x - cat.x;
+    enemy.vy = enemy.y - cat.y;
+    const l = Math.hypot(enemy.vx, enemy.vy);
+    if (l > 0) {
+      enemy.vx *= 100 / l;
+      enemy.vy *= 100 / l;
+    }
+    enemy.moveTime = Math.sign(enemy.vx) * Math.PI * (8 + 12 * Math.random());
+
+    enemy.deadTime = 0;
   }
   for (let i = 0; i < 10; ++i) {
     const d = Math.random() ** 0.5 * 100;

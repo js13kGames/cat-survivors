@@ -1,3 +1,4 @@
+import { DEBUG_CAMERA } from "./const";
 import {
   ctx,
   gameHeight,
@@ -28,10 +29,12 @@ export const beginCamera = (x: number, y: number, scale: number) => {
   ctx.translate(-cameraX + cameraShakeValueX, -cameraY + cameraShakeValueY);
   cameraPointerX = (pointerX - gameWidth / 2) / scale + cameraX;
   cameraPointerY = (pointerY - gameHeight / 2) / scale + cameraY;
-  visibleX0 = cameraX - (0.4 * gameWidth) / scale;
-  visibleX1 = cameraX + (0.4 * gameWidth) / scale;
-  visibleY0 = cameraY - (0.4 * gameHeight) / scale;
-  visibleY1 = cameraY + (0.4 * gameHeight) / scale;
+
+  const frac = (DEBUG_CAMERA ? 0.4 : 0.5) / scale;
+  visibleX0 = cameraX - frac * gameWidth;
+  visibleX1 = cameraX + frac * gameWidth;
+  visibleY0 = cameraY - frac * gameHeight;
+  visibleY1 = cameraY + frac * gameHeight;
 };
 
 export const shakeCamera = (value: number) => (shakeTime = value);

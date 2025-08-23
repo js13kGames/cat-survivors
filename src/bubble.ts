@@ -13,7 +13,7 @@ interface TextParticle {
   color: string;
 }
 
-const textParticles: TextParticle[] = [];
+export const textParticles: TextParticle[] = [];
 
 export const addTextParticle = (
   x: number,

@@ -1,4 +1,5 @@
 import { visibleX0, visibleX1, visibleY0, visibleY1 } from "./camera";
+import { DEBUG_CAMERA } from "./const";
 import { nextFloat, nextInt, setSeed } from "./rnd";
 import { ctx, time } from "./system";
 
@@ -30,13 +31,15 @@ export const drawGround = () => {
     }
   }
 
-  ctx.strokeStyle = "rgba(0,0,0,0.5)";
-  ctx.strokeRect(
-    visibleX0,
-    visibleY0,
-    visibleX1 - visibleX0,
-    visibleY1 - visibleY0
-  );
+  if (DEBUG_CAMERA) {
+    ctx.strokeStyle = "rgba(0,0,0,0.5)";
+    ctx.strokeRect(
+      visibleX0,
+      visibleY0,
+      visibleX1 - visibleX0,
+      visibleY1 - visibleY0
+    );
+  }
 };
 
 const drawFlower = (x: number, y: number) => {
