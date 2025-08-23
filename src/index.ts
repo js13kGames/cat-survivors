@@ -1,5 +1,12 @@
 import { addTextParticle, drawText, drawTextParticles } from "./bubble";
 import {
+  beginCamera,
+  cameraPointerX,
+  cameraPointerY,
+  shakeCamera,
+  testVisible,
+} from "./camera";
+import {
   color_debug_red,
   color_deco_base,
   color_deco_hl,
@@ -12,6 +19,7 @@ import { DEBUG_RADIUS, WORLD_SCALE_Y } from "./const";
 import { captureVideo } from "./dev/capture-video";
 import { addXpDrop, drawDrop, DropItem, drops, type Drop } from "./drops";
 import { EntityType } from "./entity_type";
+import { drawGround } from "./ground";
 import {
   drawOverlayParticles,
   overlayParticles,
@@ -27,9 +35,6 @@ import {
   keyboardDown,
   keyboardIsDown,
   pointerIsDown,
-  pointerX,
-  pointerY,
-  rawDeltaTime,
   time,
 } from "./system";
 import {
@@ -43,7 +48,6 @@ import {
   openLevelUp,
 } from "./upgrade";
 import { reach } from "./utils";
-import { M } from "./zzfx";
 
 // const svgText =
 //   '<svg xmlns="http://www.w3.org/2000/svg" width="47.4" height="40.65" viewBox="21 18.5 158 135.5"><path d="M25,50 l150,0 0,100 -150,0 z" stroke-width="4" stroke="black" fill="rgb(128,224,255)" fill-opacity="1" ></path><path shape-rendering="crispEdges" d="M25,50 L175,150 M25,150 L175,50" stroke-width="4" stroke="black" fill="black" ></path><g transform="translate(0,0)" stroke-width="4" stroke="black" fill="none" ><circle cx="100" cy="30" r="7.5" fill="black" ></circle><circle cx="70" cy="30" r="7.5" fill="black" ></circle><circle cx="130" cy="30" r="7.5" fill="black" ></circle></g></svg>';
@@ -111,10 +115,6 @@ let cat: Cat = {
 let catMoveSpeed = 0;
 let catMoveDirection = 0;
 
-let cameraX = cat.x;
-let cameraY = cat.y * WORLD_SCALE_Y;
-let cameraShake = 0;
-
 interface Decor {
   x: number;
   y: number;
@@ -123,6 +123,7 @@ interface Decor {
 interface Enemy extends Entity {
   moveTime: number;
   attackTimer: number;
+  dropXp: number;
 }
 
 const decor: Decor[] = [];
@@ -150,6 +151,7 @@ for (let i = 0; i < 1000; ++i) {
       attackTimer: 0,
       vx: 0,
       vy: 0,
+      dropXp: 2,
     });
   } else {
     enemies.push({
@@ -165,6 +167,7 @@ for (let i = 0; i < 1000; ++i) {
       attackTimer: 0,
       vx: 0,
       vy: 0,
+      dropXp: 1,
     });
   }
 }
@@ -192,8 +195,8 @@ const updateCat = () => {
     (keyboardIsDown["ArrowDown"] | keyboardIsDown["KeyS"]) -
     (keyboardIsDown["ArrowUp"] | keyboardIsDown["KeyW"]);
   const isKeyboard = kdx || kdy;
-  const jdx = isKeyboard ? kdx : pointerX - cameraX - cat.x0;
-  const jdy = isKeyboard ? kdy : pointerY - cameraY - cat.y0 * WORLD_SCALE_Y;
+  const jdx = isKeyboard ? kdx : cameraPointerX - cat.x0;
+  const jdy = isKeyboard ? kdy : cameraPointerY - cat.y0 * WORLD_SCALE_Y;
 
   catMoveDirection = Math.atan2(jdy, jdx);
   catMoveSpeed =
@@ -478,11 +481,11 @@ let update = (_T: number) => {
   ctx.fillStyle = color_ground;
   ctx.fillRect(0, 0, gameWidth, gameHeight);
 
-  ctx.globalAlpha = 0.1;
-  ctx.fillStyle = "black";
-  ctx.arc(pointerX, pointerY, 2, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalAlpha = 1;
+  // ctx.globalAlpha = 0.1;
+  // ctx.fillStyle = "black";
+  // ctx.arc(pointerX, pointerY, 2, 0, Math.PI * 2);
+  // ctx.fill();
+  // ctx.globalAlpha = 1;
 
   updateCat();
 
@@ -529,35 +532,16 @@ let update = (_T: number) => {
       ++i;
     }
   }
+  beginCamera(cat.x, cat.y * WORLD_SCALE_Y, 2);
 
-  cameraX = gameWidth / 2 - cat.x;
-  cameraY = gameHeight / 2 - cat.y * WORLD_SCALE_Y;
-  // cameraX = gw / 2;
-  // cameraY = gh / 2;
-
-  ctx.save();
-  cameraShake = Math.max(0, cameraShake - rawDeltaTime * 8);
-  const cameraShakeValueX = (4 * cameraShake * (Math.random() - 0.5)) | 0;
-  const cameraShakeValueY = (4 * cameraShake * (Math.random() - 0.5)) | 0;
-  ctx.translate(cameraX + cameraShakeValueX, cameraY + cameraShakeValueY);
-  ctx.scale(1, 1);
-
-  ctx.globalAlpha = 0.1;
+  ctx.globalAlpha = 0.4;
   ctx.beginPath();
-  ctx.arc(pointerX - cameraX, pointerY - cameraY, 2, 0, Math.PI * 2);
+  ctx.fillStyle = "#000";
+  ctx.arc(cameraPointerX, cameraPointerY, 2, 0, Math.PI * 2);
   ctx.fill();
   ctx.globalAlpha = 1;
 
-  for (const deco of decor) {
-    ctx.beginPath();
-    ctx.fillStyle = color_deco_base;
-    ctx.ellipse(deco.x, deco.y, 2, 1, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.fillStyle = color_deco_hl;
-    ctx.ellipse(deco.x - 1, deco.y, 1, 0.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  drawGround();
 
   const objects = [cat, ...enemies, ...drops];
   objects.sort((a, b) => a.y - b.y);
@@ -565,43 +549,47 @@ let update = (_T: number) => {
   // ctx.globalAlpha = 0.2;
   ctx.fillStyle = color_shadows;
   for (const obj of objects) {
-    ctx.beginPath();
-    ctx.ellipse(
-      obj.x,
-      obj.y * WORLD_SCALE_Y,
-      obj.shadowSize,
-      obj.shadowSize * WORLD_SCALE_Y,
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-
-    if (DEBUG_RADIUS) {
+    if (testVisible(obj.x, obj.y * WORLD_SCALE_Y, obj.radius * 4)) {
       ctx.beginPath();
       ctx.ellipse(
         obj.x,
         obj.y * WORLD_SCALE_Y,
-        obj.radius,
-        obj.radius * WORLD_SCALE_Y,
+        obj.shadowSize,
+        obj.shadowSize * WORLD_SCALE_Y,
         0,
         0,
         Math.PI * 2
       );
-      ctx.strokeStyle = color_debug_red;
-      ctx.lineWidth = 1;
-      ctx.stroke();
+      ctx.fill();
+
+      if (DEBUG_RADIUS) {
+        ctx.beginPath();
+        ctx.ellipse(
+          obj.x,
+          obj.y * WORLD_SCALE_Y,
+          obj.radius,
+          obj.radius * WORLD_SCALE_Y,
+          0,
+          0,
+          Math.PI * 2
+        );
+        ctx.strokeStyle = color_debug_red;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
     }
   }
   // ctx.globalAlpha = 1;
 
   for (const obj of objects) {
-    if (obj.type === EntityType.Player) {
-      drawCat();
-    } else if (obj.type === EntityType.Enemy) {
-      drawEnemy(obj as Enemy);
-    } else if (obj.type === EntityType.Drop) {
-      drawDrop(obj as Drop);
+    if (testVisible(obj.x, obj.y * WORLD_SCALE_Y, obj.radius * 4)) {
+      if (obj.type === EntityType.Player) {
+        drawCat();
+      } else if (obj.type === EntityType.Enemy) {
+        drawEnemy(obj as Enemy);
+      } else if (obj.type === EntityType.Drop) {
+        drawDrop(obj as Drop);
+      }
     }
   }
 
@@ -733,7 +721,7 @@ const drawXpBar = () => {
 const hitCat = (damage: number) => {
   cat.hp = Math.max(0, cat.hp - damage);
   cat.hit = 1;
-  cameraShake = 1;
+  shakeCamera(1);
   addTextParticle(cat.x, cat.y, "" + damage, "#900");
 };
 
@@ -742,7 +730,7 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
   enemy.hit = 1;
   addTextParticle(enemy.x, enemy.y, "" + damage, "#fff");
   if (!enemy.hp) {
-    addXpDrop(enemy.x, enemy.y);
+    addXpDrop(enemy.x, enemy.y, enemy.dropXp);
   }
   for (let i = 0; i < 10; ++i) {
     const d = Math.random() ** 0.5 * 100;

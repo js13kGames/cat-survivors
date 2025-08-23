@@ -1,3 +1,4 @@
+import { testVisible, visibleX0 } from "./camera";
 import { WORLD_SCALE_Y } from "./const";
 import { ctx, dt } from "./system";
 
@@ -20,30 +21,39 @@ interface Particle {
   color: string;
 }
 
+export const groundParticles: Particle[] = [];
 export const overlayParticles: Particle[] = [];
 
-export const drawOverlayParticles = () => {
-  for (let i = 0; i < overlayParticles.length; ++i) {
-    const p = overlayParticles[i];
+export const drawOverlayParticles = () =>
+  updateAndDrawParticles(overlayParticles);
+
+export const drawGroundParticles = () =>
+  updateAndDrawParticles(groundParticles);
+
+const updateAndDrawParticles = (list: Particle[]) => {
+  for (let i = 0; i < list.length; ++i) {
+    const p = list[i];
     p.t += dt;
     if (p.t >= p.maxTime) {
-      overlayParticles.splice(i--, 1);
+      list.splice(i--, 1);
     } else {
       const t = p.t / p.maxTime;
       p.vx *= Math.exp(-dt * p.damp);
       p.vy *= Math.exp(-dt * p.damp);
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      switch (p.type) {
-        case ParticleType.Paw:
-          drawPaw(p.x, p.y, p.r, t);
-          break;
-        case ParticleType.RoundSpark:
-          drawSpark(p.x, p.y, Math.atan2(p.vy, p.vx), t, p.color);
-          break;
-        case ParticleType.Smoke:
-          drawSmoke(p.x, p.y, p.r, t, p.color);
-          break;
+      if (testVisible(p.x, p.y, 10)) {
+        switch (p.type) {
+          case ParticleType.Paw:
+            drawPaw(p.x, p.y, p.r, t);
+            break;
+          case ParticleType.RoundSpark:
+            drawSpark(p.x, p.y, Math.atan2(p.vy, p.vx), t, p.color);
+            break;
+          case ParticleType.Smoke:
+            drawSmoke(p.x, p.y, p.r, t, p.color);
+            break;
+        }
       }
     }
   }

@@ -60,7 +60,7 @@ export const endFrame = () => {
   keyboardUp = {};
 };
 
-b.onpointerdown = (p) => {
+c.onpointerdown = (p) => {
   if (p.isPrimary) {
     const w = b.clientWidth;
     const h = b.clientHeight;
@@ -73,7 +73,7 @@ b.onpointerdown = (p) => {
   }
 };
 
-b.onpointermove = (p) => {
+c.onpointermove = (p) => {
   if (p.isPrimary) {
     const w = b.clientWidth;
     const h = b.clientHeight;
@@ -84,7 +84,7 @@ b.onpointermove = (p) => {
   }
 };
 
-b.onpointerup = (p) => {
+c.onpointerup = (p) => {
   if (p.isPrimary) {
     pointerIsDown = 0;
   }

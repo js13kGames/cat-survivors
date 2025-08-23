@@ -1,0 +1,77 @@
+import { visibleX0, visibleX1, visibleY0, visibleY1 } from "./camera";
+import { nextFloat, nextInt, setSeed } from "./rnd";
+import { ctx, time } from "./system";
+
+export const drawGround = () => {
+  let x0 = visibleX0 >> 4;
+  let y0 = visibleY0 >> 4;
+  let x1 = visibleX1 >> 4;
+  let y1 = visibleY1 >> 4;
+
+  for (let cy = y0; cy <= y1; ++cy) {
+    for (let cx = x0; cx <= x1; ++cx) {
+      const x = cx << 4;
+      const y = cy << 4;
+      setSeed((-x + (y << 8)) >>> 0);
+      if (nextInt() & 1) {
+        drawBlock(x, y);
+      }
+    }
+  }
+
+  for (let cy = y0; cy <= y1; ++cy) {
+    for (let cx = x0; cx <= x1; ++cx) {
+      const x = cx << 4;
+      const y = cy << 4;
+      setSeed((x + (y << 8)) >>> 0);
+      if (!(nextInt() & 3)) {
+        drawFlower(x, y);
+      }
+    }
+  }
+
+  ctx.strokeStyle = "rgba(0,0,0,0.5)";
+  ctx.strokeRect(
+    visibleX0,
+    visibleY0,
+    visibleX1 - visibleX0,
+    visibleY1 - visibleY0
+  );
+};
+
+const drawFlower = (x: number, y: number) => {
+  ctx.save();
+  ctx.translate(x + nextFloat() * 16, y + nextFloat() * 16);
+  ctx.rotate((nextFloat() - 0.5) / 2);
+  const s = 1 + nextFloat() / 2;
+  ctx.scale(s, s * 0.6);
+  for (let i = 0; i < 6; ++i) {
+    ctx.beginPath();
+    ctx.ellipse(
+      1.5 * Math.cos((Math.PI * 2 * i) / 6),
+      1.5 * Math.sin((Math.PI * 2 * i) / 6),
+      0.75,
+      0.75,
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.fillStyle = "#abc";
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 1, 1, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "#742";
+  ctx.fill();
+  ctx.restore();
+};
+
+const drawBlock = (x: number, y: number) => {
+  ctx.fillStyle = "#1F2F3F";
+  ctx.save();
+  ctx.translate(x + 8, y + 8);
+  ctx.rotate((nextFloat() - 0.5) / 2);
+  ctx.fillRect(-7, -5, 14, 5);
+  ctx.fillRect(-7, 1, 14, 5);
+  ctx.restore();
+};
