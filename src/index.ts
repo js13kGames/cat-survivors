@@ -1,6 +1,7 @@
 import {
   addTextParticle,
   drawText,
+  drawTextCenter,
   drawTextParticles,
   textParticles,
 } from "./bubble";
@@ -33,15 +34,18 @@ import {
   overlayParticles,
   ParticleType,
 } from "./particles";
+import { playSound_getXp } from "./sounds";
 import {
   beginFrame,
   ctx,
   dt,
   endFrame,
+  frameIndex,
   gameHeight,
   gameWidth,
   keyboardDown,
   keyboardIsDown,
+  pointerDown,
   pointerIsDown,
   time,
 } from "./system";
@@ -54,8 +58,9 @@ import {
   getPawReloadSpeed,
   levelUpScreen,
   openLevelUp,
+  resetUpgrades,
 } from "./upgrade";
-import { reach } from "./utils";
+import { clamp, lerp, reach } from "./utils";
 
 // const svgText =
 //   '<svg xmlns="http://www.w3.org/2000/svg" width="47.4" height="40.65" viewBox="21 18.5 158 135.5"><path d="M25,50 l150,0 0,100 -150,0 z" stroke-width="4" stroke="black" fill="rgb(128,224,255)" fill-opacity="1" ></path><path shape-rendering="crispEdges" d="M25,50 L175,150 M25,150 L175,50" stroke-width="4" stroke="black" fill="black" ></path><g transform="translate(0,0)" stroke-width="4" stroke="black" fill="none" ><circle cx="100" cy="30" r="7.5" fill="black" ></circle><circle cx="70" cy="30" r="7.5" fill="black" ></circle><circle cx="130" cy="30" r="7.5" fill="black" ></circle></g></svg>';
@@ -67,6 +72,7 @@ if (__DEBUG_MODE__) {
   captureVideo();
 }
 
+const DEAD_TIME_MAX = 3;
 interface Entity {
   type: EntityType;
   hp: number;
@@ -126,7 +132,10 @@ let cat: Cat = createCat();
 
 let catMoveSpeed = 0;
 let catMoveDirection = 0;
-let gameActive = 0;
+
+let mainMenuActive = 1;
+let mainMenuTime = 0;
+let mainMenuIntroTime = 0;
 
 interface Enemy extends Entity {
   moveTime: number;
@@ -177,20 +186,29 @@ const spawnEnemy = (x: number, y: number, level: number) => {
   }
 };
 
-const startLevel = () => {
+const resetLevel = () => {
+  mainMenuActive = 1;
+  mainMenuIntroTime = 0;
+  mainMenuTime = 0;
   enemies.length = 0;
   cat = createCat();
   drops.length = 0;
   overlayParticles.length = 0;
   groundParticles.length = 0;
   textParticles.length = 0;
+  resetUpgrades();
+};
 
+const startLevel = () => {
+  mainMenuActive = 0;
   for (let i = 0; i < 8; ++i) {
     const a = Math.random() * Math.PI * 2;
-    const d = 50 + Math.random() * 40;
+    const d = 100 + Math.random() * 40;
     spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 0);
   }
 };
+
+resetLevel();
 
 let timeGenerateEnemy = 5;
 let timeToNextWave = 10;
@@ -216,15 +234,13 @@ const spawnMoreEnemies = () => {
   }
 };
 
-startLevel();
-
 const updateHitCounter = (entity: Entity) => {
   if (entity.hit > 0) {
     entity.hit = Math.max(0, entity.hit - dt * 8);
   }
 };
 
-const getNextLevelXp = () => 5 * (cat.level + 1) ** 3;
+const getNextLevelXp = () => 5 * (cat.level + 1) ** 2;
 
 const updateCat = () => {
   const dhp = getHpMax() - cat.hpMax;
@@ -234,25 +250,42 @@ const updateCat = () => {
   }
   updateHitCounter(cat);
   cat.wobble = reach(cat.wobble, 0, dt * 4);
-  const kdx =
-    (keyboardIsDown["ArrowRight"] | keyboardIsDown["KeyD"]) -
-    (keyboardIsDown["ArrowLeft"] | keyboardIsDown["KeyA"]);
-  const kdy =
-    (keyboardIsDown["ArrowDown"] | keyboardIsDown["KeyS"]) -
-    (keyboardIsDown["ArrowUp"] | keyboardIsDown["KeyW"]);
-  const isKeyboard = kdx || kdy;
-  const jdx = isKeyboard ? kdx : cameraPointerX - cat.x0;
-  const jdy = isKeyboard ? kdy : cameraPointerY - cat.y0 * WORLD_SCALE_Y;
 
-  catMoveDirection = Math.atan2(jdy, jdx);
-  catMoveSpeed =
-    pointerIsDown || isKeyboard ? Math.min(1, Math.hypot(jdy, jdx)) : 0;
+  if (!mainMenuActive) {
+    if (cat.hp > 0) {
+      const kdx =
+        (keyboardIsDown["ArrowRight"] | keyboardIsDown["KeyD"]) -
+        (keyboardIsDown["ArrowLeft"] | keyboardIsDown["KeyA"]);
+      const kdy =
+        (keyboardIsDown["ArrowDown"] | keyboardIsDown["KeyS"]) -
+        (keyboardIsDown["ArrowUp"] | keyboardIsDown["KeyW"]);
+      const isKeyboard = kdx || kdy;
+      const jdx = isKeyboard ? kdx : cameraPointerX - cat.x0;
+      const jdy = isKeyboard ? kdy : cameraPointerY - cat.y0 * WORLD_SCALE_Y;
+
+      catMoveDirection = Math.atan2(jdy, jdx);
+      catMoveSpeed =
+        pointerIsDown || isKeyboard ? Math.min(1, Math.hypot(jdy, jdx)) : 0;
+    } else {
+      cat.deadTime += dt;
+      catMoveDirection = 0;
+      catMoveSpeed = 0;
+    }
+  } else {
+    catMoveDirection = (Math.sin(time * Math.PI) * Math.PI) / 2 + Math.PI / 2;
+    catMoveSpeed = 1;
+  }
   const moveVelocity = getMoveSpeed() * catMoveSpeed;
 
-  const moveX = Math.cos(catMoveDirection) * moveVelocity;
-  const moveY = Math.sin(catMoveDirection) * moveVelocity;
-  cat.vx = 20 * moveX;
-  cat.vy = 20 * moveY;
+  if (cat.hp > 0) {
+    const moveX = Math.cos(catMoveDirection) * moveVelocity;
+    const moveY = Math.sin(catMoveDirection) * moveVelocity;
+    cat.vx = 20 * moveX;
+    cat.vy = 20 * moveY;
+  } else {
+    cat.vx *= Math.exp(-4 * dt);
+    cat.vy *= Math.exp(-4 * dt);
+  }
 
   cat.x0 += cat.vx * dt;
   cat.y0 += cat.vy * dt;
@@ -307,39 +340,44 @@ const updateCat = () => {
     const dy = cat.y - drop.y;
     const l = Math.hypot(dx, dy);
     if (drop.captured) {
-      if (l <= drop.radius) {
-        drops.splice(i--, 1);
-        if (drop.item === DropItem.Xp) {
-          addCatXp(drop.count);
-        } else if (drop.item === DropItem.Hp) {
-          cat.hp = Math.min(cat.hpMax, cat.hp + drop.count);
-        }
+      if (cat.hp > 0) {
+        if (l <= drop.radius) {
+          drops.splice(i--, 1);
+          if (drop.item === DropItem.Xp) {
+            addCatXp(drop.count);
+          } else if (drop.item === DropItem.Hp) {
+            cat.hp = Math.min(cat.hpMax, cat.hp + drop.count);
+          }
 
-        for (let i = 0; i < 10; ++i) {
-          const a = Math.random() * Math.PI * 2;
-          const d = Math.random() ** 0.5 * 100;
-          overlayParticles.push({
-            x: cat.x,
-            y: cat.y * WORLD_SCALE_Y - 4,
-            r: Math.random() * Math.PI * 2,
-            damp: 6,
-            t: 0,
-            maxTime: 0.1 + Math.random() * 0.2,
-            color: "#7A5",
-            type: ParticleType.Smoke,
-            vx: cat.vx + d * Math.cos(a),
-            vy: cat.vy + d * Math.sin(a) * WORLD_SCALE_Y,
-          });
+          for (let i = 0; i < 10; ++i) {
+            const a = Math.random() * Math.PI * 2;
+            const d = Math.random() ** 0.5 * 100;
+            overlayParticles.push({
+              x: cat.x,
+              y: cat.y * WORLD_SCALE_Y - 4,
+              r: Math.random() * Math.PI * 2,
+              damp: 6,
+              t: 0,
+              maxTime: 0.1 + Math.random() * 0.2,
+              color: "#7A5",
+              type: ParticleType.Smoke,
+              vx: cat.vx + d * Math.cos(a),
+              vy: cat.vy + d * Math.sin(a) * WORLD_SCALE_Y,
+            });
+          }
+          cat.wobble = 1;
+        } else {
+          drop.vx = drop.vx * 0.9 + (50 * dx) / l;
+          drop.vy = drop.vy * 0.9 + (50 * dy) / l;
+          drop.x += drop.vx * dt;
+          drop.y += drop.vy * dt;
         }
-        cat.wobble = 1;
       } else {
-        drop.vx = drop.vx * 0.9 + (50 * dx) / l;
-        drop.vy = drop.vy * 0.9 + (50 * dy) / l;
-        drop.x += drop.vx * dt;
-        drop.y += drop.vy * dt;
+        drop.captured = 0;
       }
     } else {
-      if (l <= drop.radius + magnetRadius) {
+      drop.captured = 0;
+      if (cat.hp > 0 && l <= drop.radius + magnetRadius) {
         drop.captured = 1;
       } else {
         drop.vx = drop.vx * Math.exp(-dt * 4);
@@ -370,7 +408,10 @@ const checkBodyCollision = (a: Entity, b: Entity) => {
 
 const drawCat = () => {
   const color = bwColor(easeQuadOut(cat.hit));
-
+  const deadState = Math.min(1, 2 * cat.deadTime);
+  const z =
+    -20 * Math.abs(Math.sin(deadState * Math.PI * 2)) * (1 - deadState) +
+    deadState * 5;
   const move = -Math.cos(catMoveDirection);
   const moveVelocity = getMoveSpeed() * catMoveSpeed;
   const moveX = Math.cos(catMoveDirection) * moveVelocity;
@@ -378,7 +419,7 @@ const drawCat = () => {
   const tailX = cat.x1 - cat.x0;
   const tailY = cat.y1 - cat.y0;
   ctx.save();
-  ctx.translate(cat.x0, cat.y0 * WORLD_SCALE_Y);
+  ctx.translate(cat.x0, cat.y0 * WORLD_SCALE_Y + z);
   ctx.scale(
     1 + 0.2 * Math.cos(time * 32) * cat.wobble,
     1 + 0.2 * Math.sin(time * 32) * cat.wobble
@@ -386,15 +427,15 @@ const drawCat = () => {
 
   // draw head
   ctx.lineCap = "butt";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+
   ctx.beginPath();
   ctx.moveTo(move * 2, -15);
   ctx.quadraticCurveTo(0, -10, 0, -5);
   ctx.quadraticCurveTo(0 + tailX * 0.5, -5 + tailY * 0.5, tailX, -5 + tailY);
-
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  ctx.lineWidth = 10;
   ctx.stroke();
 
   ctx.beginPath();
@@ -434,28 +475,30 @@ const drawCat = () => {
     ctx.beginPath();
 
     const df = Math.PI / 2;
+    const handsUp = deadState * 2;
+    const handsUpX = deadState * 4;
     const mx = Math.abs(moveX) * catMoveSpeed;
     const my = 3 * catMoveSpeed * Math.sign(-moveX);
     const mt = time * 12 * Math.min(2, moveVelocity);
-    let c1 = mx * Math.cos(mt);
+    let c1 = -handsUpX + mx * Math.cos(mt);
     let c2 = my * Math.sin(mt);
-    ctx.moveTo(-3, -5);
-    ctx.lineTo(-3 + c1, 1 - Math.max(0, c2));
+    ctx.moveTo(-3, -5 + deadState * 3);
+    ctx.lineTo(-3 + c1, 1 - Math.max(0, c2) - handsUp);
 
-    c1 = mx * Math.cos(mt + 2 * df);
+    c1 = handsUpX + mx * Math.cos(mt + 2 * df);
     c2 = my * Math.sin(mt + 2 * df);
-    ctx.moveTo(3, -5);
-    ctx.lineTo(3 + c1, 1 - Math.max(0, c2));
+    ctx.moveTo(3, -5 + deadState * 3);
+    ctx.lineTo(3 + c1, 1 - Math.max(0, c2) - handsUp);
 
-    c1 = mx * Math.cos(mt + df);
+    c1 = -handsUpX + mx * Math.cos(mt + df);
     c2 = my * Math.sin(mt + df);
-    ctx.moveTo(tailX - 3, tailY - 5);
-    ctx.lineTo(tailX - 3 + c1, tailY + 1 - Math.max(0, c2));
+    ctx.moveTo(tailX - 3, tailY - 5 + deadState * 3);
+    ctx.lineTo(tailX - 3 + c1, tailY + 1 - Math.max(0, c2) - handsUp);
 
-    c1 = mx * Math.cos(mt + 3 * df);
+    c1 = handsUpX + mx * Math.cos(mt + 3 * df);
     c2 = my * Math.sin(mt + 3 * df);
-    ctx.moveTo(tailX + 3, tailY - 5);
-    ctx.lineTo(tailX + 3 + c1, tailY + 1 - Math.max(0, c2));
+    ctx.moveTo(tailX + 3, tailY - 5 + deadState * 3);
+    ctx.lineTo(tailX + 3 + c1, tailY + 1 - Math.max(0, c2) - handsUp);
 
     ctx.lineWidth = 3;
     ctx.lineCap = "round";
@@ -477,18 +520,32 @@ const drawCat = () => {
   ctx.fill();
 
   if (moveY >= 0) {
-    ctx.fillStyle = "white";
-    ctx.beginPath();
-
     const off = move * 2;
-    ctx.arc(3 - off, 5, 2, 0, Math.PI * 2);
-    ctx.arc(-3 - off, 5, 2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(3 - off, 5, 0.5, 0, Math.PI * 2);
-    ctx.arc(-3 - off, 5, 0.5, 0, Math.PI * 2);
-    ctx.fillStyle = color;
-    ctx.fill();
+    if (cat.hp > 0) {
+      ctx.fillStyle = "white";
+      ctx.beginPath();
+      ctx.arc(3 - off, 5, 2, 0, Math.PI * 2);
+      ctx.arc(-3 - off, 5, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(3 - off, 5, 0.5, 0, Math.PI * 2);
+      ctx.arc(-3 - off, 5, 0.5, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "#fff";
+      ctx.moveTo(-2.5 - off - 1, 6 - 1);
+      ctx.lineTo(-2.5 - off + 1, 6 + 1);
+      ctx.moveTo(-2.5 - off + 1, 6 - 1);
+      ctx.lineTo(-2.5 - off - 1, 6 + 1);
+      ctx.moveTo(2.5 - off - 1, 6 - 1);
+      ctx.lineTo(2.5 - off + 1, 6 + 1);
+      ctx.moveTo(2.5 - off + 1, 6 - 1);
+      ctx.lineTo(2.5 - off - 1, 6 + 1);
+      ctx.stroke();
+    }
 
     // mouth
     // ctx.beginPath();
@@ -556,9 +613,14 @@ let update = (_T: number) => {
         minDistEnemy = enemy;
       }
       enemy.attackTimer = Math.max(0, enemy.attackTimer - dt);
-      if (l < 5 + cat.hitRadius + enemy.radius && enemy.attackTimer <= 0) {
-        enemy.attackTimer = 1;
-        hitCat(1);
+      if (cat.hp > 0) {
+        if (l < 5 + cat.hitRadius + enemy.radius && enemy.attackTimer <= 0) {
+          enemy.attackTimer = 1;
+          hitCat(1);
+        }
+      } else {
+        lx = -0.5 * lx;
+        ly = -0.5 * ly;
       }
       enemy.moveTime += dt * 8;
       if (l > 0) {
@@ -573,7 +635,7 @@ let update = (_T: number) => {
       enemy.x += enemy.vx * dt;
       enemy.y += enemy.vy * dt;
       enemy.deadTime += dt;
-      if (enemy.deadTime > 5) {
+      if (enemy.deadTime >= DEAD_TIME_MAX) {
         enemies.splice(i--, 1);
       }
     }
@@ -583,9 +645,22 @@ let update = (_T: number) => {
     updateCatToNearestEnemy(minDistEnemy);
   }
 
-  spawnMoreEnemies();
+  if (!mainMenuActive) {
+    spawnMoreEnemies();
+  }
 
-  beginCamera(cat.x, cat.y * WORLD_SCALE_Y, 2);
+  mainMenuTime = reach(mainMenuTime, mainMenuActive, dt * 4);
+  mainMenuIntroTime += dt * 2;
+  if (mainMenuActive && (pointerDown || keyboardDown.length)) {
+    if (mainMenuIntroTime < 1) {
+      mainMenuIntroTime = 1;
+    } else {
+      startLevel();
+    }
+  }
+  let scale = lerp(2, 4, mainMenuTime ** 2);
+  scale = lerp(scale, 4, 1 - (1 - clamp(cat.deadTime / 2, 0, 1)) ** 3);
+  beginCamera(cat.x, cat.y * WORLD_SCALE_Y, scale);
 
   ctx.globalAlpha = 0.4;
   ctx.beginPath();
@@ -595,6 +670,26 @@ let update = (_T: number) => {
   ctx.globalAlpha = 1;
 
   drawGround();
+
+  if (mainMenuIntroTime < 2) {
+    const t = clamp(mainMenuIntroTime - 1, 0, 1);
+    ctx.fillStyle = "rgba(0,0,0," + (1 - t ** 3) + ")";
+    ctx.fillRect(
+      visibleX0,
+      visibleY0,
+      visibleX1 - visibleX0,
+      visibleY1 - visibleY0
+    );
+  } else if (cat.deadTime > 0) {
+    const t = clamp(cat.deadTime / 2, 0, 1);
+    ctx.fillStyle = "rgba(0,0,0," + 0.8 * t ** 2 + ")";
+    ctx.fillRect(
+      visibleX0,
+      visibleY0,
+      visibleX1 - visibleX0,
+      visibleY1 - visibleY0
+    );
+  }
 
   const objects = [cat, ...enemies, ...drops];
   objects.sort((a, b) => a.y - b.y);
@@ -648,21 +743,74 @@ let update = (_T: number) => {
 
   drawOverlayParticles();
 
-  drawHealthBar();
-  drawTextParticles();
+  if (!mainMenuActive) {
+    drawHealthBar();
+    drawTextParticles();
+  }
 
   ctx.restore();
 
   drawXpBar();
   levelUpScreen();
-
-  if (__DEBUG_MODE__) {
-    // if (frameIndex % 200 === 0) {
-    //   playSound_test();
-    // }
+  if (mainMenuTime > 0) {
+    if (mainMenuIntroTime < 1) {
+      ctx.fillStyle = "rgba(0,0,0," + (1 - mainMenuTime ** 3) + ")";
+      ctx.fillRect(0, 0, gameWidth, gameHeight);
+    }
+    const t = clamp(mainMenuIntroTime - 1, 0, 1);
+    const st = (t * mainMenuTime) ** 2;
+    ctx.save();
+    ctx.translate(
+      gameWidth / 2,
+      (st * gameHeight) / 2 - 100 + Math.sin(time * 4) * 10
+    );
+    ctx.rotate(Math.sin(time * 9) * 0.1);
+    drawTextCenter(0, 0, "Cat Survivors", "#fff", 24);
+    ctx.restore();
+    if (Math.sin(time * 8) >= 0) {
+      drawTextCenter(
+        gameWidth / 2,
+        gameHeight / 2 + 100 + ((1 - st) * gameHeight) / 2,
+        "Press any key",
+        "#fff",
+        15
+      );
+    }
   }
 
-  handleCheats();
+  if (!mainMenuActive && cat.deadTime > 0) {
+    const t = clamp(cat.deadTime - 1, 0, 1);
+    const st = t ** 2;
+    // if (t > 0) {
+    //   ctx.fillStyle = "rgba(0,0,0," + 0.5 * t ** 3 + ")";
+    //   ctx.fillRect(0, 0, gameWidth, gameHeight);
+    // }
+
+    ctx.save();
+    ctx.translate(
+      gameWidth / 2,
+      (st * gameHeight) / 2 - 100 + Math.sin(time * 4) * 10
+    );
+    ctx.rotate(Math.sin(time * 9) * 0.1);
+    drawTextCenter(0, 0, "GAME OVER", "#fff", 24);
+    ctx.restore();
+
+    drawTextCenter(
+      gameWidth / 2,
+      gameHeight / 2 + 100 + ((1 - st) * gameHeight) / 2,
+      "Try again",
+      "#fff",
+      15
+    );
+
+    if (pointerDown) {
+      resetLevel();
+    }
+  }
+
+  if (__LOCAL_DEV_SERVER__) {
+    handleCheats();
+  }
 
   endFrame();
 };
@@ -688,9 +836,9 @@ const drawEnemy = (enemy: Enemy) => {
     ctx.fill();
     ctx.stroke();
   } else {
-    if (enemy.deadTime > 2 && (enemy.deadTime * 4) % 2 < 1) {
+    if (enemy.deadTime > 1 && (enemy.deadTime * 8) % 2 < 0.9) {
     } else {
-      const rt = enemy.deadTime / 5;
+      const rt = enemy.deadTime / DEAD_TIME_MAX;
       ctx.translate(
         enemy.x,
         (enemy.y -
@@ -753,13 +901,13 @@ const drawHealthBar = () => {
 };
 
 const drawXpBar = () => {
-  const w = gameWidth - 16 - 20;
+  if (mainMenuActive) return;
+  const w = gameWidth - 40 - 12;
   const w2 = (w * cat.xp) / getNextLevelXp();
-  const h = 3;
-
-  drawText(4, 8 + 1.2, "Lvl. " + (cat.level + 1), "#fff", 5);
+  const h = 6;
   ctx.save();
-  ctx.translate(8 + 20, 8);
+  ctx.translate(6 + 40, 8 - 20 * mainMenuTime ** 2);
+  drawText(-42, 3, "Lvl. " + (cat.level + 1), "#fff", 10);
   ctx.beginPath();
   ctx.lineCap = "round";
   ctx.lineWidth = h + 2;
@@ -799,6 +947,12 @@ const hitCat = (damage: number) => {
   cat.hit = 1;
   shakeCamera(1);
   addTextParticle(cat.x, cat.y, "" + damage, "#900");
+  if (!cat.hp) {
+    cat.wobble = 1;
+    shakeCamera(3);
+    cat.vx = (0.5 - Math.random()) * 500;
+    cat.vy = (0.5 - Math.random()) * 500;
+  }
 };
 
 const hitEnemy = (enemy: Enemy, damage: number) => {
@@ -814,7 +968,7 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
       enemy.vx *= 100 / l;
       enemy.vy *= 100 / l;
     }
-    enemy.moveTime = Math.sign(enemy.vx) * Math.PI * (8 + 12 * Math.random());
+    enemy.moveTime = Math.sign(enemy.vx) * Math.PI * (4 + 8 * Math.random());
 
     enemy.deadTime = 0;
   }
@@ -842,29 +996,31 @@ const updateWeapons = () => {
 };
 
 const updateCatToNearestEnemy = (enemy: Enemy) => {
-  updateWeapons();
-  const dx = enemy.x - cat.x;
-  const dy = enemy.y - cat.y;
-  const l = Math.hypot(dx, dy);
-  if (l <= getPawDistance() && weaponPawTimer <= 0) {
-    hitEnemy(enemy, getPawDamage());
-    weaponPawTimer = 1;
-    overlayParticles.push({
-      type: ParticleType.Paw,
-      x: enemy.x,
-      y: enemy.y * WORLD_SCALE_Y - enemy.radius * 0.25,
-      vx: 0,
-      vy: 0,
-      r: Math.random() * Math.PI * 2,
-      t: 0,
-      maxTime: 0.2,
-      color: "#111",
-      damp: 1,
-    });
+  if (cat.hp > 0) {
+    updateWeapons();
+    const dx = enemy.x - cat.x;
+    const dy = enemy.y - cat.y;
+    const l = Math.hypot(dx, dy);
+    if (l <= getPawDistance() && weaponPawTimer <= 0) {
+      hitEnemy(enemy, getPawDamage());
+      weaponPawTimer = 1;
+      overlayParticles.push({
+        type: ParticleType.Paw,
+        x: enemy.x,
+        y: enemy.y * WORLD_SCALE_Y - enemy.radius * 0.25,
+        vx: 0,
+        vy: 0,
+        r: Math.random() * Math.PI * 2,
+        t: 0,
+        maxTime: 0.2,
+        color: "#111",
+        damp: 1,
+      });
+    }
   }
 };
 
-function addCatXp(count: number) {
+const addCatXp = (count: number) => {
   cat.xp += count;
   const nextLevelXp = getNextLevelXp();
   if (cat.xp >= nextLevelXp) {
@@ -872,7 +1028,8 @@ function addCatXp(count: number) {
     ++cat.level;
     openLevelUp();
   }
-}
+  playSound_getXp();
+};
 
 const handleCheats = () => {
   if (keyboardDown["Digit1"]) {
@@ -887,5 +1044,9 @@ const handleCheats = () => {
     for (const drop of drops) {
       drop.captured = 1;
     }
+  } else if (keyboardDown["Digit5"]) {
+    resetLevel();
+  } else if (keyboardDown["Digit6"]) {
+    hitCat(100);
   }
 };

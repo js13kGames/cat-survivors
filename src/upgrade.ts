@@ -1,4 +1,5 @@
 import { drawTextCenter } from "./bubble";
+import { playSound_levelup, playSound_levelup2 } from "./sounds";
 import {
   ctx,
   gameHeight,
@@ -32,7 +33,6 @@ const texts = [
 let rolledUpgrades: UpgradeKind[] = [0, 1, 2];
 let levelUpOpen = 0;
 let levelUpActive = 0;
-let selectedUpgrade: UpgradeKind | undefined = undefined;
 
 const upgradeCard = (x: number, y: number, index: number) => {
   const w = 90;
@@ -61,6 +61,7 @@ const upgradeCard = (x: number, y: number, index: number) => {
     doUpgrade(upgrade);
     levelUpActive = 0;
     setGamePause(1);
+    playSound_levelup();
   }
 };
 
@@ -69,6 +70,7 @@ export const openLevelUp = () => {
   shuffle(rolledUpgrades);
   levelUpActive = 1;
   setGamePause(0);
+  playSound_levelup2();
 };
 
 export const levelUpScreen = (): void => {
@@ -89,6 +91,10 @@ export const levelUpScreen = (): void => {
 
 let levels = [0, 0, 0, 0, 0, 0];
 // let levels = [10, 5, 10, 10, 10, 10];
+
+export const resetUpgrades = () => {
+  levels = [0, 0, 0, 0, 0, 0];
+};
 
 export const getHpMax = () => 50 + levels[UpgradeKind.MaxHp] * 10;
 export const getMagnetRadius = () =>
