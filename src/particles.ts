@@ -1,0 +1,110 @@
+import { WORLD_SCALE_Y } from "./const";
+import { ctx, dt } from "./system";
+
+export const enum ParticleType {
+  Paw = 0,
+  RoundSpark = 1,
+  Smoke = 2,
+}
+
+interface Particle {
+  type: ParticleType;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  t: number;
+  damp: number;
+  maxTime: number;
+  color: string;
+}
+
+export const overlayParticles: Particle[] = [];
+
+export const drawOverlayParticles = () => {
+  for (let i = 0; i < overlayParticles.length; ++i) {
+    const p = overlayParticles[i];
+    p.t += dt;
+    if (p.t >= p.maxTime) {
+      overlayParticles.splice(i--, 1);
+    } else {
+      const t = p.t / p.maxTime;
+      p.vx *= Math.exp(-dt * p.damp);
+      p.vy *= Math.exp(-dt * p.damp);
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      switch (p.type) {
+        case ParticleType.Paw:
+          drawPaw(p.x, p.y, p.r, t);
+          break;
+        case ParticleType.RoundSpark:
+          drawSpark(p.x, p.y, Math.atan2(p.vy, p.vx), t, p.color);
+          break;
+        case ParticleType.Smoke:
+          drawSmoke(p.x, p.y, p.r, t, p.color);
+          break;
+      }
+    }
+  }
+};
+
+const drawPaw = (x: number, y: number, r: number, t: number) => {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(r + Math.sin(t * Math.PI));
+  ctx.translate(0, 10 * Math.sin(-Math.PI / 2 + t * Math.PI));
+  ctx.scale(1, 15 * Math.sin(t * t * Math.PI));
+  ctx.beginPath();
+  ctx.strokeStyle = "#FEE";
+  ctx.lineWidth = 1;
+  ctx.moveTo(0, -1);
+  ctx.lineTo(0, 0);
+  ctx.moveTo(-2, -1);
+  ctx.lineTo(-2, 0);
+  ctx.moveTo(2, -1);
+  ctx.lineTo(2, 0);
+  ctx.stroke();
+
+  ctx.restore();
+};
+
+const drawSpark = (
+  x: number,
+  y: number,
+  r: number,
+  t: number,
+  color: string
+) => {
+  const s = 1 - t ** 2;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(r);
+  ctx.scale(s, s * 0.5);
+  ctx.beginPath();
+  ctx.fillStyle = color;
+  ctx.arc(0, 0, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+};
+
+const drawSmoke = (
+  x: number,
+  y: number,
+  r: number,
+  t: number,
+  color: string
+) => {
+  const s = 1 - t ** 2;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(r);
+  ctx.scale(s, s);
+  ctx.beginPath();
+  ctx.fillStyle = color;
+  ctx.arc(0, 0, 4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+};

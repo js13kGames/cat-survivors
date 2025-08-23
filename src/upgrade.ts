@@ -87,8 +87,8 @@ export const levelUpScreen = (): void => {
   }
 };
 
-// let levels = [0, 0, 0, 0, 0, 0];
-let levels = [10, 5, 10, 10, 10, 10];
+let levels = [0, 0, 0, 0, 0, 0];
+// let levels = [10, 5, 10, 10, 10, 10];
 
 export const getHpMax = () => 50 + levels[UpgradeKind.MaxHp] * 10;
 export const getMagnetRadius = () =>

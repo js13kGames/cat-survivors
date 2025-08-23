@@ -17,6 +17,7 @@ export interface Drop {
   vy: number;
   shadowSize: number;
   radius: number;
+  captured: number;
 }
 
 export const drops: Drop[] = [];
@@ -44,5 +45,6 @@ export const addXpDrop = (x: number, y: number) => {
     vy: l * Math.sin(a),
     shadowSize: 2,
     radius: 2,
+    captured: 0,
   });
 };

@@ -13,6 +13,11 @@ import { captureVideo } from "./dev/capture-video";
 import { addXpDrop, drawDrop, DropItem, drops, type Drop } from "./drops";
 import { EntityType } from "./entity_type";
 import {
+  drawOverlayParticles,
+  overlayParticles,
+  ParticleType,
+} from "./particles";
+import {
   beginFrame,
   ctx,
   dt,
@@ -36,9 +41,9 @@ import {
   getPawReloadSpeed,
   levelUpScreen,
   openLevelUp,
-  UpgradeKind,
 } from "./upgrade";
 import { reach } from "./utils";
+import { M } from "./zzfx";
 
 // const svgText =
 //   '<svg xmlns="http://www.w3.org/2000/svg" width="47.4" height="40.65" viewBox="21 18.5 158 135.5"><path d="M25,50 l150,0 0,100 -150,0 z" stroke-width="4" stroke="black" fill="rgb(128,224,255)" fill-opacity="1" ></path><path shape-rendering="crispEdges" d="M25,50 L175,150 M25,150 L175,50" stroke-width="4" stroke="black" fill="black" ></path><g transform="translate(0,0)" stroke-width="4" stroke="black" fill="none" ><circle cx="100" cy="30" r="7.5" fill="black" ></circle><circle cx="70" cy="30" r="7.5" fill="black" ></circle><circle cx="130" cy="30" r="7.5" fill="black" ></circle></g></svg>';
@@ -59,6 +64,8 @@ interface Entity {
   shadowSize: number;
   radius: number;
   hit: number;
+  vx: number;
+  vy: number;
 }
 
 interface Cat extends Entity {
@@ -97,6 +104,8 @@ let cat: Cat = {
   xp: 0,
   level: 0,
   wobble: 0,
+  vx: 0,
+  vy: 0,
 };
 
 let catMoveSpeed = 0;
@@ -139,6 +148,8 @@ for (let i = 0; i < 1000; ++i) {
       radius: 10,
       hit: 0,
       attackTimer: 0,
+      vx: 0,
+      vy: 0,
     });
   } else {
     enemies.push({
@@ -152,6 +163,8 @@ for (let i = 0; i < 1000; ++i) {
       radius: 5,
       hit: 0,
       attackTimer: 0,
+      vx: 0,
+      vy: 0,
     });
   }
 }
@@ -162,7 +175,7 @@ const updateHitCounter = (entity: Entity) => {
   }
 };
 
-const getNextLevelXp = () => (cat.level + 1) * 20;
+const getNextLevelXp = () => 5 * cat.level ** 3;
 
 const updateCat = () => {
   const dhp = getHpMax() - cat.hpMax;
@@ -189,9 +202,11 @@ const updateCat = () => {
 
   const moveX = Math.cos(catMoveDirection) * moveVelocity;
   const moveY = Math.sin(catMoveDirection) * moveVelocity;
+  cat.vx = 20 * moveX;
+  cat.vy = 20 * moveY;
 
-  cat.x0 += 20 * dt * moveX;
-  cat.y0 += 20 * dt * moveY;
+  cat.x0 += cat.vx * dt;
+  cat.y0 += cat.vy * dt;
 
   {
     let dx = cat.x0 - cat.x1;
@@ -237,31 +252,52 @@ const updateCat = () => {
   cat.y = (cat.y1 + cat.y0) / 2;
 
   const magnetRadius = getMagnetRadius();
-  for (let i = 0; i < drops.length; ) {
+  for (let i = 0; i < drops.length; ++i) {
     const drop = drops[i];
     const dx = cat.x - drop.x;
     const dy = cat.y - drop.y;
     const l = Math.hypot(dx, dy);
-    if (l <= drop.radius + 5) {
-      drops.splice(i, 1);
-      if (drop.item === DropItem.Xp) {
-        addCatXp(drop.count);
-      } else if (drop.item === DropItem.Hp) {
-        cat.hp = Math.min(cat.hpMax, cat.hp + drop.count);
+    if (drop.captured) {
+      if (l <= drop.radius) {
+        drops.splice(i--, 1);
+        if (drop.item === DropItem.Xp) {
+          addCatXp(drop.count);
+        } else if (drop.item === DropItem.Hp) {
+          cat.hp = Math.min(cat.hpMax, cat.hp + drop.count);
+        }
+
+        for (let i = 0; i < 10; ++i) {
+          const a = Math.random() * Math.PI * 2;
+          const d = Math.random() ** 0.5 * 100;
+          overlayParticles.push({
+            x: cat.x,
+            y: cat.y * WORLD_SCALE_Y - 4,
+            r: Math.random() * Math.PI * 2,
+            damp: 6,
+            t: 0,
+            maxTime: 0.1 + Math.random() * 0.2,
+            color: "#7A5",
+            type: ParticleType.Smoke,
+            vx: cat.vx + d * Math.cos(a),
+            vy: cat.vy + d * Math.sin(a) * WORLD_SCALE_Y,
+          });
+        }
+        cat.wobble = 1;
+      } else {
+        drop.vx = drop.vx * 0.9 + (50 * dx) / l;
+        drop.vy = drop.vy * 0.9 + (50 * dy) / l;
+        drop.x += drop.vx * dt;
+        drop.y += drop.vy * dt;
       }
-      cat.wobble = 1;
-    } else if (l <= drop.radius + magnetRadius) {
-      drop.vx = drop.vx * 0.9 + (50 * dx) / l;
-      drop.vy = drop.vy * 0.9 + (50 * dy) / l;
-      drop.x += drop.vx * dt;
-      drop.y += drop.vy * dt;
-      ++i;
     } else {
-      drop.vx = drop.vx * Math.exp(-dt * 4);
-      drop.vy = drop.vy * Math.exp(-dt * 4);
-      drop.x += drop.vx * dt;
-      drop.y += drop.vy * dt;
-      ++i;
+      if (l <= drop.radius + magnetRadius) {
+        drop.captured = 1;
+      } else {
+        drop.vx = drop.vx * Math.exp(-dt * 4);
+        drop.vy = drop.vy * Math.exp(-dt * 4);
+        drop.x += drop.vx * dt;
+        drop.y += drop.vy * dt;
+      }
     }
   }
 };
@@ -569,7 +605,7 @@ let update = (_T: number) => {
     }
   }
 
-  drawPaw();
+  drawOverlayParticles();
 
   drawHealthBar();
   drawTextParticles();
@@ -708,11 +744,24 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
   if (!enemy.hp) {
     addXpDrop(enemy.x, enemy.y);
   }
+  for (let i = 0; i < 10; ++i) {
+    const d = Math.random() ** 0.5 * 100;
+    const a = Math.random() * Math.PI * 2;
+    overlayParticles.push({
+      type: ParticleType.RoundSpark,
+      x: enemy.x,
+      y: enemy.y * WORLD_SCALE_Y - enemy.radius * 0.25,
+      vx: d * Math.cos(a),
+      vy: d * Math.sin(a) * WORLD_SCALE_Y,
+      r: Math.random() * Math.PI * 2,
+      t: 0,
+      maxTime: 0.05 + 0.3 * Math.random(),
+      color: "#930",
+      damp: 1,
+    });
+  }
 };
 
-let weaponPawX = 0;
-let weaponPawY = 0;
-let weaponPawR = 0;
 let weaponPawTimer = 0;
 const updateWeapons = () => {
   weaponPawTimer -= dt * getPawReloadSpeed();
@@ -726,9 +775,18 @@ const updateCatToNearestEnemy = (enemy: Enemy) => {
   if (l <= getPawDistance() && weaponPawTimer <= 0) {
     hitEnemy(enemy, getPawDamage());
     weaponPawTimer = 1;
-    weaponPawX = enemy.x;
-    weaponPawY = enemy.y;
-    weaponPawR = Math.random() * Math.PI * 2;
+    overlayParticles.push({
+      type: ParticleType.Paw,
+      x: enemy.x,
+      y: enemy.y * WORLD_SCALE_Y - enemy.radius * 0.25,
+      vx: 0,
+      vy: 0,
+      r: Math.random() * Math.PI * 2,
+      t: 0,
+      maxTime: 0.2,
+      color: "#111",
+      damp: 1,
+    });
   }
 };
 
@@ -747,29 +805,13 @@ const handleCheats = () => {
     addCatXp(1);
   } else if (keyboardDown["Digit2"]) {
     addCatXp(getNextLevelXp() - cat.xp);
-  }
-};
-
-const drawPaw = () => {
-  if (weaponPawTimer > 0) {
-    const t0 = weaponPawTimer ** 2;
-    const t = Math.min(1, 4 * (1 - weaponPawTimer));
-    const it = 1 - t;
-    ctx.save();
-    ctx.translate(weaponPawX, weaponPawY * WORLD_SCALE_Y - 10);
-    ctx.rotate(weaponPawR + Math.sin(it * Math.PI));
-    ctx.scale(it, 2 * it);
-    ctx.translate(0, Math.sin(it * Math.PI) * 10);
-    ctx.strokeStyle = color_stroke_black;
-    ctx.beginPath();
-    ctx.strokeStyle = "#fff";
-    ctx.moveTo(0, -5);
-    ctx.lineTo(0, 5);
-    ctx.moveTo(-2, -5);
-    ctx.lineTo(-2, 5);
-    ctx.moveTo(2, -5);
-    ctx.lineTo(2, 5);
-    ctx.stroke();
-    ctx.restore();
+  } else if (keyboardDown["Digit3"]) {
+    for (const enemy of enemies) {
+      hitEnemy(enemy, 100);
+    }
+  } else if (keyboardDown["Digit4"]) {
+    for (const drop of drops) {
+      drop.captured = 1;
+    }
   }
 };
