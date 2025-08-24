@@ -1,7 +1,7 @@
 import { visibleX0, visibleX1, visibleY0, visibleY1 } from "./camera";
 import { DEBUG_CAMERA } from "./const";
 import { nextFloat, nextInt, setSeed } from "./rnd";
-import { ctx, time } from "./system";
+import { ctx } from "./system";
 
 export const drawGround = () => {
   let x0 = visibleX0 >> 4;

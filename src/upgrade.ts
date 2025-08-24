@@ -5,6 +5,7 @@ import {
   gameHeight,
   gameWidth,
   pointerDown,
+  pointerIsDown,
   pointerX,
   pointerY,
   rawDeltaTime,
@@ -31,8 +32,11 @@ const texts = [
 ];
 
 let rolledUpgrades: UpgradeKind[] = [0, 1, 2];
+let cardPush: number[] = [0, 0, 0];
 let levelUpOpen = 0;
 let levelUpActive = 0;
+let levelUpPaused = 0;
+let levelUpPausedTime = 0;
 
 const upgradeCard = (x: number, y: number, index: number) => {
   const w = 90;
@@ -58,23 +62,55 @@ const upgradeCard = (x: number, y: number, index: number) => {
   ctx.restore();
 
   if (over && pointerDown) {
-    doUpgrade(upgrade);
-    levelUpActive = 0;
-    setGamePause(1);
-    playSound_levelup();
+    cardPush[index] = 1;
+  } else if (!pointerIsDown) {
+    if (over && cardPush[index]) {
+      doUpgrade(upgrade);
+      levelUpActive = 0;
+      playSound_levelup();
+      levelUpPaused = 1;
+      cardPush[index] = 0;
+    } else {
+      cardPush[index] = 0;
+    }
   }
 };
 
 export const openLevelUp = () => {
-  rolledUpgrades = [0, 1, 2, 3, 4, 5];
-  shuffle(rolledUpgrades);
-  levelUpActive = 1;
-  setGamePause(0);
-  playSound_levelup2();
+  if (!levelUpPaused && !levelUpActive) {
+    rolledUpgrades = [0, 1, 2, 3, 4, 5];
+    shuffle(rolledUpgrades);
+    levelUpActive = 1;
+    setGamePause(0);
+    playSound_levelup2();
+  }
 };
 
 export const levelUpScreen = (): void => {
   levelUpOpen = reach(levelUpOpen, levelUpActive, rawDeltaTime * 2);
+  levelUpPausedTime = reach(levelUpPausedTime, levelUpPaused, rawDeltaTime * 2);
+
+  if (levelUpPaused && pointerDown) {
+    levelUpPaused = 0;
+    setGamePause(1);
+  }
+  if (levelUpPausedTime > 0) {
+    const s = ((1 - levelUpOpen) * levelUpPausedTime) ** 2;
+    drawTextCenter(
+      gameWidth / 2,
+      gameHeight / 2 + 50,
+      "Get Ready!",
+      "#fff",
+      15 * s
+    );
+    drawTextCenter(
+      gameWidth / 2,
+      gameHeight / 2 + 70,
+      "Tap to continue!",
+      "#fff",
+      10 * s
+    );
+  }
   if (levelUpOpen > 0) {
     drawTextCenter(
       gameWidth / 2,

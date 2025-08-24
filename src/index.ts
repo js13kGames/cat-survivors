@@ -61,6 +61,7 @@ import {
   resetUpgrades,
 } from "./upgrade";
 import { clamp, lerp, reach } from "./utils";
+import { drawVPad, updateVPad, vpadDirX, vpadDirY } from "./vpad";
 
 // const svgText =
 //   '<svg xmlns="http://www.w3.org/2000/svg" width="47.4" height="40.65" viewBox="21 18.5 158 135.5"><path d="M25,50 l150,0 0,100 -150,0 z" stroke-width="4" stroke="black" fill="rgb(128,224,255)" fill-opacity="1" ></path><path shape-rendering="crispEdges" d="M25,50 L175,150 M25,150 L175,50" stroke-width="4" stroke="black" fill="black" ></path><g transform="translate(0,0)" stroke-width="4" stroke="black" fill="none" ><circle cx="100" cy="30" r="7.5" fill="black" ></circle><circle cx="70" cy="30" r="7.5" fill="black" ></circle><circle cx="130" cy="30" r="7.5" fill="black" ></circle></g></svg>';
@@ -260,8 +261,10 @@ const updateCat = () => {
         (keyboardIsDown["ArrowDown"] | keyboardIsDown["KeyS"]) -
         (keyboardIsDown["ArrowUp"] | keyboardIsDown["KeyW"]);
       const isKeyboard = kdx || kdy;
-      const jdx = isKeyboard ? kdx : cameraPointerX - cat.x0;
-      const jdy = isKeyboard ? kdy : cameraPointerY - cat.y0 * WORLD_SCALE_Y;
+      // const jdx = isKeyboard ? kdx : cameraPointerX - cat.x0;
+      // const jdy = isKeyboard ? kdy : cameraPointerY - cat.y0 * WORLD_SCALE_Y;
+      const jdx = isKeyboard ? kdx : vpadDirX;
+      const jdy = isKeyboard ? kdy : vpadDirY;
 
       catMoveDirection = Math.atan2(jdy, jdx);
       catMoveSpeed =
@@ -662,6 +665,8 @@ let update = (_T: number) => {
   scale = lerp(scale, 4, 1 - (1 - clamp(cat.deadTime / 2, 0, 1)) ** 3);
   beginCamera(cat.x, cat.y * WORLD_SCALE_Y, scale);
 
+  updateVPad();
+
   ctx.globalAlpha = 0.4;
   ctx.beginPath();
   ctx.fillStyle = "#000";
@@ -751,6 +756,9 @@ let update = (_T: number) => {
   ctx.restore();
 
   drawXpBar();
+
+  drawVPad(1 - mainMenuTime ** 2);
+
   levelUpScreen();
   if (mainMenuTime > 0) {
     if (mainMenuIntroTime < 1) {

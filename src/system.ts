@@ -6,6 +6,7 @@ export let pointerIsDown = 0;
 export let pointerDown = 0;
 export let frameIndex = 0;
 export let time = 0;
+export let rawTime = 0;
 export let dt = 0;
 export let rawDeltaTime = 0;
 let prevTime = 0;
@@ -36,10 +37,11 @@ document.onkeyup = (e) => {
 };
 
 export const beginFrame = (_t: number) => {
-  prevTime = time;
-  time = _t / 1000;
-  rawDeltaTime = time - prevTime;
+  prevTime = rawTime;
+  rawTime = _t / 1000;
+  rawDeltaTime = rawTime - prevTime;
   dt = rawDeltaTime * timeScale;
+  time += dt;
   ++frameIndex;
   const w = b.clientWidth;
   const h = b.clientHeight;
