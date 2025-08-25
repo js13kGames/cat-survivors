@@ -26,7 +26,13 @@ import {
 import { DEBUG_RADIUS, WORLD_SCALE_Y } from "./const";
 import { captureVideo } from "./dev/capture-video";
 import { addDropItem, drawDrop, DropItem, drops, type Drop } from "./drops";
-import { EntityType } from "./entity_type";
+import {
+  EnemyType,
+  EntityType,
+  type Cat,
+  type Enemy,
+  type Entity,
+} from "./entity_type";
 import { drawGround } from "./ground";
 import {
   drawOverlayParticles,
@@ -34,13 +40,17 @@ import {
   overlayParticles,
   ParticleType,
 } from "./particles";
-import { playSound_getXp } from "./sounds";
+import {
+  playSound_hit,
+  playSound_kick,
+  playSound_noise,
+  resetSounds,
+} from "./sounds";
 import {
   beginFrame,
   ctx,
   dt,
   endFrame,
-  frameIndex,
   gameHeight,
   gameWidth,
   keyboardDown,
@@ -50,15 +60,19 @@ import {
   time,
 } from "./system";
 import {
+  addCatXp,
+  getDodgeChance,
   getHpMax,
   getMagnetRadius,
   getMoveSpeed,
+  getNextLevelXp,
   getPawDamage,
   getPawDistance,
   getPawReloadSpeed,
+  level,
   levelUpScreen,
-  openLevelUp,
   resetUpgrades,
+  xp,
 } from "./upgrade";
 import { bwColor, clamp, easeQuadOut, lerp, reach } from "./utils";
 import { drawVPad, updateVPad, vpadDirX, vpadDirY } from "./vpad";
@@ -74,34 +88,6 @@ if (__DEBUG_MODE__) {
 }
 
 const DEAD_TIME_MAX = 3;
-interface Entity {
-  type: EntityType;
-  hp: number;
-  hpMax: number;
-  x: number;
-  y: number;
-  shadowSize: number;
-  radius: number;
-  hit: number;
-  vx: number;
-  vy: number;
-  deadTime: number;
-}
-
-interface Cat extends Entity {
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-  x3: number;
-  y3: number;
-  xp: number;
-  level: number;
-  hitRadius: number;
-  wobble: number;
-}
 
 const createCat = (): Cat => ({
   type: 0,
@@ -121,8 +107,6 @@ const createCat = (): Cat => ({
   shadowSize: 12,
   radius: 15,
   hitRadius: 15,
-  xp: 0,
-  level: 0,
   wobble: 0,
   vx: 0,
   vy: 0,
@@ -138,14 +122,30 @@ let mainMenuActive = 1;
 let mainMenuTime = 0;
 let mainMenuIntroTime = 0;
 
-interface Enemy extends Entity {
-  moveTime: number;
-  attackTimer: number;
-  dropXp: number;
-  maxVelocity: number;
-}
-
 const enemies: Enemy[] = [];
+
+const spawnBox = (x: number, y: number) => {
+  enemies.push({
+    type: EntityType.Enemy,
+    x,
+    y,
+    hp: 1,
+    hpMax: 1,
+    moveTime: 20 * Math.random(),
+    shadowSize: 5,
+    radius: 5,
+    hit: 0,
+    attackTimer: 0,
+    vx: 0,
+    vy: 0,
+    dropXp: 1,
+    deadTime: 0,
+    maxVelocity: 0,
+    enemyType: EnemyType.Box,
+    deadTimeMax: 0,
+    sinMove: 0,
+  });
+};
 
 const spawnEnemy = (x: number, y: number, level: number) => {
   if (level === 0) {
@@ -164,7 +164,10 @@ const spawnEnemy = (x: number, y: number, level: number) => {
       vy: 0,
       dropXp: 1,
       deadTime: 0,
+      deadTimeMax: DEAD_TIME_MAX,
       maxVelocity: 40,
+      enemyType: EnemyType.Blob,
+      sinMove: 1,
     });
   } else {
     enemies.push({
@@ -182,7 +185,97 @@ const spawnEnemy = (x: number, y: number, level: number) => {
       vy: 0,
       dropXp: 2,
       deadTime: 0,
+      deadTimeMax: DEAD_TIME_MAX,
       maxVelocity: 20,
+      enemyType: EnemyType.Blob,
+      sinMove: 1,
+    });
+  }
+
+  if (level === 0) {
+    enemies.push({
+      type: EntityType.Enemy,
+      x,
+      y,
+      hp: 5,
+      hpMax: 5,
+      moveTime: 20 * Math.random(),
+      shadowSize: 4,
+      radius: 5,
+      hit: 0,
+      attackTimer: 0,
+      vx: 0,
+      vy: 0,
+      dropXp: 1,
+      deadTime: 0,
+      deadTimeMax: 0.5,
+      maxVelocity: 40,
+      enemyType: EnemyType.Fly,
+      sinMove: 0,
+    });
+  } else {
+    enemies.push({
+      type: EntityType.Enemy,
+      x,
+      y,
+      hp: 20,
+      hpMax: 20,
+      moveTime: 10 * Math.random(),
+      shadowSize: 8,
+      radius: 10,
+      hit: 0,
+      attackTimer: 0,
+      vx: 0,
+      vy: 0,
+      dropXp: 2,
+      deadTime: 0,
+      deadTimeMax: 0.5,
+      maxVelocity: 20,
+      enemyType: EnemyType.Fly,
+      sinMove: 0,
+    });
+  }
+  if (level === 0) {
+    enemies.push({
+      type: EntityType.Enemy,
+      x,
+      y,
+      hp: 5,
+      hpMax: 5,
+      moveTime: 20 * Math.random(),
+      shadowSize: 4,
+      radius: 5,
+      hit: 0,
+      attackTimer: 0,
+      vx: 0,
+      vy: 0,
+      dropXp: 1,
+      deadTime: 0,
+      deadTimeMax: 0.5,
+      maxVelocity: 40,
+      enemyType: EnemyType.Snake,
+      sinMove: 0,
+    });
+  } else {
+    enemies.push({
+      type: EntityType.Enemy,
+      x,
+      y,
+      hp: 20,
+      hpMax: 20,
+      moveTime: 10 * Math.random(),
+      shadowSize: 8,
+      radius: 10,
+      hit: 0,
+      attackTimer: 0,
+      vx: 0,
+      vy: 0,
+      dropXp: 2,
+      deadTime: 0,
+      deadTimeMax: 0.5,
+      maxVelocity: 20,
+      enemyType: EnemyType.Snake,
+      sinMove: 0,
     });
   }
 };
@@ -207,6 +300,7 @@ const startLevel = () => {
     const d = 100 + Math.random() * 40;
     spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 0);
   }
+  spawnBox(cat.x + 100, cat.y + 100);
 };
 
 resetLevel();
@@ -219,7 +313,7 @@ const spawnMoreEnemies = () => {
   timeToNextWave -= dt;
 
   if (timeToNextWave <= 0) {
-    for (let i = 0; i < 10 * (cat.level + 1); ++i) {
+    for (let i = 0; i < 10 * (level + 1); ++i) {
       const a = Math.random() * Math.PI * 2;
       const d = visibleDist + Math.random() * 100;
       spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 0);
@@ -228,10 +322,11 @@ const spawnMoreEnemies = () => {
   }
   timeGenerateEnemy -= dt;
   if (timeGenerateEnemy <= 0) {
-    timeGenerateEnemy = 5 / (cat.level + 1);
+    timeGenerateEnemy = 5 / (level + 1);
     const a = Math.random() * Math.PI * 2;
     const d = visibleDist + Math.random() * 100;
     spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 1);
+    spawnBox(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a));
   }
 };
 
@@ -240,8 +335,6 @@ const updateHitCounter = (entity: Entity) => {
     entity.hit = Math.max(0, entity.hit - dt * 8);
   }
 };
-
-const getNextLevelXp = () => 5 * (cat.level + 1) ** 2;
 
 const updateCat = () => {
   const dhp = getHpMax() - cat.hpMax;
@@ -350,8 +443,7 @@ const updateCat = () => {
             addCatXp(drop.count);
           } else if (drop.item === DropItem.Hp) {
             const dhp =
-              cat.hpMax -
-              Math.min(cat.hpMax, cat.hp + 5 * cat.level * drop.count);
+              Math.min(cat.hpMax, cat.hp + 5 * level * drop.count) - cat.hp;
             if (dhp > 0) {
               cat.hp += dhp;
               addTextParticle(cat.x, cat.y, "+" + dhp + "hp", "#f93");
@@ -608,6 +700,7 @@ let update = (_T: number) => {
   // ctx.fill();
   // ctx.globalAlpha = 1;
 
+  resetSounds();
   updateCat();
 
   let minDist = 10000;
@@ -642,10 +735,16 @@ let update = (_T: number) => {
       }
       enemy.moveTime += dt * 8;
       if (l > 0) {
-        const moveF = Math.max(0, Math.sin(enemy.moveTime));
-        const speed = dt * moveF * enemy.maxVelocity;
-        enemy.x += (speed * lx) / l;
-        enemy.y += (speed * ly) / l;
+        const moveF = lerp(
+          1,
+          Math.max(0, Math.sin(enemy.moveTime)),
+          enemy.sinMove
+        );
+        const speed = moveF * enemy.maxVelocity;
+        enemy.vx = (speed * lx) / l;
+        enemy.vy = (speed * ly) / l;
+        enemy.x += enemy.vx * dt;
+        enemy.y += enemy.vy * dt;
       }
     } else {
       enemy.vx *= Math.exp(-5 * dt);
@@ -653,7 +752,7 @@ let update = (_T: number) => {
       enemy.x += enemy.vx * dt;
       enemy.y += enemy.vy * dt;
       enemy.deadTime += dt;
-      if (enemy.deadTime >= DEAD_TIME_MAX) {
+      if (enemy.deadTime >= enemy.deadTimeMax) {
         enemies.splice(i--, 1);
       }
     }
@@ -841,27 +940,30 @@ let update = (_T: number) => {
 setTimeout(update, 1 / 60);
 
 const drawEnemy = (enemy: Enemy) => {
+  if (enemy.deadTime > 1 && (enemy.deadTime * 8) % 2 < 0.9) {
+    return;
+  }
   ctx.save();
-  if (enemy.hp) {
-    const iat = enemy.attackTimer ** 3;
-    const attackPunch = Math.sin(iat * Math.PI) / 4;
-    const attackDx = attackPunch * (cat.x - enemy.x);
-    const attackDy = attackPunch * (cat.y - enemy.y);
-    ctx.translate(enemy.x + attackDx, (enemy.y + attackDy) * WORLD_SCALE_Y);
-    const moveF = Math.max(0, Math.sin(enemy.moveTime));
-    ctx.scale(1, 0.9 + 0.2 * moveF);
-    ctx.beginPath();
-    ctx.fillStyle = color_gray;
-    ctx.strokeStyle = color_stroke_black;
-    ctx.arc(0, -enemy.radius, enemy.radius, 0, Math.PI * 2);
-    ctx.strokeStyle = color_stroke_black;
-    ctx.fillStyle = bwColor(0.5 + 0.5 * easeQuadOut(enemy.hit));
-    ctx.fill();
-    ctx.stroke();
-  } else {
-    if (enemy.deadTime > 1 && (enemy.deadTime * 8) % 2 < 0.9) {
+
+  if (enemy.enemyType === EnemyType.Blob) {
+    if (enemy.hp) {
+      const iat = enemy.attackTimer ** 3;
+      const attackPunch = Math.sin(iat * Math.PI) / 4;
+      const attackDx = attackPunch * (cat.x - enemy.x);
+      const attackDy = attackPunch * (cat.y - enemy.y);
+      ctx.translate(enemy.x + attackDx, (enemy.y + attackDy) * WORLD_SCALE_Y);
+      const moveF = Math.max(0, Math.sin(enemy.moveTime));
+      ctx.scale(1, 0.9 + 0.2 * moveF);
+      ctx.beginPath();
+      ctx.fillStyle = color_gray;
+      ctx.strokeStyle = color_stroke_black;
+      ctx.arc(0, -enemy.radius, enemy.radius, 0, Math.PI * 2);
+      ctx.strokeStyle = color_stroke_black;
+      ctx.fillStyle = bwColor(0.5 + 0.5 * easeQuadOut(enemy.hit));
+      ctx.fill();
+      ctx.stroke();
     } else {
-      const rt = enemy.deadTime / DEAD_TIME_MAX;
+      const rt = enemy.deadTime / enemy.deadTimeMax;
       ctx.translate(
         enemy.x,
         (enemy.y -
@@ -879,6 +981,113 @@ const drawEnemy = (enemy: Enemy) => {
       ctx.fill();
       ctx.stroke();
     }
+  } else if (enemy.enemyType === EnemyType.Box) {
+    ctx.translate(enemy.x - 1, enemy.y * WORLD_SCALE_Y + 1);
+    // ctx.beginPath();
+    //ctx.rotate(Math.PI / 4);
+    const s = 8;
+    const sz = s / 2;
+    const of = sz / 2;
+    ctx.scale(1, 1 + Math.sin(enemy.moveTime + time * 8) / 20);
+    ctx.fillStyle = "#861";
+    ctx.beginPath();
+    ctx.moveTo(-sz, -s);
+    ctx.lineTo(-sz + of, -s - of);
+    ctx.lineTo(sz + of, -s - of);
+    ctx.lineTo(sz + of, 0 - of);
+    ctx.lineTo(sz, 0);
+    ctx.fill();
+    ctx.fillStyle = "#ca6";
+    ctx.fillRect(-sz, -s, s, s);
+    ctx.fillStyle = "#963";
+    ctx.fillRect(-2, -3, 5, 1);
+  } else if (enemy.enemyType === EnemyType.Fly) {
+    const rt = enemy.deadTime / enemy.deadTimeMax;
+    ctx.globalAlpha = 1 - rt ** 4;
+    ctx.translate(enemy.x, enemy.y * WORLD_SCALE_Y - 10 + 7 * rt * rt);
+    ctx.rotate((1 - (1 - rt) ** 3) * enemy.moveTime);
+    // ctx.scale(1 - rt, 1 - rt);
+    const c2 = easeQuadOut(enemy.hit);
+    const ts = lerp(Math.sin(enemy.moveTime * 4), -1, rt);
+    const scale = enemy.radius / 3.5;
+    ctx.scale(scale, scale);
+    ctx.save();
+    ctx.rotate(ts);
+    ctx.fillStyle = bwColor(lerp(0.8, 1, c2));
+    ctx.beginPath();
+    ctx.ellipse(-2, 0, 2, 1, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.rotate(-ts);
+    ctx.fillStyle = bwColor(lerp(0.8, 1, c2));
+    ctx.beginPath();
+    ctx.ellipse(2, 0, 2, 1, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = bwColor(lerp(0.3, 1, c2));
+    ctx.beginPath();
+    ctx.arc(0, 0.5, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#000";
+    ctx.beginPath();
+    ctx.arc(-1, 1 + ts / 2, 0.75, 0, Math.PI * 2);
+    ctx.arc(1, 1 + ts / 2, 0.75, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (enemy.enemyType === EnemyType.Snake) {
+    const rt = enemy.deadTime / enemy.deadTimeMax;
+    ctx.globalAlpha = 1 - rt ** 4;
+    ctx.translate(
+      enemy.x,
+      enemy.y * WORLD_SCALE_Y - 10 * Math.sin(rt * Math.PI)
+    );
+
+    // ctx.rotate((1 - (1 - rt) ** 3) * enemy.moveTime);
+    // ctx.scale(1 - rt, 1 - rt);
+    const c2 = easeQuadOut(enemy.hit);
+    const ts = lerp(Math.sin(enemy.moveTime * 4), -1, rt);
+    const scale = enemy.radius / 3.5;
+    ctx.scale(scale * Math.sign(cat.x - enemy.x), scale);
+    ctx.save();
+    ctx.strokeStyle = bwColor(lerp(0.1, 1, c2));
+    ctx.beginPath();
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.lineWidth = 1;
+    const off = Math.sin(-2 * enemy.moveTime);
+    const head = 5 - rt * 5;
+    ctx.moveTo(6, -head + off);
+    // ctx.quadraticCurveTo(4, -5, 4, Math.sin(-2 * enemy.moveTime));
+    ctx.quadraticCurveTo(4, -head - 1, 4, -(head / 2 - 1) - off / 2);
+    ctx.quadraticCurveTo(
+      4,
+      -(head / 2 - 1) - off / 2,
+      4,
+      -(head / 2 - 1) - off
+    );
+    for (let i = 0; i < 7; ++i) {
+      const t = i / 7;
+      const t2 = (i + 0.5) / 7;
+      const x1 = 4 - t * (10 + Math.sin(enemy.moveTime));
+      const y1 = Math.sin(-2 * enemy.moveTime + 2 * Math.PI * 2 * t) * (1 - t);
+      const x2 = 4 - t2 * (10 + Math.sin(enemy.moveTime));
+      const y2 =
+        Math.sin(-2 * enemy.moveTime + 2 * Math.PI * 2 * t2) * (1 - t2);
+      // ctx.lineTo(x1, y1);
+      // ctx.lineTo(x2, y2);
+      ctx.quadraticCurveTo(x1, y1, x2, y2);
+    }
+    ctx.stroke();
+
+    ctx.fillStyle = "#fff";
+    ctx.rotate(0.1);
+    ctx.beginPath();
+    ctx.arc(5 - 1, -(6 - 6 * rt) + off / 2, 0.75, 0, Math.PI * 2);
+    ctx.arc(5 + 1, -(6 - 6 * rt) + off / 2, 0.75, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
   ctx.restore();
 };
@@ -926,11 +1135,11 @@ const drawHealthBar = () => {
 const drawXpBar = () => {
   if (mainMenuActive) return;
   const w = gameWidth - 40 - 12;
-  const w2 = (w * cat.xp) / getNextLevelXp();
+  const w2 = (w * xp) / getNextLevelXp();
   const h = 6;
   ctx.save();
   ctx.translate(6 + 40, 8 - 20 * mainMenuTime ** 2);
-  drawText(-42, 3, "Lvl. " + (cat.level + 1), "#fff", 10);
+  drawText(-42, 3, "Lvl. " + (level + 1), "#fff", 10);
   ctx.beginPath();
   ctx.lineCap = "round";
   ctx.lineWidth = h + 2;
@@ -966,33 +1175,80 @@ const drawXpBar = () => {
 };
 
 const hitCat = (damage: number) => {
-  cat.hp = Math.max(0, cat.hp - damage);
-  cat.hit = 1;
-  shakeCamera(1);
-  addTextParticle(cat.x, cat.y, "" + damage, "#900");
-  if (!cat.hp) {
-    cat.wobble = 1;
-    shakeCamera(3);
-    cat.vx = (0.5 - Math.random()) * 500;
-    cat.vy = (0.5 - Math.random()) * 500;
+  if (Math.random() < getDodgeChance()) {
+    addTextParticle(cat.x, cat.y, "DODGE", "#ccF");
+  } else {
+    cat.hp = Math.max(0, cat.hp - damage);
+    cat.hit = 1;
+    shakeCamera(1);
+    addTextParticle(cat.x, cat.y, "" + damage, "#900");
+    if (!cat.hp) {
+      cat.wobble = 1;
+      shakeCamera(3);
+      cat.vx = (0.5 - Math.random()) * 500;
+      cat.vy = (0.5 - Math.random()) * 500;
+    } else {
+      playSound_hit();
+    }
   }
 };
 
 const hitEnemy = (enemy: Enemy, damage: number) => {
   enemy.hp = Math.max(0, enemy.hp - damage);
   enemy.hit = 1;
+  if (enemy.hp > 0) {
+    playSound_hit();
+  } else {
+    playSound_kick();
+  }
+
   addTextParticle(enemy.x, enemy.y, "" + damage, "#fff");
   if (!enemy.hp) {
-    if (Math.random() < 0.9) {
-      addDropItem(enemy.x, enemy.y, DropItem.Xp, enemy.dropXp);
-    }
-    if (Math.random() < 0.1 && cat.hp < cat.hpMax) {
-      addDropItem(enemy.x, enemy.y, DropItem.Hp, enemy.dropXp);
-    } else if (Math.random() < 0.05) {
-      if (Math.random() < 0.5) {
-        addDropItem(enemy.x, enemy.y, DropItem.Magnet, 1);
+    if (enemy.enemyType === EnemyType.Box) {
+      if (Math.random() < 0.8 && cat.hp < cat.hpMax) {
+        addDropItem(enemy.x, enemy.y, DropItem.Hp, enemy.dropXp);
       } else {
-        addDropItem(enemy.x, enemy.y, DropItem.Bomb, 1);
+        if (Math.random() < 0.5) {
+          addDropItem(enemy.x, enemy.y, DropItem.Magnet, 1);
+        } else {
+          addDropItem(enemy.x, enemy.y, DropItem.Bomb, 1);
+        }
+      }
+      for (let i = 0; i < 10; ++i) {
+        const d = Math.random() ** 0.5 * 100;
+        const a = Math.random() * Math.PI * 2;
+        overlayParticles.push({
+          type: ParticleType.Smoke,
+          x: enemy.x,
+          y: enemy.y * WORLD_SCALE_Y - enemy.radius * 0.25,
+          vx: d * Math.cos(a),
+          vy: d * Math.sin(a) * WORLD_SCALE_Y,
+          r: Math.random() * Math.PI * 2,
+          t: 0,
+          maxTime: 0.05 + 0.3 * Math.random(),
+          color: "#fe9",
+          damp: 1,
+        });
+      }
+    } else {
+      if (Math.random() < 0.9) {
+        addDropItem(enemy.x, enemy.y, DropItem.Xp, enemy.dropXp);
+      }
+      for (let i = 0; i < 10; ++i) {
+        const d = Math.random() ** 0.5 * 100;
+        const a = Math.random() * Math.PI * 2;
+        overlayParticles.push({
+          type: ParticleType.RoundSpark,
+          x: enemy.x,
+          y: enemy.y * WORLD_SCALE_Y - enemy.radius * 0.25,
+          vx: d * Math.cos(a),
+          vy: d * Math.sin(a) * WORLD_SCALE_Y,
+          r: Math.random() * Math.PI * 2,
+          t: 0,
+          maxTime: 0.05 + 0.3 * Math.random(),
+          color: "#930",
+          damp: 1,
+        });
       }
     }
     enemy.vx = enemy.x - cat.x;
@@ -1003,24 +1259,7 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
       enemy.vy *= 100 / l;
     }
     enemy.moveTime = Math.sign(enemy.vx) * Math.PI * (4 + 8 * Math.random());
-
     enemy.deadTime = 0;
-  }
-  for (let i = 0; i < 10; ++i) {
-    const d = Math.random() ** 0.5 * 100;
-    const a = Math.random() * Math.PI * 2;
-    overlayParticles.push({
-      type: ParticleType.RoundSpark,
-      x: enemy.x,
-      y: enemy.y * WORLD_SCALE_Y - enemy.radius * 0.25,
-      vx: d * Math.cos(a),
-      vy: d * Math.sin(a) * WORLD_SCALE_Y,
-      r: Math.random() * Math.PI * 2,
-      t: 0,
-      maxTime: 0.05 + 0.3 * Math.random(),
-      color: "#930",
-      damp: 1,
-    });
   }
 };
 
@@ -1036,6 +1275,7 @@ const updateCatToNearestEnemy = (enemy: Enemy) => {
     const dy = enemy.y - cat.y;
     const l = Math.hypot(dx, dy);
     if (l <= getPawDistance() && weaponPawTimer <= 0) {
+      playSound_noise();
       hitEnemy(enemy, getPawDamage());
       weaponPawTimer = 1;
       overlayParticles.push({
@@ -1054,22 +1294,11 @@ const updateCatToNearestEnemy = (enemy: Enemy) => {
   }
 };
 
-const addCatXp = (count: number) => {
-  cat.xp += count;
-  const nextLevelXp = getNextLevelXp();
-  if (cat.xp >= nextLevelXp) {
-    cat.xp -= nextLevelXp;
-    ++cat.level;
-    openLevelUp();
-  }
-  playSound_getXp();
-};
-
 const handleCheats = () => {
   if (keyboardDown["Digit1"]) {
     addCatXp(1);
   } else if (keyboardDown["Digit2"]) {
-    addCatXp(getNextLevelXp() - cat.xp);
+    addCatXp(getNextLevelXp() - xp);
   } else if (keyboardDown["Digit3"]) {
     for (const enemy of enemies) {
       hitEnemy(enemy, 100);

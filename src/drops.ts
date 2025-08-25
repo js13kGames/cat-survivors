@@ -41,9 +41,16 @@ export const drawDrop = (drop: Drop) => {
     ctx.fillStyle = "#00f";
     ctx.fillRect(0, -1, 2, 2);
   } else if (drop.item === DropItem.Bomb) {
-    ctx.rotate(Math.PI / 4);
-    ctx.fillStyle = bwColor(Math.sin(time * 4) / 2 + 0.5);
-    ctx.fillRect(-1, -1, 2, 2);
+    // ctx.rotate(Math.PI / 4);
+    // ctx.fillStyle = bwColor(Math.sin(time * 4) / 2 + 0.5);
+    // ctx.fillRect(-2, -2, 4, 4);
+
+    ctx.rotate((Math.sin(time * 4) * Math.PI) / 10);
+    const s = Math.cos(time * 4);
+    //ctx.scale(Math.cos(time * 4) ** 0.5, 1);
+    ctx.fillStyle = bwColor(Math.sin(time * 8) / 2 + 0.5);
+    ctx.fillRect(-2 * s, -2, 4 * s, 1);
+    ctx.fillRect(-0.5, -4, 1, 6);
   } else {
     ctx.beginPath();
     ctx.ellipse(

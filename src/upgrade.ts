@@ -1,5 +1,9 @@
 import { drawTextCenter } from "./bubble";
-import { playSound_levelup, playSound_levelup2 } from "./sounds";
+import {
+  playSound_getXp,
+  playSound_levelup,
+  playSound_levelup2,
+} from "./sounds";
 import {
   ctx,
   gameHeight,
@@ -37,6 +41,8 @@ let levelUpOpen = 0;
 let levelUpActive = 0;
 let levelUpPaused = 0;
 let levelUpPausedTime = 0;
+export let xp: number = 0;
+export let level: number = 0;
 
 const upgradeCard = (x: number, y: number, index: number) => {
   const w = 90;
@@ -130,6 +136,8 @@ let levels = [0, 0, 0, 0, 0, 0];
 
 export const resetUpgrades = () => {
   levels = [0, 0, 0, 0, 0, 0];
+  xp = 0;
+  level = 0;
 };
 
 export const getHpMax = () => 50 + levels[UpgradeKind.MaxHp] * 10;
@@ -143,6 +151,21 @@ export const getPawReloadSpeed = () => 1 + levels[UpgradeKind.PawSpeed];
 export const getPawDistance = () =>
   50 * (1 + 0.2 * levels[UpgradeKind.PawDistance]);
 
+export const getDodgeChance = () => level * 0.01;
+
+export const getNextLevelXp = () => 5 * (level + 1) ** 2;
+
 const doUpgrade = (upgrade: UpgradeKind) => {
   ++levels[upgrade];
+};
+
+export const addCatXp = (count: number) => {
+  xp += count;
+  const nextLevelXp = getNextLevelXp();
+  if (xp >= nextLevelXp) {
+    xp -= nextLevelXp;
+    ++level;
+    openLevelUp();
+  }
+  playSound_getXp();
 };
