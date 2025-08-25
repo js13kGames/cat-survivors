@@ -4,6 +4,7 @@ import {
   gameWidth,
   pointerDown,
   pointerIsDown,
+  pointerIsMouse,
   pointerX,
   pointerY,
   rawDeltaTime,
@@ -17,40 +18,49 @@ let vpadY = 0;
 export let vpadDirX = 0;
 export let vpadDirY = 0;
 let vPadOpen = 0;
-const R1 = 24;
-const R2 = 8;
+const R1 = 64;
+const R2 = 20;
+const RM = 20;
 const DR = R1 - R2;
 
 export const updateVPad = () => {
-  if (pointerDown) {
-    vpadX = pointerX;
-    vpadY = pointerY;
+  if (pointerIsMouse) {
     vpadDirX = pointerX - gameWidth / 2;
     vpadDirY = pointerY - gameHeight / 2;
-    const l = Math.hypot(vpadDirX, vpadDirY);
-    if (l > 0) {
-      vpadDirX /= l;
-      vpadDirY /= l;
-    }
-    vpadStartX = pointerX - DR * vpadDirX;
-    vpadStartY = pointerY - DR * vpadDirY;
-  } else if (pointerIsDown) {
-    vpadX = pointerX;
-    vpadY = pointerY;
-    vpadDirX = pointerX - vpadStartX;
-    vpadDirY = pointerY - vpadStartY;
-    const l = Math.hypot(vpadDirX, vpadDirY);
-    if (l > 0) {
-      vpadDirX /= l;
-      vpadDirY /= l;
-    }
-    if (l > DR) {
+  } else {
+    if (pointerDown) {
+      vpadX = pointerX;
+      vpadY = pointerY;
+      vpadDirX = pointerX - gameWidth / 2;
+      vpadDirY = pointerY - gameHeight / 2;
+      const l = Math.hypot(vpadDirX, vpadDirY);
+      if (l > 0) {
+        vpadDirX /= l;
+        vpadDirY /= l;
+      }
       vpadStartX = pointerX - DR * vpadDirX;
       vpadStartY = pointerY - DR * vpadDirY;
+    } else if (pointerIsDown) {
+      vpadX = pointerX;
+      vpadY = pointerY;
+      vpadDirX = pointerX - vpadStartX;
+      vpadDirY = pointerY - vpadStartY;
+      const l = Math.hypot(vpadDirX, vpadDirY);
+      if (l > 0) {
+        vpadDirX /= l;
+        vpadDirY /= l;
+      }
+      if (l < RM) {
+        vpadDirX = 0;
+        vpadDirY = 0;
+      }
+      if (l > DR) {
+        vpadStartX = pointerX - DR * vpadDirX;
+        vpadStartY = pointerY - DR * vpadDirY;
+      }
     }
+    vPadOpen = reach(vPadOpen, pointerIsDown, rawDeltaTime * 8);
   }
-
-  vPadOpen = reach(vPadOpen, pointerIsDown, rawDeltaTime * 8);
 };
 
 export const drawVPad = (open: number) => {
@@ -62,10 +72,11 @@ export const drawVPad = (open: number) => {
     ctx.arc(vpadStartX, vpadStartY, vPadOpen * R1, 0, Math.PI * 2);
     ctx.setLineDash([5, 5]);
     ctx.strokeStyle = "#fff";
-    ctx.lineWidth = o;
+    ctx.lineWidth = 2;
     ctx.fillStyle = "#333";
-    ctx.fill();
     ctx.stroke();
+    ctx.arc(vpadStartX, vpadStartY, vPadOpen * RM, 0, Math.PI * 2, true);
+    ctx.fill();
     ctx.beginPath();
     ctx.arc(vpadX, vpadY, o * R2, 0, Math.PI * 2);
     ctx.fillStyle = "#fff";

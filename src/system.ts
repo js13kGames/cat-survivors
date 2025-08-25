@@ -4,6 +4,7 @@ export let pointerX = 0;
 export let pointerY = 0;
 export let pointerIsDown = 0;
 export let pointerDown = 0;
+export let pointerIsMouse = 0;
 export let frameIndex = 0;
 export let time = 0;
 export let rawTime = 0;
@@ -72,6 +73,7 @@ c.onpointerdown = (p) => {
     pointerY = p.clientY / scale;
     pointerIsDown = 1;
     pointerDown = 1;
+    pointerIsMouse = +(p.pointerType === "mouse");
   }
 };
 

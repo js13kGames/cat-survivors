@@ -25,7 +25,7 @@ import {
 } from "./colors";
 import { DEBUG_RADIUS, WORLD_SCALE_Y } from "./const";
 import { captureVideo } from "./dev/capture-video";
-import { addXpDrop, drawDrop, DropItem, drops, type Drop } from "./drops";
+import { addDropItem, drawDrop, DropItem, drops, type Drop } from "./drops";
 import { EntityType } from "./entity_type";
 import { drawGround } from "./ground";
 import {
@@ -60,7 +60,7 @@ import {
   openLevelUp,
   resetUpgrades,
 } from "./upgrade";
-import { clamp, lerp, reach } from "./utils";
+import { bwColor, clamp, easeQuadOut, lerp, reach } from "./utils";
 import { drawVPad, updateVPad, vpadDirX, vpadDirY } from "./vpad";
 
 // const svgText =
@@ -349,7 +349,24 @@ const updateCat = () => {
           if (drop.item === DropItem.Xp) {
             addCatXp(drop.count);
           } else if (drop.item === DropItem.Hp) {
-            cat.hp = Math.min(cat.hpMax, cat.hp + drop.count);
+            const dhp =
+              cat.hpMax -
+              Math.min(cat.hpMax, cat.hp + 5 * cat.level * drop.count);
+            if (dhp > 0) {
+              cat.hp += dhp;
+              addTextParticle(cat.x, cat.y, "+" + dhp + "hp", "#f93");
+            }
+          } else if (drop.item === DropItem.Magnet) {
+            for (const drop of drops) {
+              drop.captured = 1;
+            }
+          } else if (drop.item === DropItem.Bomb) {
+            for (const enemy of enemies) {
+              if (enemy.hp > 0) {
+                hitEnemy(enemy, enemy.hp);
+                shakeCamera(4);
+              }
+            }
           }
 
           for (let i = 0; i < 10; ++i) {
@@ -392,8 +409,6 @@ const updateCat = () => {
   }
 };
 
-const bwColor = (t: number) => "#" + ((t * 16) | 0).toString(16).repeat(3);
-const easeQuadOut = (t: number) => t * (2 - t);
 const checkBodyCollision = (a: Entity, b: Entity) => {
   const nx = a.x - b.x;
   const ny = a.y - b.y;
@@ -968,7 +983,18 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
   enemy.hit = 1;
   addTextParticle(enemy.x, enemy.y, "" + damage, "#fff");
   if (!enemy.hp) {
-    addXpDrop(enemy.x, enemy.y, enemy.dropXp);
+    if (Math.random() < 0.9) {
+      addDropItem(enemy.x, enemy.y, DropItem.Xp, enemy.dropXp);
+    }
+    if (Math.random() < 0.1 && cat.hp < cat.hpMax) {
+      addDropItem(enemy.x, enemy.y, DropItem.Hp, enemy.dropXp);
+    } else if (Math.random() < 0.05) {
+      if (Math.random() < 0.5) {
+        addDropItem(enemy.x, enemy.y, DropItem.Magnet, 1);
+      } else {
+        addDropItem(enemy.x, enemy.y, DropItem.Bomb, 1);
+      }
+    }
     enemy.vx = enemy.x - cat.x;
     enemy.vy = enemy.y - cat.y;
     const l = Math.hypot(enemy.vx, enemy.vy);

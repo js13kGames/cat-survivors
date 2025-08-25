@@ -2,13 +2,29 @@
 
 max zip size: 13312
 
+- [x] endless map render
+- [x] virtual-joystick
+- [x] start screen
+
 TODO:
 
-- [x] endless map render
-- virtual-joystick
-- start screen
 - collision grid
 - кровь
 - эффект взрыва
 - ходьба - частицы + следы
 - монстры
+
+- боты
+- корона
+- кепка
+- цилиндр
+- очки
+- привязки на хвост
+- рот
+
+- сундук
+- лечилка
+- магнит
+
+- вампиризм
+- плохая удача (след)

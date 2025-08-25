@@ -1,10 +1,13 @@
 import { WORLD_SCALE_Y } from "./const";
 import { EntityType } from "./entity_type";
 import { ctx, time } from "./system";
+import { bwColor } from "./utils";
 
 export const enum DropItem {
   Xp = 0,
   Hp = 1,
+  Magnet = 2,
+  Bomb = 3,
 }
 
 export interface Drop {
@@ -25,33 +28,60 @@ export const drops: Drop[] = [];
 
 export const drawDrop = (drop: Drop) => {
   ctx.save();
-  ctx.translate(drop.x, drop.y * WORLD_SCALE_Y);
-  ctx.beginPath();
-  ctx.ellipse(
-    0,
-    -2,
-    drop.radius + Math.sin(drop.anim0 + time * 13) / 8,
-    drop.radius + Math.cos(drop.anim0 + time * 19) / 8,
-    0,
-    0,
-    Math.PI * 2
+  ctx.translate(
+    drop.x,
+    drop.y * WORLD_SCALE_Y - 3 + Math.sin(time + drop.anim0)
   );
-  ctx.fillStyle = "#0f0";
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = "#9f6";
-  ctx.stroke();
-  ctx.fill();
+  if (drop.item === DropItem.Magnet) {
+    ctx.rotate(Math.PI / 6);
+    ctx.fillStyle = bwColor(Math.sin(time * 8) / 2 + 0.5);
+    ctx.fillRect(-3, -2, 6, 4);
+    ctx.fillStyle = "#f00";
+    ctx.fillRect(-2, -1, 2, 2);
+    ctx.fillStyle = "#00f";
+    ctx.fillRect(0, -1, 2, 2);
+  } else if (drop.item === DropItem.Bomb) {
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = bwColor(Math.sin(time * 4) / 2 + 0.5);
+    ctx.fillRect(-1, -1, 2, 2);
+  } else {
+    ctx.beginPath();
+    ctx.ellipse(
+      0,
+      0,
+      drop.radius + Math.sin(drop.anim0 + time * 13) / 8,
+      drop.radius + Math.cos(drop.anim0 + time * 19) / 8,
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.lineWidth = 1;
+    if (drop.item === DropItem.Xp) {
+      ctx.fillStyle = "#0f0";
+      ctx.strokeStyle = "#9f6";
+    } else {
+      ctx.fillStyle = "#900";
+      ctx.strokeStyle = "#fcc";
+    }
+    ctx.stroke();
+    ctx.fill();
+  }
   ctx.restore();
 };
 
-export const addXpDrop = (x: number, y: number, amount: number) => {
+export const addDropItem = (
+  x: number,
+  y: number,
+  item: DropItem,
+  amount: number
+) => {
   const l = Math.random() * 100;
   const a = Math.random() * Math.PI * 2;
   const radius = amount;
   drops.push({
     x,
     y,
-    item: DropItem.Xp,
+    item: item,
     type: EntityType.Drop,
     count: amount,
     vx: l * Math.cos(a),

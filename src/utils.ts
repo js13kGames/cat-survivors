@@ -22,3 +22,8 @@ export const shuffle = <T>(array: T[]): void => {
     array[i] = temp;
   }
 };
+
+export const bwColor = (t: number) =>
+  "#" + ((t * 16) | 0).toString(16).repeat(3);
+
+export const easeQuadOut = (t: number) => t * (2 - t);
