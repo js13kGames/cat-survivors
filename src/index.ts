@@ -148,49 +148,49 @@ const spawnBox = (x: number, y: number) => {
 };
 
 const spawnEnemy = (x: number, y: number, level: number) => {
-  if (level === 0) {
-    enemies.push({
-      type: EntityType.Enemy,
-      x,
-      y,
-      hp: 5,
-      hpMax: 5,
-      moveTime: 20 * Math.random(),
-      shadowSize: 4,
-      radius: 5,
-      hit: 0,
-      attackTimer: 0,
-      vx: 0,
-      vy: 0,
-      dropXp: 1,
-      deadTime: 0,
-      deadTimeMax: DEAD_TIME_MAX,
-      maxVelocity: 40,
-      enemyType: EnemyType.Blob,
-      sinMove: 1,
-    });
-  } else {
-    enemies.push({
-      type: EntityType.Enemy,
-      x,
-      y,
-      hp: 20,
-      hpMax: 20,
-      moveTime: 10 * Math.random(),
-      shadowSize: 8,
-      radius: 10,
-      hit: 0,
-      attackTimer: 0,
-      vx: 0,
-      vy: 0,
-      dropXp: 2,
-      deadTime: 0,
-      deadTimeMax: DEAD_TIME_MAX,
-      maxVelocity: 20,
-      enemyType: EnemyType.Blob,
-      sinMove: 1,
-    });
-  }
+  // if (level === 0) {
+  //   enemies.push({
+  //     type: EntityType.Enemy,
+  //     x,
+  //     y,
+  //     hp: 5,
+  //     hpMax: 5,
+  //     moveTime: 20 * Math.random(),
+  //     shadowSize: 4,
+  //     radius: 5,
+  //     hit: 0,
+  //     attackTimer: 0,
+  //     vx: 0,
+  //     vy: 0,
+  //     dropXp: 1,
+  //     deadTime: 0,
+  //     deadTimeMax: DEAD_TIME_MAX,
+  //     maxVelocity: 40,
+  //     enemyType: EnemyType.Blob,
+  //     sinMove: 1,
+  //   });
+  // } else {
+  //   enemies.push({
+  //     type: EntityType.Enemy,
+  //     x,
+  //     y,
+  //     hp: 20,
+  //     hpMax: 20,
+  //     moveTime: 10 * Math.random(),
+  //     shadowSize: 8,
+  //     radius: 10,
+  //     hit: 0,
+  //     attackTimer: 0,
+  //     vx: 0,
+  //     vy: 0,
+  //     dropXp: 2,
+  //     deadTime: 0,
+  //     deadTimeMax: DEAD_TIME_MAX,
+  //     maxVelocity: 20,
+  //     enemyType: EnemyType.Blob,
+  //     sinMove: 1,
+  //   });
+  // }
 
   if (level === 0) {
     enemies.push({
@@ -235,49 +235,49 @@ const spawnEnemy = (x: number, y: number, level: number) => {
       sinMove: 0,
     });
   }
-  if (level === 0) {
-    enemies.push({
-      type: EntityType.Enemy,
-      x,
-      y,
-      hp: 5,
-      hpMax: 5,
-      moveTime: 20 * Math.random(),
-      shadowSize: 4,
-      radius: 5,
-      hit: 0,
-      attackTimer: 0,
-      vx: 0,
-      vy: 0,
-      dropXp: 1,
-      deadTime: 0,
-      deadTimeMax: 0.5,
-      maxVelocity: 40,
-      enemyType: EnemyType.Snake,
-      sinMove: 0,
-    });
-  } else {
-    enemies.push({
-      type: EntityType.Enemy,
-      x,
-      y,
-      hp: 20,
-      hpMax: 20,
-      moveTime: 10 * Math.random(),
-      shadowSize: 8,
-      radius: 10,
-      hit: 0,
-      attackTimer: 0,
-      vx: 0,
-      vy: 0,
-      dropXp: 2,
-      deadTime: 0,
-      deadTimeMax: 0.5,
-      maxVelocity: 20,
-      enemyType: EnemyType.Snake,
-      sinMove: 0,
-    });
-  }
+  // if (level === 0) {
+  //   enemies.push({
+  //     type: EntityType.Enemy,
+  //     x,
+  //     y,
+  //     hp: 5,
+  //     hpMax: 5,
+  //     moveTime: 20 * Math.random(),
+  //     shadowSize: 4,
+  //     radius: 5,
+  //     hit: 0,
+  //     attackTimer: 0,
+  //     vx: 0,
+  //     vy: 0,
+  //     dropXp: 1,
+  //     deadTime: 0,
+  //     deadTimeMax: 0.5,
+  //     maxVelocity: 40,
+  //     enemyType: EnemyType.Snake,
+  //     sinMove: 0,
+  //   });
+  // } else {
+  //   enemies.push({
+  //     type: EntityType.Enemy,
+  //     x,
+  //     y,
+  //     hp: 20,
+  //     hpMax: 20,
+  //     moveTime: 10 * Math.random(),
+  //     shadowSize: 8,
+  //     radius: 10,
+  //     hit: 0,
+  //     attackTimer: 0,
+  //     vx: 0,
+  //     vy: 0,
+  //     dropXp: 2,
+  //     deadTime: 0,
+  //     deadTimeMax: 0.5,
+  //     maxVelocity: 20,
+  //     enemyType: EnemyType.Snake,
+  //     sinMove: 0,
+  //   });
+  // }
 };
 
 const resetLevel = () => {

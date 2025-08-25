@@ -1,3 +1,5 @@
+import { audioContext } from "./zzfx";
+
 export const ctx = c.getContext("2d", { alpha: false })!;
 
 export let pointerX = 0;
@@ -32,6 +34,7 @@ document.onkeydown = (e) => {
 };
 
 document.onkeyup = (e) => {
+  if (audioContext.state == "suspended") audioContext.resume();
   keyboardIsDown[e.code] = 0;
   keyboardDown[e.code] = 0;
   keyboardUp[e.code] = 1;
@@ -64,6 +67,7 @@ export const endFrame = () => {
 };
 
 c.onpointerdown = (p) => {
+  if (audioContext.state == "suspended") audioContext.resume();
   if (p.isPrimary) {
     const w = b.clientWidth;
     const h = b.clientHeight;
@@ -89,6 +93,7 @@ c.onpointermove = (p) => {
 };
 
 c.onpointerup = (p) => {
+  if (audioContext.state == "suspended") audioContext.resume();
   if (p.isPrimary) {
     pointerIsDown = 0;
   }

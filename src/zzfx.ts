@@ -1,12 +1,13 @@
 export let M = Math;
 // ZzFXMicro - Zuper Zmall Zound Zynth - v1.3.1 by Frank Force ~ 1000 bytes
 // volume
-let zzfxV = 0.0;
+let zzfxV = 0.1;
 // audio context
 export let audioContext = new AudioContext();
 export let audioBus = audioContext.createGain();
 audioBus.gain.value = 1;
 audioBus.connect(audioContext.destination);
+
 // play sound
 export const zzfx = (
   p: number | any = 1,
