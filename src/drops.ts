@@ -1,28 +1,8 @@
 import { WORLD_SCALE_Y } from "./const";
-import { EntityType } from "./entity_type";
+import { drawChest } from "./draw";
+import { DropItem, EntityType, type Drop, type Entity } from "./entity_type";
 import { ctx, time } from "./system";
 import { bwColor } from "./utils";
-
-export const enum DropItem {
-  Xp = 0,
-  Hp = 1,
-  Magnet = 2,
-  Bomb = 3,
-}
-
-export interface Drop {
-  x: number;
-  y: number;
-  item: DropItem;
-  type: EntityType.Drop;
-  count: number;
-  vx: number;
-  vy: number;
-  shadowSize: number;
-  radius: number;
-  captured: number;
-  anim0: number;
-}
 
 export const drops: Drop[] = [];
 
@@ -30,7 +10,11 @@ export const drawDrop = (drop: Drop) => {
   ctx.save();
   ctx.translate(
     drop.x,
-    drop.y * WORLD_SCALE_Y - 3 + Math.sin(time + drop.anim0)
+    drop.y * WORLD_SCALE_Y -
+      3 +
+      Math.sin(time + drop.anim0) +
+      // -5 * (1 - (1 - drop.captureTime) ** 2)
+      -12 * Math.sin(drop.captureTime * 2.5)
   );
   if (drop.item === DropItem.Magnet) {
     ctx.rotate(Math.PI / 6);
@@ -51,6 +35,8 @@ export const drawDrop = (drop: Drop) => {
     ctx.fillStyle = bwColor(Math.sin(time * 8) / 2 + 0.5);
     ctx.fillRect(-2 * s, -2, 4 * s, 1);
     ctx.fillRect(-0.5, -4, 1, 6);
+  } else if (drop.item === DropItem.Chest) {
+    drawChest();
   } else {
     ctx.beginPath();
     ctx.ellipse(
@@ -84,7 +70,7 @@ export const addDropItem = (
 ) => {
   const l = Math.random() * 100;
   const a = Math.random() * Math.PI * 2;
-  const radius = amount;
+  const radius = item === DropItem.Chest ? 5 : amount;
   drops.push({
     x,
     y,
@@ -96,6 +82,7 @@ export const addDropItem = (
     shadowSize: radius,
     radius: radius,
     captured: 0,
+    captureTime: 0,
     anim0: Math.random() * 10,
   });
 };

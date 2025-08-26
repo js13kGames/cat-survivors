@@ -39,30 +39,39 @@ const texts = [
 let rolledUpgrades: UpgradeKind[] = [0, 1, 2];
 let cardPush: number[] = [0, 0, 0];
 let levelUpOpen = 0;
+let newItem = 0;
 let levelUpActive = 0;
 let levelUpPaused = 0;
 let levelUpPausedTime = 0;
+let newItemSpin = 0;
+let newItemSpinTime = 0;
 export let xp: number = 0;
 export let level: number = 0;
-export let levelTime: number = 0;
 
-const upgradeCard = (x: number, y: number, index: number) => {
+const upgradeCard = (
+  x: number,
+  y: number,
+  index: number,
+  upgrade: number,
+  scale: number,
+  enabled: number
+) => {
   const w = 90;
   const h = 150;
   const tx = -w / 2 + x;
   const ty = -h / 2 + y;
   const over =
+    enabled &&
     pointerX >= tx &&
     pointerY >= ty &&
     pointerX <= tx + w &&
     pointerY <= ty + h;
 
-  const upgrade = rolledUpgrades[index];
-
   ctx.fillStyle = over ? "gray" : "#444";
   ctx.save();
   ctx.translate(x, y + (gameHeight / 2) * (1 - levelUpOpen) ** 3);
   ctx.rotate(-0.01 + index * 0.01);
+  ctx.scale(scale, scale);
   ctx.fillRect(-w / 2, -h / 2, w, h);
   drawTextCenter(0, -h / 2 + 15, "Lvl. " + (levels[upgrade] + 1), "#fff", 10);
   drawTextCenter(0, 0, texts[upgrade], "#fff", 10);
@@ -84,22 +93,26 @@ const upgradeCard = (x: number, y: number, index: number) => {
   }
 };
 
-export const openLevelUp = () => {
+export const openLevelUp = (isNewItem: number) => {
   if (!levelUpPaused && !levelUpActive) {
     rolledUpgrades = [0, 1, 2, 3, 4, 5];
     shuffle(rolledUpgrades);
     levelUpActive = 1;
+    newItemSpin = 0;
+    newItemSpinTime = 0;
     setGamePause(0);
-    playSound_levelup2();
+    newItem = isNewItem;
+    if (isNewItem) {
+    } else {
+      playSound_levelup2();
+    }
   }
 };
 
 export const levelUpScreen = (): void => {
-  levelTime += dt;
-
   levelUpOpen = reach(levelUpOpen, levelUpActive, rawDeltaTime * 2);
   levelUpPausedTime = reach(levelUpPausedTime, levelUpPaused, rawDeltaTime * 2);
-
+  newItemSpinTime = reach(newItemSpinTime, 1, rawDeltaTime / 3);
   if (levelUpPaused && pointerDown) {
     levelUpPaused = 0;
     setGamePause(1);
@@ -125,13 +138,43 @@ export const levelUpScreen = (): void => {
     drawTextCenter(
       gameWidth / 2,
       50 - (gameHeight / 2) * (1 - levelUpOpen) ** 3,
-      "Level Up!",
+      newItem ? "New Item!" : "Level Up!",
       "#ff0",
       15
     );
-    upgradeCard(gameWidth / 2 - 110, gameHeight / 2, 0);
-    upgradeCard(gameWidth / 2, gameHeight / 2, 1);
-    upgradeCard(gameWidth / 2 + 110, gameHeight / 2, 2);
+    if (newItem) {
+      const r = 50 * (1 - Math.pow(1 - newItemSpinTime, 5));
+      // const r = 3 * newItemSpinTime;
+      const i = Math.round(r);
+      const sh = r - i;
+
+      upgradeCard(
+        gameWidth / 2,
+        gameHeight / 2, // - 50 * Math.sin(Math.PI * newItemSpinTime ** 2),
+        1,
+        rolledUpgrades[(i - 1) % rolledUpgrades.length],
+        1 - (1 - newItemSpinTime) ** 2,
+        +(i >= 50)
+      );
+    } else {
+      upgradeCard(
+        gameWidth / 2 - 110,
+        gameHeight / 2,
+        0,
+        rolledUpgrades[0],
+        1,
+        1
+      );
+      upgradeCard(gameWidth / 2, gameHeight / 2, 1, rolledUpgrades[1], 1, 1);
+      upgradeCard(
+        gameWidth / 2 + 110,
+        gameHeight / 2,
+        2,
+        rolledUpgrades[2],
+        1,
+        1
+      );
+    }
   }
 };
 
@@ -142,7 +185,6 @@ export const resetUpgrades = () => {
   levels = [0, 0, 0, 0, 0, 0];
   xp = 0;
   level = 0;
-  levelTime = 0;
 };
 
 export const getHpMax = () => 50 + levels[UpgradeKind.MaxHp] * 10;
@@ -152,7 +194,7 @@ export const getMoveSpeed = () => 2 + levels[UpgradeKind.MoveSpeed];
 
 export const getPawDamage = () =>
   (10 * (1 + 0.2 * levels[UpgradeKind.PawDamage])) | 0;
-export const getPawReloadSpeed = () => 1 + levels[UpgradeKind.PawSpeed];
+export const getPawReloadSpeed = () => 0.5 + levels[UpgradeKind.PawSpeed];
 export const getPawDistance = () =>
   50 * (1 + 0.2 * levels[UpgradeKind.PawDistance]);
 
@@ -170,7 +212,7 @@ export const addCatXp = (count: number) => {
   if (xp >= nextLevelXp) {
     xp -= nextLevelXp;
     ++level;
-    openLevelUp();
+    openLevelUp(0);
   }
   playSound_getXp();
 };

@@ -23,15 +23,17 @@ import {
   color_shadows,
   color_stroke_black,
 } from "./colors";
-import { DEBUG_RADIUS, WORLD_SCALE_Y } from "./const";
-import { captureVideo } from "./dev/capture-video";
-import { addDropItem, drawDrop, DropItem, drops, type Drop } from "./drops";
+import { DEBUG_CAMERA, DEBUG_RADIUS, WORLD_SCALE_Y } from "./const";
+import { addDropItem, drawDrop, drops } from "./drops";
 import {
   EnemyType,
   EntityType,
   type Cat,
   type Enemy,
   type Entity,
+  DropItem,
+  type Drop,
+  type EntityBase,
 } from "./entity_type";
 import { drawGround } from "./ground";
 import {
@@ -70,8 +72,8 @@ import {
   getPawDistance,
   getPawReloadSpeed,
   level,
-  levelTime,
   levelUpScreen,
+  openLevelUp,
   resetUpgrades,
   xp,
 } from "./upgrade";
@@ -83,12 +85,6 @@ import { drawVPad, updateVPad, vpadDirX, vpadDirY } from "./vpad";
 // const svgDataUri = `data:image/svg+xml;utf8,${encodeURIComponent(svgText)}`;
 // const imgElement = new Image();
 // imgElement.src = svgDataUri;
-
-if (__DEBUG_MODE__) {
-  captureVideo();
-}
-
-const DEAD_TIME_MAX = 3;
 
 const createCat = (): Cat => ({
   type: 0,
@@ -106,8 +102,8 @@ const createCat = (): Cat => ({
   y3: 0,
   hit: 0,
   shadowSize: 12,
-  radius: 15,
-  hitRadius: 15,
+  radius: 10,
+  hitRadius: 10,
   wobble: 0,
   vx: 0,
   vy: 0,
@@ -118,6 +114,8 @@ let cat: Cat = createCat();
 
 let catMoveSpeed = 0;
 let catMoveDirection = 0;
+
+const objectsToDraw: EntityBase[] = [];
 
 let mainMenuActive = 1;
 let mainMenuTime = 0;
@@ -145,6 +143,7 @@ const spawnBox = (x: number, y: number) => {
     enemyType: EnemyType.Box,
     deadTimeMax: 0,
     sinMove: 0,
+    damage: 0,
   });
 };
 
@@ -210,17 +209,18 @@ const spawnEnemy = (x: number, y: number, tl: number) => {
       dropXp: 1,
       deadTime: 0,
       deadTimeMax: 0.5,
-      maxVelocity: 40,
+      maxVelocity: 30,
       enemyType: EnemyType.Fly,
       sinMove: 0,
+      damage: 5,
     });
   } else {
     enemies.push({
       type: EntityType.Enemy,
       x,
       y,
-      hp: 20,
-      hpMax: 20,
+      hp: 100,
+      hpMax: 100,
       moveTime: 10 * Math.random(),
       shadowSize: 8,
       radius: 10,
@@ -228,12 +228,13 @@ const spawnEnemy = (x: number, y: number, tl: number) => {
       attackTimer: 0,
       vx: 0,
       vy: 0,
-      dropXp: 2,
+      dropXp: -1,
       deadTime: 0,
       deadTimeMax: 0.5,
       maxVelocity: 20,
       enemyType: EnemyType.Fly,
       sinMove: 0,
+      damage: 20,
     });
   }
   // if (level === 0) {
@@ -295,34 +296,64 @@ const resetLevel = () => {
 };
 
 const startLevel = () => {
-  timeToNextWave = 10;
+  levelTime = 0;
+  frags = 0;
+  timeToNextBoss = 60;
   timeGenerateEnemy = 0;
+  timeToNextBox = 30;
   mainMenuActive = 0;
   for (let i = 0; i < 8; ++i) {
     const a = Math.random() * Math.PI * 2;
     const d = 100 + i * 50;
     spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 0);
   }
-  spawnBox(cat.x + 100, cat.y + 100);
+  {
+    const a = Math.random() * Math.PI * 2;
+    const d = 100;
+    spawnBox(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a));
+  }
+  // spawnEnemy(cat.x + 100, cat.y + 100, 1);
 };
 
 resetLevel();
 
+let frags = 0;
 let timeGenerateEnemy = 5;
-let timeToNextWave = 10;
-const spawnMoreEnemies = () => {
+let timeToNextBoss = 10;
+let timeToNextBox = 30;
+let levelTime = 0;
+
+const updateLevelProgress = () => {
+  levelTime += dt;
   const visibleDist =
     Math.hypot(visibleX1 - visibleX0, visibleY1 - visibleY0) / 2 + 45;
-  timeToNextWave -= dt;
+  timeToNextBoss -= dt;
 
-  if (timeToNextWave <= 0) {
-    // for (let i = 0; i < 10; ++i) {
-    //   const a = Math.random() * Math.PI * 2;
-    //   const d = visibleDist + Math.random() * 100;
-    //   spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 0);
-    // }
-    timeToNextWave = 10;
+  if (timeToNextBoss <= 0) {
+    for (let i = 0; i < 10; ++i) {
+      const a = Math.random() * Math.PI * 2;
+      const d = visibleDist + Math.random() * 100;
+      spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 0);
+    }
+    {
+      const a = Math.random() * Math.PI * 2;
+      const d = visibleDist + Math.random() * 100;
+      spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 1);
+    }
+
+    timeToNextBoss = 120;
   }
+
+  timeToNextBox -= dt;
+  if (timeToNextBox <= 0) {
+    timeToNextBox = 20;
+    {
+      const a = Math.random() * Math.PI * 2;
+      const d = visibleDist + Math.random() * 100;
+      spawnBox(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a));
+    }
+  }
+
   timeGenerateEnemy -= dt;
   if (timeGenerateEnemy <= 0) {
     // timeGenerateEnemy = 5 / (level + 1);
@@ -441,6 +472,7 @@ const updateCat = () => {
     const dx = cat.x - drop.x;
     const dy = cat.y - drop.y;
     const l = Math.hypot(dx, dy);
+    drop.captureTime = reach(drop.captureTime, drop.captured, dt * 4);
     if (drop.captured) {
       if (cat.hp > 0) {
         if (l <= drop.radius) {
@@ -465,14 +497,16 @@ const updateCat = () => {
                 shakeCamera(4);
               }
             }
+          } else if (drop.item === DropItem.Chest) {
+            openLevelUp(1);
           }
 
           for (let i = 0; i < 10; ++i) {
             const a = Math.random() * Math.PI * 2;
             const d = Math.random() ** 0.5 * 100;
             overlayParticles.push({
-              x: cat.x,
-              y: cat.y * WORLD_SCALE_Y - 4,
+              x: drop.x,
+              y: drop.y * WORLD_SCALE_Y - 6,
               r: Math.random() * Math.PI * 2,
               damp: 6,
               t: 0,
@@ -485,10 +519,12 @@ const updateCat = () => {
           }
           cat.wobble = 1;
         } else {
-          drop.vx = drop.vx * 0.9 + (50 * dx) / l;
-          drop.vy = drop.vy * 0.9 + (50 * dy) / l;
-          drop.x += drop.vx * dt;
-          drop.y += drop.vy * dt;
+          if (drop.captureTime >= 1) {
+            drop.vx = (Math.exp(-dt) * (drop.vx + dt * (50_000 * dx))) / l;
+            drop.vy = (Math.exp(-dt) * (drop.vy + dt * (50_000 * dy))) / l;
+            drop.x += drop.vx * dt;
+            drop.y += drop.vy * dt;
+          }
         }
       } else {
         drop.captured = 0;
@@ -503,6 +539,9 @@ const updateCat = () => {
         drop.x += drop.vx * dt;
         drop.y += drop.vy * dt;
       }
+    }
+    if (testVisible(drop.x, drop.y * WORLD_SCALE_Y, drop.radius * 4)) {
+      objectsToDraw.push(drop);
     }
   }
 };
@@ -707,6 +746,10 @@ let update = (_T: number) => {
   // ctx.globalAlpha = 1;
 
   resetSounds();
+
+  objectsToDraw.length = 0;
+  objectsToDraw.push(cat);
+
   updateCat();
 
   let minDist = 10000;
@@ -731,9 +774,11 @@ let update = (_T: number) => {
       }
       enemy.attackTimer = Math.max(0, enemy.attackTimer - dt);
       if (cat.hp > 0) {
-        if (l < 5 + cat.hitRadius + enemy.radius && enemy.attackTimer <= 0) {
-          enemy.attackTimer = 1;
-          hitCat(1);
+        if (l <= cat.hitRadius + enemy.radius) {
+          if (enemy.damage > 0 && enemy.attackTimer <= 0) {
+            enemy.attackTimer = 1;
+            hitCat(enemy.damage);
+          }
         }
       } else {
         lx = -0.5 * lx;
@@ -762,14 +807,17 @@ let update = (_T: number) => {
         enemies.splice(i--, 1);
       }
     }
+    if (testVisible(enemy.x, enemy.y * WORLD_SCALE_Y, enemy.radius * 4)) {
+      objectsToDraw.push(enemy);
+    }
   }
 
   if (minDistEnemy) {
     updateCatToNearestEnemy(minDistEnemy);
   }
 
-  if (!mainMenuActive) {
-    spawnMoreEnemies();
+  if (!mainMenuActive && cat.hp > 0) {
+    updateLevelProgress();
   }
 
   mainMenuTime = reach(mainMenuTime, mainMenuActive, dt * 4);
@@ -787,14 +835,16 @@ let update = (_T: number) => {
 
   updateVPad();
 
-  ctx.globalAlpha = 0.4;
-  ctx.beginPath();
-  ctx.fillStyle = "#000";
-  ctx.arc(cameraPointerX, cameraPointerY, 2, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalAlpha = 1;
-
   drawGround();
+
+  if (DEBUG_CAMERA) {
+    ctx.globalAlpha = 0.4;
+    ctx.beginPath();
+    ctx.fillStyle = "#000";
+    ctx.arc(cameraPointerX, cameraPointerY, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
 
   if (mainMenuIntroTime < 2) {
     const t = clamp(mainMenuIntroTime - 1, 0, 1);
@@ -816,66 +866,68 @@ let update = (_T: number) => {
     );
   }
 
-  const objects = [cat, ...enemies, ...drops];
-  objects.sort((a, b) => a.y - b.y);
+  objectsToDraw.sort((a, b) => a.y - b.y);
 
   // ctx.globalAlpha = 0.2;
   ctx.fillStyle = color_shadows;
-  for (const obj of objects) {
-    if (testVisible(obj.x, obj.y * WORLD_SCALE_Y, obj.radius * 4)) {
+  for (const obj of objectsToDraw) {
+    ctx.beginPath();
+    ctx.ellipse(
+      obj.x,
+      obj.y * WORLD_SCALE_Y,
+      obj.shadowSize,
+      obj.shadowSize * WORLD_SCALE_Y,
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+
+    if (DEBUG_RADIUS) {
       ctx.beginPath();
       ctx.ellipse(
         obj.x,
         obj.y * WORLD_SCALE_Y,
-        obj.shadowSize,
-        obj.shadowSize * WORLD_SCALE_Y,
+        obj.radius,
+        obj.radius * WORLD_SCALE_Y,
         0,
         0,
         Math.PI * 2
       );
-      ctx.fill();
-
-      if (DEBUG_RADIUS) {
-        ctx.beginPath();
-        ctx.ellipse(
-          obj.x,
-          obj.y * WORLD_SCALE_Y,
-          obj.radius,
-          obj.radius * WORLD_SCALE_Y,
-          0,
-          0,
-          Math.PI * 2
-        );
-        ctx.strokeStyle = color_debug_red;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
+      ctx.strokeStyle = color_debug_red;
+      ctx.lineWidth = 1;
+      ctx.stroke();
     }
   }
   // ctx.globalAlpha = 1;
 
-  for (const obj of objects) {
-    if (testVisible(obj.x, obj.y * WORLD_SCALE_Y, obj.radius * 4)) {
-      if (obj.type === EntityType.Player) {
-        drawCat();
-      } else if (obj.type === EntityType.Enemy) {
-        drawEnemy(obj as Enemy);
-      } else if (obj.type === EntityType.Drop) {
-        drawDrop(obj as Drop);
-      }
+  for (const obj of objectsToDraw) {
+    if (obj.type === EntityType.Player) {
+      drawCat();
+    } else if (obj.type === EntityType.Enemy) {
+      drawEnemy(obj as Enemy);
+    } else if (obj.type === EntityType.Drop) {
+      drawDrop(obj as Drop);
     }
   }
+
+  // ctx.save();
+  // ctx.translate(cat.x, cat.y * WORLD_SCALE_Y);
+  // drawChest();
+  // ctx.restore();
 
   drawOverlayParticles();
 
   if (!mainMenuActive) {
-    drawHealthBar();
     drawTextParticles();
   }
 
   ctx.restore();
 
   drawXpBar();
+  if (!mainMenuActive && cat.hp > 0) {
+    drawHealthBar();
+  }
 
   drawVPad(1 - mainMenuTime ** 2);
 
@@ -1101,9 +1153,9 @@ const drawEnemy = (enemy: Enemy) => {
 const drawHealthBar = () => {
   const w = 30;
   const w2 = (w * cat.hp) / cat.hpMax;
-  const h = 2;
+  const h = 4;
   ctx.save();
-  ctx.translate(cat.x - w / 2, cat.y * WORLD_SCALE_Y + 14);
+  ctx.translate(gameWidth / 2 - w / 2, gameHeight / 2 + 20);
   ctx.lineCap = "round";
   ctx.lineWidth = h + 2;
   ctx.strokeStyle = "#222";
@@ -1152,7 +1204,7 @@ const drawXpBar = () => {
   ctx.save();
   ctx.translate(6 + 40, 8 - 20 * mainMenuTime ** 2);
   drawText(-42, 3, "Lvl. " + (level + 1), "#fff", 10);
-  drawText(-42, 20, "🕘" + formatMMSS(levelTime), "#fff", 10);
+  drawText(-42, 20, "🕘 " + formatMMSS(levelTime) + " 💀 " + frags, "#fff", 10);
   ctx.beginPath();
   ctx.lineCap = "round";
   ctx.lineWidth = h + 2;
@@ -1216,10 +1268,28 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
   }
 
   addTextParticle(enemy.x, enemy.y, "" + damage, "#fff");
+  for (let i = 0; i < 10; ++i) {
+    const d = Math.random() ** 0.5 * 100;
+    const a = Math.random() * Math.PI * 2;
+    overlayParticles.push({
+      type: ParticleType.RoundSpark,
+      x: enemy.x,
+      y: enemy.y * WORLD_SCALE_Y - enemy.radius * 0.25,
+      vx: d * Math.cos(a),
+      vy: d * Math.sin(a) * WORLD_SCALE_Y,
+      r: Math.random() * Math.PI * 2,
+      t: 0,
+      maxTime: 0.05 + 0.3 * Math.random(),
+      color: enemy.enemyType === EnemyType.Box ? "#ccc" : "#930",
+      damp: 1,
+    });
+  }
   if (!enemy.hp) {
     if (enemy.enemyType === EnemyType.Box) {
       if (Math.random() < 0.8 && cat.hp < cat.hpMax) {
         addDropItem(enemy.x, enemy.y, DropItem.Hp, enemy.dropXp);
+      } else if (Math.random() < 0.8) {
+        addDropItem(enemy.x, enemy.y, DropItem.Xp, enemy.dropXp);
       } else {
         if (Math.random() < 0.5) {
           addDropItem(enemy.x, enemy.y, DropItem.Magnet, 1);
@@ -1244,25 +1314,12 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
         });
       }
     } else {
-      if (Math.random() < 0.9) {
+      if (enemy.dropXp < 0) {
+        addDropItem(enemy.x, enemy.y, DropItem.Chest, 1);
+      } else if (Math.random() < 0.9) {
         addDropItem(enemy.x, enemy.y, DropItem.Xp, enemy.dropXp);
       }
-      for (let i = 0; i < 10; ++i) {
-        const d = Math.random() ** 0.5 * 100;
-        const a = Math.random() * Math.PI * 2;
-        overlayParticles.push({
-          type: ParticleType.RoundSpark,
-          x: enemy.x,
-          y: enemy.y * WORLD_SCALE_Y - enemy.radius * 0.25,
-          vx: d * Math.cos(a),
-          vy: d * Math.sin(a) * WORLD_SCALE_Y,
-          r: Math.random() * Math.PI * 2,
-          t: 0,
-          maxTime: 0.05 + 0.3 * Math.random(),
-          color: "#930",
-          damp: 1,
-        });
-      }
+      ++frags;
     }
     enemy.vx = enemy.x - cat.x;
     enemy.vy = enemy.y - cat.y;

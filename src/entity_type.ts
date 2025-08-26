@@ -1,3 +1,30 @@
+export const enum DropItem {
+  Xp = 0,
+  Hp = 1,
+  Magnet = 2,
+  Bomb = 3,
+  Chest = 4,
+}
+
+export interface EntityBase {
+  type: EntityType;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  shadowSize: number;
+  radius: number;
+}
+
+export interface Drop extends EntityBase {
+  item: DropItem;
+  type: EntityType.Drop;
+  count: number;
+  captured: number;
+  anim0: number;
+  captureTime: number;
+}
+
 export const enum EntityType {
   Player = 0,
   Enemy = 1,
@@ -11,17 +38,10 @@ export const enum EnemyType {
   Snake = 3,
 }
 
-export interface Entity {
-  type: EntityType;
+export interface Entity extends EntityBase {
   hp: number;
   hpMax: number;
-  x: number;
-  y: number;
-  shadowSize: number;
-  radius: number;
   hit: number;
-  vx: number;
-  vy: number;
   deadTime: number;
 }
 
@@ -41,6 +61,7 @@ export interface Cat extends Entity {
 export interface Enemy extends Entity {
   moveTime: number;
   attackTimer: number;
+  damage: number;
   dropXp: number;
   maxVelocity: number;
   enemyType: EnemyType;
