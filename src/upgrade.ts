@@ -6,6 +6,7 @@ import {
 } from "./sounds";
 import {
   ctx,
+  dt,
   gameHeight,
   gameWidth,
   pointerDown,
@@ -43,6 +44,7 @@ let levelUpPaused = 0;
 let levelUpPausedTime = 0;
 export let xp: number = 0;
 export let level: number = 0;
+export let levelTime: number = 0;
 
 const upgradeCard = (x: number, y: number, index: number) => {
   const w = 90;
@@ -93,6 +95,8 @@ export const openLevelUp = () => {
 };
 
 export const levelUpScreen = (): void => {
+  levelTime += dt;
+
   levelUpOpen = reach(levelUpOpen, levelUpActive, rawDeltaTime * 2);
   levelUpPausedTime = reach(levelUpPausedTime, levelUpPaused, rawDeltaTime * 2);
 
@@ -138,6 +142,7 @@ export const resetUpgrades = () => {
   levels = [0, 0, 0, 0, 0, 0];
   xp = 0;
   level = 0;
+  levelTime = 0;
 };
 
 export const getHpMax = () => 50 + levels[UpgradeKind.MaxHp] * 10;

@@ -51,8 +51,8 @@ export const beginFrame = (_t: number) => {
   const h = b.clientHeight;
 
   gameScale = (Math.min(w, h) * devicePixelRatio) / SIZE;
-  gameWidth = ((w * devicePixelRatio) / gameScale) | 0;
-  gameHeight = ((h * devicePixelRatio) / gameScale) | 0;
+  gameWidth = (w * devicePixelRatio) / gameScale;
+  gameHeight = (h * devicePixelRatio) / gameScale;
   c.width = w * devicePixelRatio;
   c.height = h * devicePixelRatio;
   c.style.width = w + "px";

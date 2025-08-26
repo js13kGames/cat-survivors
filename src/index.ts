@@ -70,6 +70,7 @@ import {
   getPawDistance,
   getPawReloadSpeed,
   level,
+  levelTime,
   levelUpScreen,
   resetUpgrades,
   xp,
@@ -147,7 +148,7 @@ const spawnBox = (x: number, y: number) => {
   });
 };
 
-const spawnEnemy = (x: number, y: number, level: number) => {
+const spawnEnemy = (x: number, y: number, tl: number) => {
   // if (level === 0) {
   //   enemies.push({
   //     type: EntityType.Enemy,
@@ -192,7 +193,7 @@ const spawnEnemy = (x: number, y: number, level: number) => {
   //   });
   // }
 
-  if (level === 0) {
+  if (tl === 0) {
     enemies.push({
       type: EntityType.Enemy,
       x,
@@ -294,10 +295,12 @@ const resetLevel = () => {
 };
 
 const startLevel = () => {
+  timeToNextWave = 10;
+  timeGenerateEnemy = 0;
   mainMenuActive = 0;
   for (let i = 0; i < 8; ++i) {
     const a = Math.random() * Math.PI * 2;
-    const d = 100 + Math.random() * 40;
+    const d = 100 + i * 50;
     spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 0);
   }
   spawnBox(cat.x + 100, cat.y + 100);
@@ -313,20 +316,23 @@ const spawnMoreEnemies = () => {
   timeToNextWave -= dt;
 
   if (timeToNextWave <= 0) {
-    for (let i = 0; i < 10 * (level + 1); ++i) {
-      const a = Math.random() * Math.PI * 2;
-      const d = visibleDist + Math.random() * 100;
-      spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 0);
-    }
+    // for (let i = 0; i < 10; ++i) {
+    //   const a = Math.random() * Math.PI * 2;
+    //   const d = visibleDist + Math.random() * 100;
+    //   spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 0);
+    // }
     timeToNextWave = 10;
   }
   timeGenerateEnemy -= dt;
   if (timeGenerateEnemy <= 0) {
-    timeGenerateEnemy = 5 / (level + 1);
-    const a = Math.random() * Math.PI * 2;
-    const d = visibleDist + Math.random() * 100;
-    spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 1);
-    spawnBox(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a));
+    // timeGenerateEnemy = 5 / (level + 1);
+    timeGenerateEnemy = 1;
+    if (levelTime > 8) {
+      const a = Math.random() * Math.PI * 2;
+      const d = visibleDist + Math.random() * 100;
+      spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 0);
+      // spawnBox(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a));
+    }
   }
 };
 
@@ -1132,6 +1138,12 @@ const drawHealthBar = () => {
   ctx.restore();
 };
 
+const formatMMSS = (seconds: number) => {
+  const m = "" + ((seconds / 60) | 0);
+  const s = "" + (seconds % 60 | 0);
+  return m.padStart(2, "0") + ":" + s.padStart(2, "0");
+};
+
 const drawXpBar = () => {
   if (mainMenuActive) return;
   const w = gameWidth - 40 - 12;
@@ -1140,6 +1152,7 @@ const drawXpBar = () => {
   ctx.save();
   ctx.translate(6 + 40, 8 - 20 * mainMenuTime ** 2);
   drawText(-42, 3, "Lvl. " + (level + 1), "#fff", 10);
+  drawText(-42, 20, "🕘" + formatMMSS(levelTime), "#fff", 10);
   ctx.beginPath();
   ctx.lineCap = "round";
   ctx.lineWidth = h + 2;
