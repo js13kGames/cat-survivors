@@ -35,9 +35,11 @@ import {
   DropItem,
   type Drop,
   type EntityBase,
+  type Projectile,
 } from "./entity_type";
 import { drawGround } from "./ground";
 import {
+  drawGroundParticles,
   drawOverlayParticles,
   groundParticles,
   overlayParticles,
@@ -52,14 +54,10 @@ import {
 import {
   addFrag,
   frags,
-  getDodgeChance,
-  getHpMax,
-  getMagnetRadius,
-  getMoveSpeed,
   getNextLevelXp,
   getPawDamage,
   getPawDistance,
-  getPawReloadSpeed,
+  getStat,
   level,
   playTime,
   resetStats,
@@ -86,6 +84,7 @@ import {
   CharItem_Icons,
   createSlotInstance,
   getCharItemPassive,
+  StatKey,
   type SlotInstance,
 } from "./upgrade_types";
 import { bwColor, clamp, easeQuadOut, lerp, reach } from "./utils";
@@ -134,6 +133,7 @@ let mainMenuTime = 0;
 let mainMenuIntroTime = 0;
 
 const enemies: Enemy[] = [];
+const projectiles: Projectile[] = [];
 
 const spawnBox = (x: number, y: number) => {
   enemies.push({
@@ -302,6 +302,7 @@ const resetLevel = () => {
   mainMenuIntroTime = 0;
   mainMenuTime = 0;
   enemies.length = 0;
+  projectiles.length = 0;
   cat = createCat();
   drops.length = 0;
   overlayParticles.length = 0;
@@ -326,7 +327,9 @@ const startLevel = () => {
     spawnBox(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a));
   }
   spawnEnemy(cat.x + 100, cat.y + 100, 1);
-  slots[0] = createSlotInstance(CharItem.Claws);
+  slots[0] = createSlotInstance(CharItem.Garlic);
+  slots[1] = createSlotInstance(CharItem.MagicWand);
+  slots[2] = createSlotInstance(CharItem.Claws);
 };
 
 resetLevel();
@@ -385,11 +388,12 @@ const updateHitCounter = (entity: Entity) => {
 };
 
 const updateCat = () => {
-  const dhp = getHpMax() - cat.hpMax;
+  const dhp = getStat(StatKey.Hp) - cat.hpMax;
   if (dhp > 0) {
     cat.hpMax += dhp;
     cat.hp += dhp;
   }
+  cat.hp = Math.min(cat.hpMax, cat.hp + dt * getStat(StatKey.Regen));
   updateHitCounter(cat);
   cat.wobble = reach(cat.wobble, 0, dt * 4);
 
@@ -402,8 +406,6 @@ const updateCat = () => {
         (keyboardIsDown["ArrowDown"] | keyboardIsDown["KeyS"]) -
         (keyboardIsDown["ArrowUp"] | keyboardIsDown["KeyW"]);
       const isKeyboard = kdx || kdy;
-      // const jdx = isKeyboard ? kdx : cameraPointerX - cat.x0;
-      // const jdy = isKeyboard ? kdy : cameraPointerY - cat.y0 * WORLD_SCALE_Y;
       const jdx = isKeyboard ? kdx : vpadDirX;
       const jdy = isKeyboard ? kdy : vpadDirY;
 
@@ -419,7 +421,7 @@ const updateCat = () => {
     catMoveDirection = (Math.sin(time * Math.PI) * Math.PI) / 2 + Math.PI / 2;
     catMoveSpeed = 1;
   }
-  const moveVelocity = getMoveSpeed() * catMoveSpeed;
+  const moveVelocity = getStat(StatKey.MoveSpeed) * catMoveSpeed;
 
   if (cat.hp > 0) {
     const moveX = Math.cos(catMoveDirection) * moveVelocity;
@@ -477,7 +479,6 @@ const updateCat = () => {
   cat.x = (cat.x1 + cat.x0) / 2;
   cat.y = (cat.y1 + cat.y0) / 2;
 
-  const magnetRadius = getMagnetRadius();
   for (let i = 0; i < drops.length; ++i) {
     const drop = drops[i];
     const dx = cat.x - drop.x;
@@ -542,7 +543,7 @@ const updateCat = () => {
       }
     } else {
       drop.captured = 0;
-      if (cat.hp > 0 && l <= drop.radius + magnetRadius) {
+      if (cat.hp > 0 && l <= getStat(StatKey.MagnetRadius)) {
         drop.captured = 1;
       } else {
         drop.vx = drop.vx * Math.exp(-dt * 4);
@@ -579,7 +580,7 @@ const drawCat = () => {
     -20 * Math.abs(Math.sin(deadState * Math.PI * 2)) * (1 - deadState) +
     deadState * 5;
   const move = -Math.cos(catMoveDirection);
-  const moveVelocity = getMoveSpeed() * catMoveSpeed;
+  const moveVelocity = getStat(StatKey.MoveSpeed) * catMoveSpeed;
   const moveX = Math.cos(catMoveDirection) * moveVelocity;
   const moveY = Math.sin(catMoveDirection) * moveVelocity;
   const tailX = cat.x1 - cat.x0;
@@ -820,6 +821,47 @@ let update = (_T: number) => {
     }
   }
 
+  for (let i = 0; i < projectiles.length; ++i) {
+    const proj = projectiles[i];
+    proj.x += proj.vx * dt;
+    proj.y += proj.vy * dt;
+
+    proj.time += dt;
+
+    proj.timer -= dt;
+    if (proj.timer <= 0) {
+      for (let j = 0; j < enemies.length; ++j) {
+        const enemy = enemies[j];
+        if (
+          enemy.hp > 0 &&
+          Math.hypot(proj.x - enemy.x, proj.y - enemy.y) <=
+            proj.damageRadius + enemy.radius
+        ) {
+          hitEnemy(enemy, proj.damage);
+          if (!--proj.damageCount) {
+            proj.time = proj.timeMax;
+            break;
+          }
+          proj.timer = proj.period;
+        }
+      }
+      --proj.damageRepeat;
+      if (!proj.damageRepeat) {
+        proj.time = proj.timeMax;
+      }
+    }
+    if (proj.time >= proj.timeMax) {
+      projectiles.splice(i--, 1);
+    } else {
+      if (
+        proj.visible &&
+        testVisible(proj.x, proj.y * WORLD_SCALE_Y, proj.radius * 4)
+      ) {
+        objectsToDraw.push(proj);
+      }
+    }
+  }
+
   if (!mainMenuActive && cat.hp > 0) {
     updateStats();
     updateWeapons();
@@ -876,6 +918,23 @@ let update = (_T: number) => {
 
   // ctx.globalAlpha = 0.2;
   ctx.fillStyle = color_shadows;
+  for (const obj of projectiles) {
+    ctx.globalAlpha = 1 - obj.time / obj.timeMax;
+    ctx.beginPath();
+    ctx.ellipse(
+      obj.x,
+      obj.y * WORLD_SCALE_Y,
+      obj.radius,
+      obj.radius * WORLD_SCALE_Y,
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.strokeStyle = color_debug_red;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
   for (const obj of objectsToDraw) {
     ctx.beginPath();
     ctx.ellipse(
@@ -906,7 +965,7 @@ let update = (_T: number) => {
     }
   }
   // ctx.globalAlpha = 1;
-
+  drawGroundParticles();
   for (const obj of objectsToDraw) {
     if (obj.type === EntityType.Player) {
       drawCat();
@@ -914,6 +973,8 @@ let update = (_T: number) => {
       drawEnemy(obj as Enemy);
     } else if (obj.type === EntityType.Drop) {
       drawDrop(obj as Drop);
+    } else if (obj.type === EntityType.Projectile) {
+      drawProjectile(obj as Projectile);
     }
   }
 
@@ -1003,6 +1064,18 @@ let update = (_T: number) => {
 // requestAnimationFrame(update);
 setTimeout(update, 1 / 60);
 
+const drawProjectile = (proj: Projectile) => {
+  ctx.save();
+  ctx.translate(proj.x, proj.y * WORLD_SCALE_Y - 10);
+  ctx.scale(1, 1);
+  ctx.beginPath();
+  ctx.arc(0, 0, proj.radius, 0, Math.PI * 2);
+  ctx.strokeStyle = color_stroke_black;
+  ctx.fillStyle = "#ff0";
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+};
 const drawEnemy = (enemy: Enemy) => {
   if (enemy.deadTime > 1 && (enemy.deadTime * 8) % 2 < 0.9) {
     return;
@@ -1019,8 +1092,6 @@ const drawEnemy = (enemy: Enemy) => {
       const moveF = Math.max(0, Math.sin(enemy.moveTime));
       ctx.scale(1, 0.9 + 0.2 * moveF);
       ctx.beginPath();
-      ctx.fillStyle = color_gray;
-      ctx.strokeStyle = color_stroke_black;
       ctx.arc(0, -enemy.radius, enemy.radius, 0, Math.PI * 2);
       ctx.strokeStyle = color_stroke_black;
       ctx.fillStyle = bwColor(0.5 + 0.5 * easeQuadOut(enemy.hit));
@@ -1253,6 +1324,75 @@ const drawXpBar = () => {
     slots.filter((x) => getCharItemPassive(x.type))
   );
 
+  if (__LOCAL_DEV_SERVER__) {
+    let px = -30;
+    let py = 80;
+    const dy = 10;
+    drawText(px, py, "max hp: " + getStat(StatKey.Hp), "#fff", 8);
+    py += dy;
+    drawText(px, py, "+xp: " + getStat(StatKey.Xp), "#fff", 8);
+    py += dy;
+    drawText(px, py, "Armor: " + getStat(StatKey.Armor), "#fff", 8);
+    py += dy;
+    drawText(px, py, "Area: " + getStat(StatKey.DamageRadiusBonus), "#fff", 8);
+    py += dy;
+    drawText(px, py, "Damage: " + getStat(StatKey.BaseDamage), "#fff", 8);
+    py += dy;
+    drawText(
+      px,
+      py,
+      "Bullet speed: " + getStat(StatKey.BulletSpeed),
+      "#fff",
+      8
+    );
+    py += dy;
+    drawText(
+      px,
+      py,
+      "Extra proj: " + getStat(StatKey.ExtraProjectiles),
+      "#fff",
+      8
+    );
+    py += dy;
+    drawText(
+      px,
+      py,
+      "Regen " + getStat(StatKey.Regen) + " per second",
+      "#fff",
+      8
+    );
+    py += dy;
+    drawText(
+      px,
+      py,
+      "Reduce cooldown " + getStat(StatKey.CooldownReduction),
+      "#fff",
+      8
+    );
+    py += dy;
+    drawText(px, py, "Luck " + getStat(StatKey.Luck), "#fff", 8);
+    py += dy;
+    drawText(
+      px,
+      py,
+      "Magnet Radius " + getStat(StatKey.MagnetRadius),
+      "#fff",
+      8
+    );
+    py += dy;
+    drawText(
+      px,
+      py,
+      "Passive Slots " + getStat(StatKey.PassiveSlots),
+      "#fff",
+      8
+    );
+    py += dy;
+    drawText(px, py, "Weapon Slots " + getStat(StatKey.WeaponSlots), "#fff", 8);
+    py += dy;
+    drawText(px, py, "Move Speeed " + getStat(StatKey.MoveSpeed), "#fff", 8);
+    py += dy;
+  }
   ctx.restore();
 };
 
@@ -1277,21 +1417,28 @@ const drawSlotArray = (x: number, y: number, slots: SlotInstance[]) => {
 };
 
 const hitCat = (damage: number) => {
-  if (Math.random() < getDodgeChance()) {
-    addTextParticle(cat.x, cat.y, "DODGE", "#ccF");
-  } else {
-    cat.hp = Math.max(0, cat.hp - damage);
-    cat.hit = 1;
-    shakeCamera(1);
-    addTextParticle(cat.x, cat.y, "" + damage, "#900");
-    if (!cat.hp) {
-      cat.wobble = 1;
-      shakeCamera(3);
-      cat.vx = (0.5 - Math.random()) * 500;
-      cat.vy = (0.5 - Math.random()) * 500;
+  damage = Math.max(0, damage - getStat(StatKey.Armor));
+  if (damage > 0) {
+    if (Math.random() < getStat(StatKey.Luck)) {
+      addTextParticle(cat.x, cat.y, "DODGE", "#ccF");
+    } else if (Math.random() < getStat(StatKey.Luck)) {
+      addTextParticle(cat.x, cat.y, "MISS", "#ccc");
     } else {
-      playSound_hit();
+      cat.hp = Math.max(0, cat.hp - Math.max(0, damage));
+      cat.hit = 1;
+      shakeCamera(1);
+      addTextParticle(cat.x, cat.y, "" + damage, "#900");
+      if (!cat.hp) {
+        cat.wobble = 1;
+        shakeCamera(3);
+        cat.vx = (0.5 - Math.random()) * 500;
+        cat.vy = (0.5 - Math.random()) * 500;
+      } else {
+        playSound_hit();
+      }
     }
+  } else {
+    addTextParticle(cat.x, cat.y, "0", "#ccc");
   }
 };
 
@@ -1382,7 +1529,8 @@ const updateWeapons = () => {
         if (slot.attackTimer >= slot.cooldown) {
           if (wpn === CharItem.Claws) {
             const enemy = nearestEnemies[nearestEnemies.length - 1];
-            if (enemy && enemy.distanceToPlayer < getPawDistance()) {
+            const attackRadius = 40 * (1 + getStat(StatKey.DamageRadiusBonus));
+            if (enemy && enemy.distanceToPlayer < attackRadius) {
               nearestEnemies.pop();
               playSound_noise();
               hitEnemy(enemy, getPawDamage());
@@ -1400,6 +1548,82 @@ const updateWeapons = () => {
               });
               slot.attackTimer = 0;
             }
+          } else if (wpn === CharItem.Garlic) {
+            const radius = 20 * (1 + getStat(StatKey.DamageRadiusBonus));
+            const damage = getStat(StatKey.BaseDamage);
+            projectiles.push({
+              type: EntityType.Projectile,
+              x: cat.x,
+              y: cat.y,
+              vx: 0,
+              vy: 0,
+              radius: radius,
+              damageRadius: radius,
+              damage: damage,
+              time: 0,
+              timeMax: 1,
+              timer: 0,
+              period: 0.3,
+              damageCount: 100,
+              damageRepeat: 100,
+              shadowSize: radius,
+              visible: 0,
+            });
+
+            for (let i = 0; i < 100; ++i) {
+              const d = Math.random() ** 0.1 * radius;
+              const a = Math.random() * Math.PI * 2;
+              const dx = d * Math.cos(a);
+              const dy = d * Math.sin(a);
+              groundParticles.push({
+                type: ParticleType.Smoke,
+                x: cat.x + dx,
+                y: (cat.y + dy) * WORLD_SCALE_Y,
+                vx: 0,
+                vy: -10 * Math.random(),
+                r: Math.random() * Math.PI * 2,
+                t: 0,
+                maxTime: 0.5 + 0.5 * Math.random(),
+                color: "#fef",
+                damp: 1,
+                scale: 0.2,
+              });
+            }
+            playSound_noise();
+            slot.attackTimer = 0;
+          } else if (wpn === CharItem.MagicWand) {
+            let n = 1 + getStat(StatKey.ExtraProjectiles);
+            while (n-- > 0) {
+              const radius = 2 * (1 + getStat(StatKey.DamageRadiusBonus));
+              const damage = getStat(StatKey.BaseDamage);
+              const enemy = nearestEnemies[nearestEnemies.length - 1];
+              const bulletSpeed = 100 * (1 + getStat(StatKey.BulletSpeed));
+              if (enemy) {
+                nearestEnemies.pop();
+                projectiles.push({
+                  type: EntityType.Projectile,
+                  x: cat.x,
+                  y: cat.y,
+                  vx:
+                    (bulletSpeed * (enemy.x - cat.x)) / enemy.distanceToPlayer,
+                  vy:
+                    (bulletSpeed * (enemy.y - cat.y)) / enemy.distanceToPlayer,
+                  radius: radius,
+                  damageRadius: radius,
+                  damage: damage,
+                  time: 0,
+                  timeMax: 100,
+                  timer: 0,
+                  period: 10,
+                  damageCount: 1,
+                  damageRepeat: 999,
+                  shadowSize: radius,
+                  visible: 1,
+                });
+              }
+              playSound_noise();
+            }
+            slot.attackTimer = 0;
           }
         }
       }

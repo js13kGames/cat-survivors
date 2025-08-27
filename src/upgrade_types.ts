@@ -9,7 +9,7 @@ export const enum StatKey {
   CooldownReduction = 7,
   ExtraProjectiles = 8,
   Armor = 9,
-  Area = 10,
+  DamageRadiusBonus = 10,
   BulletSpeed = 11,
   WeaponSlots = 12,
   PassiveSlots = 13,
@@ -17,8 +17,8 @@ export const enum StatKey {
 
 export const CharItem_Icons = [
   "💪",
-  "🛡",
-  "🕯",
+  "🛡️",
+  "🔦",
   "🏹",
   "📖",
   "✨",
@@ -26,6 +26,8 @@ export const CharItem_Icons = [
   "🍀",
   "❤️",
   "🍅",
+  "🧲",
+  "🧠",
 
   // weapons
   "✨",
@@ -53,7 +55,7 @@ export const CharItem_Icons = [
 export const CharItem_Names = [
   "Might",
   "Armor",
-  "Candle",
+  "Flashlight",
   "Bracer",
   "Empty Tome",
   "Duplicator",
@@ -61,6 +63,8 @@ export const CharItem_Names = [
   "Clover",
   "Hp",
   "Regen",
+  "Dry Wool",
+  "Education",
   // weapons
   "Magic Wand",
   "Fire Wand",
@@ -95,28 +99,30 @@ export const enum CharItem {
   Clover = 7,
   Hp = 8,
   Regen = 9,
+  Magnet = 10,
+  Education = 11,
 
   // weapons
-  MagicWand = 10,
-  FireWand = 11,
-  Axe = 12,
-  Knife = 13,
-  Whip = 14,
-  Cross = 15,
-  Garlic = 16,
-  Bible = 17,
-  Lightning = 18,
-  SantaWater = 19,
-  Claws = 20,
+  MagicWand = 12,
+  FireWand = 13,
+  Axe = 14,
+  Knife = 15,
+  Whip = 16,
+  Cross = 17,
+  Garlic = 18,
+  Bible = 19,
+  Lightning = 20,
+  SantaWater = 21,
+  Claws = 22,
 
   // Super
-  BloodyTear = 21,
-  HolyWand = 22,
-  ThousandEdge = 23,
-  DeathSpiral = 24,
-  HeavenSword = 25,
-  Hellfire = 26,
-  ThunderLoop = 27,
+  BloodyTear = 23,
+  HolyWand = 24,
+  ThousandEdge = 25,
+  DeathSpiral = 26,
+  HeavenSword = 27,
+  Hellfire = 28,
+  ThunderLoop = 29,
 }
 /* авто-таргет ближайшего врага */
 /* мощный снаряд в случайного врага */
@@ -277,5 +283,6 @@ export interface Evolution {
   result: CharItem;
 }
 
-export const getCharItemPassive = (x: CharItem): number => +(x < 10);
-export const getCharItemMaxLevel = (x: CharItem): number => 5;
+export const getCharItemPassive = (x: CharItem): number => +(x < 12);
+export const getCharItemMaxLevel = (x: CharItem): number =>
+  x === CharItem.Duplicator ? 2 : 5;

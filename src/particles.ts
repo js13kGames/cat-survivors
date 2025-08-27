@@ -19,6 +19,7 @@ interface Particle {
   damp: number;
   maxTime: number;
   color: string;
+  scale?: number;
 }
 
 export const groundParticles: Particle[] = [];
@@ -48,10 +49,17 @@ const updateAndDrawParticles = (list: Particle[]) => {
             drawPaw(p.x, p.y, p.r, t);
             break;
           case ParticleType.RoundSpark:
-            drawSpark(p.x, p.y, Math.atan2(p.vy, p.vx), t, p.color);
+            drawSpark(
+              p.x,
+              p.y,
+              Math.atan2(p.vy, p.vx),
+              t,
+              p.color,
+              p.scale ?? 1
+            );
             break;
           case ParticleType.Smoke:
-            drawSmoke(p.x, p.y, p.r, t, p.color);
+            drawSmoke(p.x, p.y, p.r, t, p.color, p.scale ?? 1);
             break;
         }
       }
@@ -84,9 +92,10 @@ const drawSpark = (
   y: number,
   r: number,
   t: number,
-  color: string
+  color: string,
+  scale: number
 ) => {
-  const s = 1 - t ** 2;
+  const s = scale * (1 - t ** 2);
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(r);
@@ -104,9 +113,10 @@ const drawSmoke = (
   y: number,
   r: number,
   t: number,
-  color: string
+  color: string,
+  scale: number
 ) => {
-  const s = 1 - t ** 2;
+  const s = scale * (1 - t ** 2);
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(r);

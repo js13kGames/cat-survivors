@@ -29,6 +29,7 @@ export const enum EntityType {
   Player = 0,
   Enemy = 1,
   Drop = 2,
+  Projectile = 3,
 }
 
 export const enum EnemyType {
@@ -68,4 +69,17 @@ export interface Enemy extends Entity {
   deadTimeMax: number;
   sinMove: number;
   distanceToPlayer: number;
+}
+
+export interface Projectile extends EntityBase {
+  type: EntityType.Projectile;
+  damageRadius: number;
+  damage: number;
+  damageCount: number;
+  damageRepeat: number;
+  timeMax: number;
+  time: number;
+  timer: number;
+  period: number;
+  visible: number;
 }
