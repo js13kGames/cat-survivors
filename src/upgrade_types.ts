@@ -1,0 +1,281 @@
+export const enum StatKey {
+  Hp = 0,
+  BaseDamage = 1,
+  Regen = 2,
+  MoveSpeed = 3,
+  MagnetRadius = 4,
+  Xp = 5,
+  Luck = 6,
+  CooldownReduction = 7,
+  ExtraProjectiles = 8,
+  Armor = 9,
+  Area = 10,
+  BulletSpeed = 11,
+  WeaponSlots = 12,
+  PassiveSlots = 13,
+}
+
+export const CharItem_Icons = [
+  "💪",
+  "🛡",
+  "🕯",
+  "🏹",
+  "📖",
+  "✨",
+  "🪽",
+  "🍀",
+  "❤️",
+  "🍅",
+
+  // weapons
+  "✨",
+  "🔥",
+  "🪓",
+  "🔪",
+  "📿",
+  "✝️",
+  "🧄",
+  "📚",
+  "⚡",
+  "💧",
+  "🐾",
+
+  // super weapons
+  "🩸",
+  "🌌",
+  "💨",
+  "🌪",
+  "🌈",
+  "🌋",
+  "🌩",
+];
+
+export const CharItem_Names = [
+  "Might",
+  "Armor",
+  "Candle",
+  "Bracer",
+  "Empty Tome",
+  "Duplicator",
+  "Wings",
+  "Clover",
+  "Hp",
+  "Regen",
+  // weapons
+  "Magic Wand",
+  "Fire Wand",
+  "Axe",
+  "Knife",
+  "Whip",
+  "Cross",
+  "Garlic",
+  "Bible",
+  "Lightning Ring",
+  "Santa Water",
+  "Claws",
+  // super weapons
+  "Bloody Tear",
+  "Holy Wand",
+  "Thousand Edge",
+  "Death Spiral",
+  "Heaven Sword",
+  "Hellfire",
+  "Thunder Loop",
+];
+
+export const enum CharItem {
+  // passives
+  Might = 0,
+  Armor = 1,
+  Candle = 2,
+  Bracer = 3,
+  EmptyTome = 4,
+  Duplicator = 5,
+  Wings = 6,
+  Clover = 7,
+  Hp = 8,
+  Regen = 9,
+
+  // weapons
+  MagicWand = 10,
+  FireWand = 11,
+  Axe = 12,
+  Knife = 13,
+  Whip = 14,
+  Cross = 15,
+  Garlic = 16,
+  Bible = 17,
+  Lightning = 18,
+  SantaWater = 19,
+  Claws = 20,
+
+  // Super
+  BloodyTear = 21,
+  HolyWand = 22,
+  ThousandEdge = 23,
+  DeathSpiral = 24,
+  HeavenSword = 25,
+  Hellfire = 26,
+  ThunderLoop = 27,
+}
+/* авто-таргет ближайшего врага */
+/* мощный снаряд в случайного врага */
+/* бросает топор по дуге, пробивает врагов */
+/* метает ножи прямо вперёд */
+/* удар в сторону, потом в обе */
+/* летит вперёд и возвращается как бумеранг */
+/* аура вокруг игрока */
+/* книги вращаются вокруг игрока */
+/* случайные удары молний */
+/* бросает фляги, лужи урона */
+
+// const passives: Passive[] = [
+//   {
+//     id: "might",
+//     name: " Might",
+//     maxLevel: 5,
+//     level: 0,
+//     bonus: { damage: 0.1 },
+//   },
+//   {
+//     id: "armor",
+//     name: " Armor",
+//     maxLevel: 5,
+//     level: 0,
+//     bonus: {
+//       /* защита */
+//     },
+//   },
+//   {
+//     id: "candle",
+//     name: " Candle",
+//     maxLevel: 5,
+//     level: 0,
+//     bonus: { area: 0.1 },
+//   },
+//   {
+//     id: "bracer",
+//     name: " Bracer",
+//     maxLevel: 5,
+//     level: 0,
+//     bonus: { speed: 0.1 },
+//   },
+//   {
+//     id: "emptyTome",
+//     name: " Empty Tome",
+//     maxLevel: 5,
+//     level: 0,
+//     bonus: { cooldownReduction: 0.08 },
+//   },
+//   {
+//     id: "duplicator",
+//     name: " Duplicator",
+//     maxLevel: 2,
+//     level: 0,
+//     bonus: { extraProjectiles: 1 },
+//   },
+//   {
+//     id: "wings",
+//     name: " Wings",
+//     maxLevel: 5,
+//     level: 0,
+//     bonus: {
+//       /* скорость игрока */
+//     },
+//   },
+//   {
+//     id: "clover",
+//     name: " Clover",
+//     maxLevel: 5,
+//     level: 0,
+//     bonus: {
+//       /* удача */
+//     },
+//   },
+//   {
+//     id: "hollowHeart",
+//     name: " Hollow Heart",
+//     maxLevel: 5,
+//     level: 0,
+//     bonus: {
+//       /* max HP */
+//     },
+//   },
+//   {
+//     id: "pummarola",
+//     name: " Pummarola",
+//     maxLevel: 5,
+//     level: 0,
+//     bonus: {
+//       /* реген HP */
+//     },
+//   },
+// ];
+
+const evolutions: Evolution[] = [
+  { base: CharItem.Whip, passive: CharItem.Hp, result: CharItem.BloodyTear },
+  {
+    base: CharItem.MagicWand,
+    passive: CharItem.EmptyTome,
+    result: CharItem.HolyWand,
+  },
+  {
+    base: CharItem.Knife,
+    passive: CharItem.Bracer,
+    result: CharItem.ThousandEdge,
+  },
+  {
+    base: CharItem.Axe,
+    passive: CharItem.Candle,
+    result: CharItem.DeathSpiral,
+  },
+  {
+    base: CharItem.Cross,
+    passive: CharItem.Clover,
+    result: CharItem.HeavenSword,
+  },
+  //   { base: Weapon.Bible, passive: Passive.SpellBinder, result: "🔮 Unholy Vespers" }, // если добавишь Spellbinder
+  {
+    base: CharItem.FireWand,
+    passive: CharItem.Might,
+    result: CharItem.Hellfire,
+  },
+  {
+    base: CharItem.Lightning,
+    passive: CharItem.Duplicator,
+    result: CharItem.ThunderLoop,
+  },
+  //   { base: Weapon.Garlic, passive: Passive.Pummarola, result: "🕯 Soul Eater" },
+  //   { base: Weapon.SantaWater, passive: Passive.Attractorb, result: "🌊 La Borra" }, // если добавишь Attractorb
+];
+
+export interface SlotInstance {
+  type: CharItem;
+  level: number;
+  projectiles: number;
+  damage: number;
+  speed: number;
+  area: number;
+  cooldown: number;
+  attackTimer: number;
+}
+
+export const createSlotInstance = (id: CharItem): SlotInstance => ({
+  type: id,
+  level: 1,
+  projectiles: 1,
+  damage: 0,
+  speed: 0,
+  area: 0,
+  cooldown: 2,
+  attackTimer: 0,
+});
+
+export interface Evolution {
+  base: CharItem;
+  passive: CharItem;
+  result: CharItem;
+}
+
+export const getCharItemPassive = (x: CharItem): number => +(x < 10);
+export const getCharItemMaxLevel = (x: CharItem): number => 5;

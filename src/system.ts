@@ -1,6 +1,9 @@
 import { audioContext } from "./zzfx";
 
-export const ctx = c.getContext("2d", { alpha: false })!;
+const FALSE = !1;
+export const ctx = c.getContext("2d", { alpha: FALSE })!;
+ctx.imageSmoothingEnabled = false;
+//ctx.imageSmoothingQuality = "low";
 
 export let pointerX = 0;
 export let pointerY = 0;

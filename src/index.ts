@@ -1,5 +1,6 @@
 import {
   addTextParticle,
+  drawIcon,
   drawText,
   drawTextCenter,
   drawTextParticles,
@@ -49,6 +50,24 @@ import {
   resetSounds,
 } from "./sounds";
 import {
+  addFrag,
+  frags,
+  getDodgeChance,
+  getHpMax,
+  getMagnetRadius,
+  getMoveSpeed,
+  getNextLevelXp,
+  getPawDamage,
+  getPawDistance,
+  getPawReloadSpeed,
+  level,
+  playTime,
+  resetStats,
+  slots,
+  updateStats,
+  xp,
+} from "./stats";
+import {
   beginFrame,
   ctx,
   dt,
@@ -61,22 +80,14 @@ import {
   pointerIsDown,
   time,
 } from "./system";
+import { addCatXp, levelUpScreen, openLevelUp } from "./upgrade";
 import {
-  addCatXp,
-  getDodgeChance,
-  getHpMax,
-  getMagnetRadius,
-  getMoveSpeed,
-  getNextLevelXp,
-  getPawDamage,
-  getPawDistance,
-  getPawReloadSpeed,
-  level,
-  levelUpScreen,
-  openLevelUp,
-  resetUpgrades,
-  xp,
-} from "./upgrade";
+  CharItem,
+  CharItem_Icons,
+  createSlotInstance,
+  getCharItemPassive,
+  type SlotInstance,
+} from "./upgrade_types";
 import { bwColor, clamp, easeQuadOut, lerp, reach } from "./utils";
 import { drawVPad, updateVPad, vpadDirX, vpadDirY } from "./vpad";
 
@@ -115,6 +126,7 @@ let cat: Cat = createCat();
 let catMoveSpeed = 0;
 let catMoveDirection = 0;
 
+const nearestEnemies: Enemy[] = [];
 const objectsToDraw: EntityBase[] = [];
 
 let mainMenuActive = 1;
@@ -144,6 +156,7 @@ const spawnBox = (x: number, y: number) => {
     deadTimeMax: 0,
     sinMove: 0,
     damage: 0,
+    distanceToPlayer: 100,
   });
 };
 
@@ -213,6 +226,7 @@ const spawnEnemy = (x: number, y: number, tl: number) => {
       enemyType: EnemyType.Fly,
       sinMove: 0,
       damage: 5,
+      distanceToPlayer: 100,
     });
   } else {
     enemies.push({
@@ -235,6 +249,7 @@ const spawnEnemy = (x: number, y: number, tl: number) => {
       enemyType: EnemyType.Fly,
       sinMove: 0,
       damage: 20,
+      distanceToPlayer: 100,
     });
   }
   // if (level === 0) {
@@ -292,12 +307,10 @@ const resetLevel = () => {
   overlayParticles.length = 0;
   groundParticles.length = 0;
   textParticles.length = 0;
-  resetUpgrades();
+  resetStats();
 };
 
 const startLevel = () => {
-  levelTime = 0;
-  frags = 0;
   timeToNextBoss = 60;
   timeGenerateEnemy = 0;
   timeToNextBox = 30;
@@ -312,19 +325,17 @@ const startLevel = () => {
     const d = 100;
     spawnBox(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a));
   }
-  // spawnEnemy(cat.x + 100, cat.y + 100, 1);
+  spawnEnemy(cat.x + 100, cat.y + 100, 1);
+  slots[0] = createSlotInstance(CharItem.Claws);
 };
 
 resetLevel();
 
-let frags = 0;
 let timeGenerateEnemy = 5;
 let timeToNextBoss = 10;
 let timeToNextBox = 30;
-let levelTime = 0;
 
 const updateLevelProgress = () => {
-  levelTime += dt;
   const visibleDist =
     Math.hypot(visibleX1 - visibleX0, visibleY1 - visibleY0) / 2 + 45;
   timeToNextBoss -= dt;
@@ -358,7 +369,7 @@ const updateLevelProgress = () => {
   if (timeGenerateEnemy <= 0) {
     // timeGenerateEnemy = 5 / (level + 1);
     timeGenerateEnemy = 1;
-    if (levelTime > 8) {
+    if (playTime > 8) {
       const a = Math.random() * Math.PI * 2;
       const d = visibleDist + Math.random() * 100;
       spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 0);
@@ -747,13 +758,12 @@ let update = (_T: number) => {
 
   resetSounds();
 
+  nearestEnemies.length = 0;
   objectsToDraw.length = 0;
   objectsToDraw.push(cat);
 
   updateCat();
 
-  let minDist = 10000;
-  let minDistEnemy: Enemy | undefined;
   for (let i = 0; i < enemies.length; ++i) {
     const enemy = enemies[i];
     for (let j = i + 1; j < enemies.length; ++j) {
@@ -768,10 +778,8 @@ let update = (_T: number) => {
       let lx = cat.x - enemy.x;
       let ly = cat.y - enemy.y;
       const l = Math.hypot(lx, ly);
-      if (l < minDist) {
-        minDist = l;
-        minDistEnemy = enemy;
-      }
+      enemy.distanceToPlayer = l;
+      nearestEnemies.push(enemy);
       enemy.attackTimer = Math.max(0, enemy.attackTimer - dt);
       if (cat.hp > 0) {
         if (l <= cat.hitRadius + enemy.radius) {
@@ -812,11 +820,9 @@ let update = (_T: number) => {
     }
   }
 
-  if (minDistEnemy) {
-    updateCatToNearestEnemy(minDistEnemy);
-  }
-
   if (!mainMenuActive && cat.hp > 0) {
+    updateStats();
+    updateWeapons();
     updateLevelProgress();
   }
 
@@ -1204,7 +1210,7 @@ const drawXpBar = () => {
   ctx.save();
   ctx.translate(6 + 40, 8 - 20 * mainMenuTime ** 2);
   drawText(-42, 3, "Lvl. " + (level + 1), "#fff", 10);
-  drawText(-42, 20, "🕘 " + formatMMSS(levelTime) + " 💀 " + frags, "#fff", 10);
+  drawText(-42, 20, formatMMSS(playTime) + " F:" + frags, "#fff", 10);
   ctx.beginPath();
   ctx.lineCap = "round";
   ctx.lineWidth = h + 2;
@@ -1236,7 +1242,38 @@ const drawXpBar = () => {
     ctx.stroke();
   }
 
+  drawSlotArray(
+    -30,
+    40,
+    slots.filter((x) => !getCharItemPassive(x.type))
+  );
+  drawSlotArray(
+    -30,
+    64,
+    slots.filter((x) => getCharItemPassive(x.type))
+  );
+
   ctx.restore();
+};
+
+const drawSlotArray = (x: number, y: number, slots: SlotInstance[]) => {
+  for (let i = 0; i < 4; ++i) {
+    const sz = 20;
+    ctx.save();
+    const px = x + (sz + 4) * i;
+    ctx.translate(px, y);
+    ctx.rotate(-0.1);
+    const slot = slots[i];
+    ctx.fillStyle = slot ? "#999" : "#111";
+    ctx.globalAlpha = slot ? 1 : 0.3;
+    ctx.fillRect(-sz / 2, -sz / 2, sz, sz);
+    if (slot) {
+      ctx.globalAlpha = 1;
+      drawIcon(0, 0, CharItem_Icons[slot.type], 15);
+      drawText(4, -4, "" + slot.level, "#fff", 10);
+    }
+    ctx.restore();
+  }
 };
 
 const hitCat = (damage: number) => {
@@ -1319,7 +1356,7 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
       } else if (Math.random() < 0.9) {
         addDropItem(enemy.x, enemy.y, DropItem.Xp, enemy.dropXp);
       }
-      ++frags;
+      addFrag();
     }
     enemy.vx = enemy.x - cat.x;
     enemy.vy = enemy.y - cat.y;
@@ -1333,33 +1370,39 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
   }
 };
 
-let weaponPawTimer = 0;
 const updateWeapons = () => {
-  weaponPawTimer -= dt * getPawReloadSpeed();
-};
+  nearestEnemies.sort((a, b) => b.distanceToPlayer - a.distanceToPlayer);
 
-const updateCatToNearestEnemy = (enemy: Enemy) => {
-  if (cat.hp > 0) {
-    updateWeapons();
-    const dx = enemy.x - cat.x;
-    const dy = enemy.y - cat.y;
-    const l = Math.hypot(dx, dy);
-    if (l <= getPawDistance() && weaponPawTimer <= 0) {
-      playSound_noise();
-      hitEnemy(enemy, getPawDamage());
-      weaponPawTimer = 1;
-      overlayParticles.push({
-        type: ParticleType.Paw,
-        x: enemy.x,
-        y: enemy.y * WORLD_SCALE_Y - enemy.radius * 0.25,
-        vx: 0,
-        vy: 0,
-        r: Math.random() * Math.PI * 2,
-        t: 0,
-        maxTime: 0.2,
-        color: "#111",
-        damp: 1,
-      });
+  for (let i = 0; i < slots.length; ++i) {
+    const slot = slots[i];
+    if (slot) {
+      const wpn = slot.type;
+      if (!getCharItemPassive(wpn)) {
+        slot.attackTimer += dt;
+        if (slot.attackTimer >= slot.cooldown) {
+          if (wpn === CharItem.Claws) {
+            const enemy = nearestEnemies[nearestEnemies.length - 1];
+            if (enemy && enemy.distanceToPlayer < getPawDistance()) {
+              nearestEnemies.pop();
+              playSound_noise();
+              hitEnemy(enemy, getPawDamage());
+              overlayParticles.push({
+                type: ParticleType.Paw,
+                x: enemy.x,
+                y: enemy.y * WORLD_SCALE_Y - enemy.radius * 0.25,
+                vx: 0,
+                vy: 0,
+                r: Math.random() * Math.PI * 2,
+                t: 0,
+                maxTime: 0.2,
+                color: "#111",
+                damp: 1,
+              });
+              slot.attackTimer = 0;
+            }
+          }
+        }
+      }
     }
   }
 };

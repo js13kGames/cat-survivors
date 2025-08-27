@@ -100,3 +100,29 @@ export const drawTextCenter = (
   ctx.strokeText(text, x + off, y + off);
   ctx.fillText(text, x, y);
 };
+
+const images: Record<string, HTMLCanvasElement> = {};
+
+export const drawIcon = (x: number, y: number, text: string, size: number) => {
+  if (!images[text]) {
+    const cs = 64;
+    const img = document.createElement("canvas");
+    const ictx = img.getContext("2d")!;
+    img.width = cs;
+    img.height = cs;
+    ictx.textAlign = "center";
+    ictx.font = `bold ${cs - 4}px monospace`;
+    ictx.fillStyle = "fff";
+    ictx.filter = "contrast(1.4) drop-shadow(0px 0px 1px #000)";
+    ictx.fillText(text, cs / 2, cs - 11 * (cs / 64));
+    ictx.drawImage(img, 0, 0);
+
+    images[text] = img;
+  }
+  // ctx.font = `bold ${size}px monospace`;
+  // ctx.textAlign = "center";
+  // ctx.fillStyle = "fff";
+  // ctx.fillText(text, x, y);
+  const s = size;
+  ctx.drawImage(images[text], x - s / 2, y - s / 2, s, s);
+};

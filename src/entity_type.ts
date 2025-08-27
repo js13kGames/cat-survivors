@@ -67,4 +67,5 @@ export interface Enemy extends Entity {
   enemyType: EnemyType;
   deadTimeMax: number;
   sinMove: number;
+  distanceToPlayer: number;
 }
