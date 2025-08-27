@@ -9,6 +9,7 @@ import {
   addXp,
   getStat,
   getWeaponOrPassiveCount,
+  level,
   slots,
 } from "./stats";
 import {
@@ -31,6 +32,8 @@ import {
   getCharItemMaxLevel,
   getCharItemPassive,
   StatKey,
+  WeaponStatKey,
+  type SlotInstance,
 } from "./upgrade_types";
 import { reach, shuffle } from "./utils";
 
@@ -109,21 +112,138 @@ const effectTexts = [
   "many lightnings",
 ];
 
+const newWeaponUpgrade = (
+  key: WeaponStatKey,
+  value: number,
+  _v: number[] = []
+): number[] => {
+  _v[key] = value;
+  return _v;
+};
+
+const getWeaponUpgradeStats = (type: CharItem, level: number): number[] => {
+  const idx = type - 12;
+  if (idx >= 0) {
+    return weaponUpgrades[idx][level];
+  }
+  return [];
+};
+
+const weaponUpgrades: number[][][] = [
+  // MagicWand = 12,
+  [
+    [1, 1, 1, 1, 1],
+    newWeaponUpgrade(WeaponStatKey.Projectile, 1),
+    newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
+    newWeaponUpgrade(WeaponStatKey.Projectile, 1),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.1),
+  ],
+  // FireWand = 13,
+  [
+    [1, 1, 1, 1, 1],
+    newWeaponUpgrade(WeaponStatKey.Projectile, 1),
+    newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
+    newWeaponUpgrade(WeaponStatKey.Projectile, 1),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.1),
+  ],
+  //Axe = 14,
+  [
+    [1, 1, 1, 1, 1],
+    newWeaponUpgrade(WeaponStatKey.Projectile, 1),
+    newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
+    newWeaponUpgrade(WeaponStatKey.Projectile, 1),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.1),
+  ],
+  // Knife = 15,
+  [
+    [1, 1, 1, 1, 1],
+    newWeaponUpgrade(WeaponStatKey.Projectile, 1),
+    newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
+    newWeaponUpgrade(WeaponStatKey.Projectile, 1),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.1),
+  ],
+  // Whip = 16,
+  [
+    [1, 1, 1, 1, 1],
+    newWeaponUpgrade(WeaponStatKey.Projectile, 1),
+    newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
+    newWeaponUpgrade(WeaponStatKey.Projectile, 1),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.1),
+  ],
+  // Cross = 17,
+  [
+    [1, 1, 1, 1, 1],
+    newWeaponUpgrade(WeaponStatKey.Projectile, 1),
+    newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
+    newWeaponUpgrade(WeaponStatKey.Projectile, 1),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.1),
+  ],
+  // Garlic = 18,
+  [
+    [1, 1, 1, 1, 1],
+    newWeaponUpgrade(WeaponStatKey.DamageArea, 0.1),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.1),
+    newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
+    newWeaponUpgrade(WeaponStatKey.DamageArea, 0.1),
+  ],
+  // Bible = 19,
+  [
+    [1, 1, 1, 1, 1],
+    newWeaponUpgrade(WeaponStatKey.Projectile, 1),
+    newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
+    newWeaponUpgrade(WeaponStatKey.Projectile, 1),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.1),
+  ],
+  // Lightning = 20,
+  [
+    [1, 1, 1, 1, 1],
+    newWeaponUpgrade(WeaponStatKey.Projectile, 1),
+    newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
+    newWeaponUpgrade(WeaponStatKey.Projectile, 1),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.1),
+  ],
+  // SantaWater = 21,
+  [
+    [1, 1, 1, 1, 1],
+    newWeaponUpgrade(WeaponStatKey.Projectile, 1),
+    newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
+    newWeaponUpgrade(WeaponStatKey.Projectile, 1),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.1),
+  ],
+  // Claws = 22,
+  [
+    [1, 1, 1, 1, 1],
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.2),
+    newWeaponUpgrade(WeaponStatKey.Damage, 0.2),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.2),
+    newWeaponUpgrade(WeaponStatKey.Damage, 0.2),
+  ],
+];
+
+const applySlotStats = (slot: SlotInstance) => {
+  const upgrade = getWeaponUpgradeStats(slot.type, slot.level);
+  for (let i = 0; i < upgrade.length; ++i) {
+    if (upgrade[i] != null) {
+      slot.stats[i] += upgrade[i];
+    }
+  }
+};
+
 const effectFunc = [
   // Might = 0,
   () => addStat(StatKey.BaseDamage, 0.1, 0),
   // Armor = 1,
   () => addStat(StatKey.Armor, 0, 1),
   // Candle = 2,
-  () => addStat(StatKey.DamageRadiusBonus, 0, 0.1),
+  () => addStat(StatKey.DamageRadius, 0.1, 0),
   // Bracer = 3,
-  () => addStat(StatKey.BulletSpeed, 0, 0.1),
+  () => addStat(StatKey.BulletSpeed, 0.1, 0),
   // EmptyTome = 4,
-  () => addStat(StatKey.CooldownReduction, 0, 0.08),
+  () => addStat(StatKey.FireRate, 0.08, 0),
   // Duplicator = 5,
   () => addStat(StatKey.ExtraProjectiles, 0, 1),
   // Wings = 6,
-  () => addStat(StatKey.MoveSpeed, 0, 0.1),
+  () => addStat(StatKey.MoveSpeed, 0.1, 0),
   // Clover = 7,
   () => addStat(StatKey.Luck, 0, 0.02),
   // Hp = 8,
@@ -135,8 +255,10 @@ const effectFunc = [
   // Education = 11,
   () => addStat(StatKey.Xp, 0.1, 0),
 
-  // weapons
+  // Weapons:
+
   // (MagicWand = 12),
+  // (slot: SlotInstance) => (slot.projectiles += 1),
 
   // (FireWand = 13),
 
@@ -173,9 +295,27 @@ const effectFunc = [
   // (ThunderLoop = 29),
 ];
 
-const getEffectText = (item: CharItem, level: number) => effectTexts[item];
+const getEffectText = (type: number, level: number) => {
+  const upgrade = getWeaponUpgradeStats(type, level);
+  if (upgrade.length && level > 0) {
+    for (let i = 0; i < upgrade.length; ++i) {
+      const value = upgrade[i];
+      if (value != null) {
+        return [
+          "+ " + value + "Projectile",
+          "+ " + value * 100 + "% Damage",
+          "+ " + value * 100 + "% Bullet Speed",
+          "+ " + value * 100 + "% Damage Area",
+          "+ " + value * 100 + "% Fire Speed",
+        ][i];
+      }
+    }
+  }
 
-const applyItem = (item: CharItem, level: number) => effectFunc[item]?.();
+  return effectTexts[type];
+};
+
+const applyItem = (slot: SlotInstance) => effectFunc[slot.type]?.();
 
 const upgradeCard = (
   x: number,
@@ -202,18 +342,19 @@ const upgradeCard = (
   ctx.rotate(-0.01 + index * 0.01);
   ctx.scale(scale, scale);
   ctx.fillRect(-w / 2, -h / 2, w, h);
-  const level = slots.find((s) => s.type === upgrade)?.level || 0;
-  const lvl = level + levelUpActive;
+  const slot = slots.find((s) => s.type === upgrade);
+  const nextLevel = slot ? slot.level + 1 : 0;
+  const nextLvl = nextLevel + levelUpActive;
   drawTextCenter(
     0,
     -h / 2 + 30,
-    level ? "Lvl. " + lvl : "New!",
-    level ? "#fff" : "#FF0",
+    nextLevel ? "Lvl. " + nextLvl : "New!",
+    nextLevel ? "#fff" : "#FF0",
     10
   );
   drawTextCenter(0, -h / 2 + 15, CharItem_Names[upgrade], "#fff", 10);
   drawIcon(0, 0, CharItem_Icons[upgrade], 40 + Math.sin(rawTime * 8));
-  drawTextCenter(0, 48, getEffectText(upgrade, lvl), "#fff", 8);
+  drawTextCenter(0, 48, getEffectText(upgrade, nextLevel), "#fff", 8);
 
   ctx.restore();
 
@@ -246,10 +387,13 @@ const checkUpgradeIsFine = (charItem: CharItem): boolean => {
 export const openLevelUp = (isNewItem: number) => {
   if (!levelUpPaused && !levelUpActive) {
     rolledUpgrades.length = 0;
-    for (let x = 0; x < 22; ++x) {
+    for (let x = 0; x < 23; ++x) {
       if (checkUpgradeIsFine(x)) {
         rolledUpgrades.push(x);
       }
+    }
+    if (level === 1) {
+      rolledUpgrades = rolledUpgrades.filter((x) => !getCharItemPassive(x));
     }
     shuffle(rolledUpgrades);
     levelUpActive = 1;
@@ -341,7 +485,7 @@ export const levelUpScreen = (): void => {
   }
 };
 
-const pickCharItem = (charItem: CharItem) => {
+export const pickCharItem = (charItem: CharItem) => {
   let s = slots.find((s) => s.type === charItem);
   if (s) {
     ++s.level;
@@ -349,7 +493,8 @@ const pickCharItem = (charItem: CharItem) => {
     s = createSlotInstance(charItem);
     slots.push(s);
   }
-  applyItem(charItem, s.level);
+  applySlotStats(s);
+  applyItem(s);
 };
 
 export const addCatXp = (count: number) => {

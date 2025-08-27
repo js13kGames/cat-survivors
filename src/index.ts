@@ -78,13 +78,14 @@ import {
   pointerIsDown,
   time,
 } from "./system";
-import { addCatXp, levelUpScreen, openLevelUp } from "./upgrade";
+import { addCatXp, levelUpScreen, openLevelUp, pickCharItem } from "./upgrade";
 import {
   CharItem,
   CharItem_Icons,
   createSlotInstance,
   getCharItemPassive,
   StatKey,
+  WeaponStatKey,
   type SlotInstance,
 } from "./upgrade_types";
 import { bwColor, clamp, easeQuadOut, lerp, reach } from "./utils";
@@ -327,9 +328,9 @@ const startLevel = () => {
     spawnBox(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a));
   }
   spawnEnemy(cat.x + 100, cat.y + 100, 1);
-  slots[0] = createSlotInstance(CharItem.Garlic);
-  slots[1] = createSlotInstance(CharItem.MagicWand);
-  slots[2] = createSlotInstance(CharItem.Claws);
+  // pickCharItem(CharItem.Garlic);
+  // pickCharItem(CharItem.MagicWand);
+  pickCharItem(CharItem.Claws);
 };
 
 resetLevel();
@@ -1334,7 +1335,7 @@ const drawXpBar = () => {
     py += dy;
     drawText(px, py, "Armor: " + getStat(StatKey.Armor), "#fff", 8);
     py += dy;
-    drawText(px, py, "Area: " + getStat(StatKey.DamageRadiusBonus), "#fff", 8);
+    drawText(px, py, "Area: " + getStat(StatKey.DamageRadius), "#fff", 8);
     py += dy;
     drawText(px, py, "Damage: " + getStat(StatKey.BaseDamage), "#fff", 8);
     py += dy;
@@ -1365,7 +1366,7 @@ const drawXpBar = () => {
     drawText(
       px,
       py,
-      "Reduce cooldown " + getStat(StatKey.CooldownReduction),
+      "Speed mod weapon " + getStat(StatKey.FireRate),
       "#fff",
       8
     );
@@ -1410,7 +1411,7 @@ const drawSlotArray = (x: number, y: number, slots: SlotInstance[]) => {
     if (slot) {
       ctx.globalAlpha = 1;
       drawIcon(0, 0, CharItem_Icons[slot.type], 15);
-      drawText(4, -4, "" + slot.level, "#fff", 10);
+      drawText(4, -4, "" + (slot.level + 1), "#fff", 10);
     }
     ctx.restore();
   }
@@ -1525,15 +1526,26 @@ const updateWeapons = () => {
     if (slot) {
       const wpn = slot.type;
       if (!getCharItemPassive(wpn)) {
-        slot.attackTimer += dt;
-        if (slot.attackTimer >= slot.cooldown) {
+        const fireSpeed =
+          slot.stats[WeaponStatKey.FireSpeed] * getStat(StatKey.FireRate);
+        const damage =
+          slot.stats[WeaponStatKey.Damage] * getStat(StatKey.BaseDamage);
+        const modDamageArea =
+          slot.stats[WeaponStatKey.DamageArea] * getStat(StatKey.DamageRadius);
+        const bulletSpeed =
+          slot.stats[WeaponStatKey.BulletSpeed] * getStat(StatKey.BulletSpeed);
+        const projectilesCount =
+          getStat(StatKey.ExtraProjectiles) +
+          slot.stats[WeaponStatKey.Projectile];
+        slot.attackTimer -= dt * fireSpeed;
+        if (slot.attackTimer <= 0) {
           if (wpn === CharItem.Claws) {
             const enemy = nearestEnemies[nearestEnemies.length - 1];
-            const attackRadius = 40 * (1 + getStat(StatKey.DamageRadiusBonus));
+            const attackRadius = 40 * modDamageArea;
             if (enemy && enemy.distanceToPlayer < attackRadius) {
               nearestEnemies.pop();
               playSound_noise();
-              hitEnemy(enemy, getPawDamage());
+              hitEnemy(enemy, damage);
               overlayParticles.push({
                 type: ParticleType.Paw,
                 x: enemy.x,
@@ -1546,11 +1558,10 @@ const updateWeapons = () => {
                 color: "#111",
                 damp: 1,
               });
-              slot.attackTimer = 0;
+              slot.attackTimer = 1;
             }
           } else if (wpn === CharItem.Garlic) {
-            const radius = 20 * (1 + getStat(StatKey.DamageRadiusBonus));
-            const damage = getStat(StatKey.BaseDamage);
+            const radius = 20 * modDamageArea;
             projectiles.push({
               type: EntityType.Projectile,
               x: cat.x,
@@ -1569,7 +1580,6 @@ const updateWeapons = () => {
               shadowSize: radius,
               visible: 0,
             });
-
             for (let i = 0; i < 100; ++i) {
               const d = Math.random() ** 0.1 * radius;
               const a = Math.random() * Math.PI * 2;
@@ -1590,14 +1600,12 @@ const updateWeapons = () => {
               });
             }
             playSound_noise();
-            slot.attackTimer = 0;
+            slot.attackTimer = 1;
           } else if (wpn === CharItem.MagicWand) {
-            let n = 1 + getStat(StatKey.ExtraProjectiles);
+            let n = projectilesCount;
             while (n-- > 0) {
-              const radius = 2 * (1 + getStat(StatKey.DamageRadiusBonus));
-              const damage = getStat(StatKey.BaseDamage);
+              const radius = 2 * modDamageArea;
               const enemy = nearestEnemies[nearestEnemies.length - 1];
-              const bulletSpeed = 100 * (1 + getStat(StatKey.BulletSpeed));
               if (enemy) {
                 nearestEnemies.pop();
                 projectiles.push({
@@ -1605,9 +1613,11 @@ const updateWeapons = () => {
                   x: cat.x,
                   y: cat.y,
                   vx:
-                    (bulletSpeed * (enemy.x - cat.x)) / enemy.distanceToPlayer,
+                    (100 * bulletSpeed * (enemy.x - cat.x)) /
+                    enemy.distanceToPlayer,
                   vy:
-                    (bulletSpeed * (enemy.y - cat.y)) / enemy.distanceToPlayer,
+                    (100 * bulletSpeed * (enemy.y - cat.y)) /
+                    enemy.distanceToPlayer,
                   radius: radius,
                   damageRadius: radius,
                   damage: damage,
@@ -1623,7 +1633,7 @@ const updateWeapons = () => {
               }
               playSound_noise();
             }
-            slot.attackTimer = 0;
+            slot.attackTimer = 1;
           }
         }
       }

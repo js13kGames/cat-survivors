@@ -31,16 +31,16 @@ export const baseStats: number[] = [
   1,
   // luck
   0,
-  // CooldownReduction
-  0,
+  // SpeedMod
+  1,
   // ExtraProjectiles
   0,
   // Armor
   0,
   // Area
-  0,
+  1,
   // BulletSpeed
-  0,
+  1,
   // WeaponSlots
   WEAPONS_MAX,
   // PassiveSlots

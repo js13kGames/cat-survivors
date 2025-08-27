@@ -6,10 +6,10 @@ export const enum StatKey {
   MagnetRadius = 4,
   Xp = 5,
   Luck = 6,
-  CooldownReduction = 7,
+  FireRate = 7,
   ExtraProjectiles = 8,
   Armor = 9,
-  DamageRadiusBonus = 10,
+  DamageRadius = 10,
   BulletSpeed = 11,
   WeaponSlots = 12,
   PassiveSlots = 13,
@@ -255,26 +255,26 @@ const evolutions: Evolution[] = [
   //   { base: Weapon.SantaWater, passive: Passive.Attractorb, result: "🌊 La Borra" }, // если добавишь Attractorb
 ];
 
+export const enum WeaponStatKey {
+  Projectile = 0,
+  Damage = 1,
+  BulletSpeed = 2,
+  DamageArea = 3,
+  FireSpeed = 4,
+}
+
 export interface SlotInstance {
   type: CharItem;
   level: number;
-  projectiles: number;
-  damage: number;
-  speed: number;
-  area: number;
-  cooldown: number;
   attackTimer: number;
+  stats: WeaponStatKey[];
 }
 
 export const createSlotInstance = (id: CharItem): SlotInstance => ({
   type: id,
-  level: 1,
-  projectiles: 1,
-  damage: 0,
-  speed: 0,
-  area: 0,
-  cooldown: 2,
+  level: 0,
   attackTimer: 0,
+  stats: [0, 0, 0, 0, 0],
 });
 
 export interface Evolution {
@@ -285,4 +285,4 @@ export interface Evolution {
 
 export const getCharItemPassive = (x: CharItem): number => +(x < 12);
 export const getCharItemMaxLevel = (x: CharItem): number =>
-  x === CharItem.Duplicator ? 2 : 5;
+  x === CharItem.Duplicator ? 1 : 4;
