@@ -71,6 +71,12 @@ export interface Enemy extends Entity {
   distanceToPlayer: number;
 }
 
+export interface ProjectileFollowCat {
+  radius: number;
+  angle: number;
+  rotation: number;
+}
+
 export interface Projectile extends EntityBase {
   type: EntityType.Projectile;
   damageRadius: number;
@@ -82,4 +88,6 @@ export interface Projectile extends EntityBase {
   timer: number;
   period: number;
   visible: number;
+  gfx: number;
+  followCat?: ProjectileFollowCat;
 }

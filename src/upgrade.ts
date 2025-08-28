@@ -74,9 +74,9 @@ const effectTexts = [
 
   // weapons
   // (MagicWand = 12),
-  "+1 bullet",
+  "Fires at the nearest enemy",
   // (FireWand = 13),
-  "+1 fireball",
+  "Fires at a random direction",
   // (Axe = 14),
   "+1 axe",
   // (Knife = 15),
@@ -86,13 +86,13 @@ const effectTexts = [
   // (Cross = 17),
   "cross",
   //(Garlic = 18),
-  "damage in radius",
+  "Damages nearby enemies",
   // (Bible = 19),
-  "Spin around",
+  "Orbits around the character",
   // (Lightning = 20),
   "Random area attack",
   // (SantaWater = 21),
-  "Drops unholy water",
+  "Generates damaging zones",
   // (Claws = 22),
   "Attacks enemy",
   // Super
@@ -132,7 +132,7 @@ const getWeaponUpgradeStats = (type: CharItem, level: number): number[] => {
 const weaponUpgrades: number[][][] = [
   // MagicWand = 12,
   [
-    [1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
@@ -140,7 +140,7 @@ const weaponUpgrades: number[][][] = [
   ],
   // FireWand = 13,
   [
-    [1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
@@ -148,7 +148,7 @@ const weaponUpgrades: number[][][] = [
   ],
   //Axe = 14,
   [
-    [1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
@@ -156,7 +156,7 @@ const weaponUpgrades: number[][][] = [
   ],
   // Knife = 15,
   [
-    [1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
@@ -164,7 +164,7 @@ const weaponUpgrades: number[][][] = [
   ],
   // Whip = 16,
   [
-    [1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
@@ -172,7 +172,7 @@ const weaponUpgrades: number[][][] = [
   ],
   // Cross = 17,
   [
-    [1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
@@ -180,7 +180,7 @@ const weaponUpgrades: number[][][] = [
   ],
   // Garlic = 18,
   [
-    [1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1],
     newWeaponUpgrade(WeaponStatKey.DamageArea, 0.1),
     newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.1),
     newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
@@ -188,7 +188,7 @@ const weaponUpgrades: number[][][] = [
   ],
   // Bible = 19,
   [
-    [1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 0.5, 1],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
@@ -196,7 +196,7 @@ const weaponUpgrades: number[][][] = [
   ],
   // Lightning = 20,
   [
-    [1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
@@ -204,7 +204,7 @@ const weaponUpgrades: number[][][] = [
   ],
   // SantaWater = 21,
   [
-    [1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
@@ -212,7 +212,7 @@ const weaponUpgrades: number[][][] = [
   ],
   // Claws = 22,
   [
-    [1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1],
     newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.2),
     newWeaponUpgrade(WeaponStatKey.Damage, 0.2),
     newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.2),
@@ -229,71 +229,97 @@ const applySlotStats = (slot: SlotInstance) => {
   }
 };
 
-const effectFunc = [
+const passiveEffectParams: [number, number, number][] = [
   // Might = 0,
-  () => addStat(StatKey.BaseDamage, 0.1, 0),
+  [StatKey.BaseDamage, 0.1, 0],
   // Armor = 1,
-  () => addStat(StatKey.Armor, 0, 1),
+  [StatKey.Armor, 0, 1],
   // Candle = 2,
-  () => addStat(StatKey.DamageRadius, 0.1, 0),
+  [StatKey.DamageRadius, 0.1, 0],
   // Bracer = 3,
-  () => addStat(StatKey.BulletSpeed, 0.1, 0),
+  [StatKey.BulletSpeed, 0.1, 0],
   // EmptyTome = 4,
-  () => addStat(StatKey.FireRate, 0.08, 0),
+  [StatKey.FireRate, 0.08, 0],
   // Duplicator = 5,
-  () => addStat(StatKey.ExtraProjectiles, 0, 1),
+  [StatKey.ExtraProjectiles, 0, 1],
   // Wings = 6,
-  () => addStat(StatKey.MoveSpeed, 0.1, 0),
+  [StatKey.MoveSpeed, 0.1, 0],
   // Clover = 7,
-  () => addStat(StatKey.Luck, 0, 0.02),
+  [StatKey.Luck, 0, 0.02],
   // Hp = 8,
-  () => addStat(StatKey.Hp, 0, 10),
+  [StatKey.Hp, 0, 10],
   // Regen = 9,
-  () => addStat(StatKey.Regen, 0, 1),
+  [StatKey.Regen, 0, 1],
   // Magnet = 10,
-  () => addStat(StatKey.MagnetRadius, 0, 0.2),
+  [StatKey.MagnetRadius, 0, 0.2],
   // Education = 11,
-  () => addStat(StatKey.Xp, 0.1, 0),
-
-  // Weapons:
-
-  // (MagicWand = 12),
-  // (slot: SlotInstance) => (slot.projectiles += 1),
-
-  // (FireWand = 13),
-
-  // (Axe = 14),
-
-  // (Knife = 15),
-
-  // (Whip = 16),
-
-  // (Cross = 17),
-
-  //(Garlic = 18),
-
-  // (Bible = 19),
-  // (Lightning = 20),
-
-  // (SantaWater = 21),
-  // (Claws = 22),
-
-  // Super
-
-  // (BloodyTear = 23),
-
-  // (HolyWand = 24),
-
-  // (ThousandEdge = 25),
-
-  // (DeathSpiral = 26),
-
-  // (HeavenSword = 27),
-
-  // (Hellfire = 28),
-
-  // (ThunderLoop = 29),
+  [StatKey.Xp, 0.1, 0],
 ];
+// const effectFunc = [
+//   // Might = 0,
+//   () => addStat(StatKey.BaseDamage, 0.1, 0),
+//   // Armor = 1,
+//   () => addStat(StatKey.Armor, 0, 1),
+//   // Candle = 2,
+//   () => addStat(StatKey.DamageRadius, 0.1, 0),
+//   // Bracer = 3,
+//   () => addStat(StatKey.BulletSpeed, 0.1, 0),
+//   // EmptyTome = 4,
+//   () => addStat(StatKey.FireRate, 0.08, 0),
+//   // Duplicator = 5,
+//   () => addStat(StatKey.ExtraProjectiles, 0, 1),
+//   // Wings = 6,
+//   () => addStat(StatKey.MoveSpeed, 0.1, 0),
+//   // Clover = 7,
+//   () => addStat(StatKey.Luck, 0, 0.02),
+//   // Hp = 8,
+//   () => addStat(StatKey.Hp, 0, 10),
+//   // Regen = 9,
+//   () => addStat(StatKey.Regen, 0, 1),
+//   // Magnet = 10,
+//   () => addStat(StatKey.MagnetRadius, 0, 0.2),
+//   // Education = 11,
+//   () => addStat(StatKey.Xp, 0.1, 0),
+
+//   // Weapons:
+
+//   // (MagicWand = 12),
+//   // (slot: SlotInstance) => (slot.projectiles += 1),
+
+//   // (FireWand = 13),
+
+//   // (Axe = 14),
+
+//   // (Knife = 15),
+
+//   // (Whip = 16),
+
+//   // (Cross = 17),
+
+//   //(Garlic = 18),
+
+//   // (Bible = 19),
+//   // (Lightning = 20),
+
+//   // (SantaWater = 21),
+//   // (Claws = 22),
+
+//   // Super
+
+//   // (BloodyTear = 23),
+
+//   // (HolyWand = 24),
+
+//   // (ThousandEdge = 25),
+
+//   // (DeathSpiral = 26),
+
+//   // (HeavenSword = 27),
+
+//   // (Hellfire = 28),
+
+//   // (ThunderLoop = 29),
+// ];
 
 const getEffectText = (type: number, level: number) => {
   const upgrade = getWeaponUpgradeStats(type, level);
@@ -302,11 +328,11 @@ const getEffectText = (type: number, level: number) => {
       const value = upgrade[i];
       if (value != null) {
         return [
-          "+ " + value + "Projectile",
-          "+ " + value * 100 + "% Damage",
-          "+ " + value * 100 + "% Bullet Speed",
-          "+ " + value * 100 + "% Damage Area",
-          "+ " + value * 100 + "% Fire Speed",
+          "+" + value + " Projectile",
+          "+" + value * 100 + "% Damage",
+          "+" + value * 100 + "% Bullet Speed",
+          "+" + value * 100 + "% Damage Area",
+          "+" + value * 100 + "% Fire Speed",
         ][i];
       }
     }
@@ -315,7 +341,10 @@ const getEffectText = (type: number, level: number) => {
   return effectTexts[type];
 };
 
-const applyItem = (slot: SlotInstance) => effectFunc[slot.type]?.();
+const applyItem = (
+  slot: SlotInstance,
+  _params: [number, number, number] | undefined = passiveEffectParams[slot.type]
+) => _params && addStat(..._params);
 
 const upgradeCard = (
   x: number,

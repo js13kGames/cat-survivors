@@ -70,9 +70,6 @@ export const addStat = (stat: StatKey, mod: number, add: number) => (
 export const getWeaponOrPassiveCount = (passive: number) =>
   slots.filter((s) => passive == getCharItemPassive(s.type)).length;
 
-export const getPawDamage = () => (10 * (1 + 0.2 * 0)) | 0;
-export const getPawDistance = () => 40 * (1 + 0.2 * 0);
-
 export const getNextLevelXp = () => 5 * (level + 1) ** 2;
 
 export const updateStats = () => {

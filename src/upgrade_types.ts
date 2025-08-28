@@ -261,20 +261,27 @@ export const enum WeaponStatKey {
   BulletSpeed = 2,
   DamageArea = 3,
   FireSpeed = 4,
+  BurstSpeed = 5,
 }
 
 export interface SlotInstance {
   type: CharItem;
   level: number;
-  attackTimer: number;
   stats: WeaponStatKey[];
+  attackTimer: number;
+  burstTimer: number;
+  burstClip: number;
+  animation: number;
 }
 
 export const createSlotInstance = (id: CharItem): SlotInstance => ({
   type: id,
   level: 0,
+  stats: [0, 0, 0, 0, 0, 0],
   attackTimer: 0,
-  stats: [0, 0, 0, 0, 0],
+  burstTimer: 0,
+  burstClip: 0,
+  animation: 0,
 });
 
 export interface Evolution {
