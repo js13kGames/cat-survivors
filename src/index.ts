@@ -138,8 +138,8 @@ const spawnBox = (x: number, y: number) => {
     type: EntityType.Enemy,
     x,
     y,
-    hp: 1,
-    hpMax: 1,
+    hp: 10 * (1 + level),
+    hpMax: 10 * (1 + level),
     moveTime: 20 * Math.random(),
     shadowSize: 5,
     radius: 5,
@@ -158,148 +158,157 @@ const spawnBox = (x: number, y: number) => {
   });
 };
 
-const spawnEnemy = (x: number, y: number, tl: number) => {
-  if (tl === 0) {
-    enemies.push({
-      type: EntityType.Enemy,
-      x,
-      y,
-      hp: 5,
-      hpMax: 5,
-      moveTime: 20 * Math.random(),
-      shadowSize: 4,
-      radius: 5,
-      hit: 0,
-      attackTimer: 0,
-      vx: 0,
-      vy: 0,
-      dropXp: 1,
-      deadTime: 0,
-      deadTimeMax: 3,
-      maxVelocity: 40,
-      enemyType: EnemyType.Blob,
-      sinMove: 1,
-      damage: 5,
-      distanceToPlayer: 100,
-    });
-  } else {
-    enemies.push({
-      type: EntityType.Enemy,
-      x,
-      y,
-      hp: 20,
-      hpMax: 20,
-      moveTime: 10 * Math.random(),
-      shadowSize: 8,
-      radius: 10,
-      hit: 0,
-      attackTimer: 0,
-      vx: 0,
-      vy: 0,
-      dropXp: 2,
-      deadTime: 0,
-      deadTimeMax: 3,
-      maxVelocity: 20,
-      enemyType: EnemyType.Blob,
-      sinMove: 1,
-      damage: 5,
-      distanceToPlayer: 100,
-    });
-  }
+const getEnemyHpLevel = (diff: number) => {
+  const p = (diff + 1) ** 2; // 1, 4, 9, 16
+  return 5 * p * (level + 1);
+};
 
-  if (tl === 0) {
-    enemies.push({
-      type: EntityType.Enemy,
-      x,
-      y,
-      hp: 5,
-      hpMax: 5,
-      moveTime: 20 * Math.random(),
-      shadowSize: 4,
-      radius: 5,
-      hit: 0,
-      attackTimer: 0,
-      vx: 0,
-      vy: 0,
-      dropXp: 1,
-      deadTime: 0,
-      deadTimeMax: 0.5,
-      maxVelocity: 30,
-      enemyType: EnemyType.Fly,
-      sinMove: 0,
-      damage: 5,
-      distanceToPlayer: 100,
-    });
-  } else {
-    enemies.push({
-      type: EntityType.Enemy,
-      x,
-      y,
-      hp: 100,
-      hpMax: 100,
-      moveTime: 10 * Math.random(),
-      shadowSize: 8,
-      radius: 10,
-      hit: 0,
-      attackTimer: 0,
-      vx: 0,
-      vy: 0,
-      dropXp: -1,
-      deadTime: 0,
-      deadTimeMax: 0.5,
-      maxVelocity: 20,
-      enemyType: EnemyType.Fly,
-      sinMove: 0,
-      damage: 20,
-      distanceToPlayer: 100,
-    });
-  }
-  if (tl === 0) {
-    enemies.push({
-      type: EntityType.Enemy,
-      x,
-      y,
-      hp: 5,
-      hpMax: 5,
-      moveTime: 20 * Math.random(),
-      shadowSize: 4,
-      radius: 5,
-      hit: 0,
-      attackTimer: 0,
-      vx: 0,
-      vy: 0,
-      dropXp: 1,
-      deadTime: 0,
-      deadTimeMax: 0.5,
-      maxVelocity: 40,
-      enemyType: EnemyType.Snake,
-      sinMove: 0,
-      damage: 5,
-      distanceToPlayer: 100,
-    });
-  } else {
-    enemies.push({
-      type: EntityType.Enemy,
-      x,
-      y,
-      hp: 20,
-      hpMax: 20,
-      moveTime: 10 * Math.random(),
-      shadowSize: 8,
-      radius: 10,
-      hit: 0,
-      attackTimer: 0,
-      vx: 0,
-      vy: 0,
-      dropXp: 2,
-      deadTime: 0,
-      deadTimeMax: 0.5,
-      maxVelocity: 20,
-      enemyType: EnemyType.Snake,
-      sinMove: 0,
-      damage: 20,
-      distanceToPlayer: 100,
-    });
+const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
+  const hp = getEnemyHpLevel(isBoss ? 2 : 0);
+  if (type === 0) {
+    if (isBoss) {
+      enemies.push({
+        type: EntityType.Enemy,
+        x,
+        y,
+        hp: hp,
+        hpMax: hp,
+        moveTime: 10 * Math.random(),
+        shadowSize: 8,
+        radius: 10,
+        hit: 0,
+        attackTimer: 0,
+        vx: 0,
+        vy: 0,
+        dropXp: -1,
+        deadTime: 0,
+        deadTimeMax: 3,
+        maxVelocity: 20,
+        enemyType: EnemyType.Blob,
+        sinMove: 1,
+        damage: 5,
+        distanceToPlayer: 100,
+      });
+    } else {
+      enemies.push({
+        type: EntityType.Enemy,
+        x,
+        y,
+        hp: hp,
+        hpMax: hp,
+        moveTime: 20 * Math.random(),
+        shadowSize: 4,
+        radius: 5,
+        hit: 0,
+        attackTimer: 0,
+        vx: 0,
+        vy: 0,
+        dropXp: 1,
+        deadTime: 0,
+        deadTimeMax: 3,
+        maxVelocity: 40,
+        enemyType: EnemyType.Blob,
+        sinMove: 1,
+        damage: 5,
+        distanceToPlayer: 100,
+      });
+    }
+  } else if (type === 1) {
+    if (isBoss) {
+      enemies.push({
+        type: EntityType.Enemy,
+        x,
+        y,
+        hp: hp,
+        hpMax: hp,
+        moveTime: 10 * Math.random(),
+        shadowSize: 8,
+        radius: 10,
+        hit: 0,
+        attackTimer: 0,
+        vx: 0,
+        vy: 0,
+        dropXp: -1,
+        deadTime: 0,
+        deadTimeMax: 0.5,
+        maxVelocity: 20,
+        enemyType: EnemyType.Fly,
+        sinMove: 0,
+        damage: 20,
+        distanceToPlayer: 100,
+      });
+    } else {
+      enemies.push({
+        type: EntityType.Enemy,
+        x,
+        y,
+        hp: hp,
+        hpMax: hp,
+        moveTime: 20 * Math.random(),
+        shadowSize: 4,
+        radius: 5,
+        hit: 0,
+        attackTimer: 0,
+        vx: 0,
+        vy: 0,
+        dropXp: 1,
+        deadTime: 0,
+        deadTimeMax: 0.5,
+        maxVelocity: 30,
+        enemyType: EnemyType.Fly,
+        sinMove: 0,
+        damage: 5,
+        distanceToPlayer: 100,
+      });
+    }
+  } else if (type === 2) {
+    if (isBoss) {
+      enemies.push({
+        type: EntityType.Enemy,
+        x,
+        y,
+        hp: hp,
+        hpMax: hp,
+        moveTime: 10 * Math.random(),
+        shadowSize: 8,
+        radius: 10,
+        hit: 0,
+        attackTimer: 0,
+        vx: 0,
+        vy: 0,
+        dropXp: -1,
+        deadTime: 0,
+        deadTimeMax: 0.5,
+        maxVelocity: 20,
+        enemyType: EnemyType.Snake,
+        sinMove: 0,
+        damage: 20,
+        distanceToPlayer: 100,
+      });
+    } else {
+      enemies.push({
+        type: EntityType.Enemy,
+        x,
+        y,
+        hp: hp,
+        hpMax: hp,
+        moveTime: 20 * Math.random(),
+        shadowSize: 4,
+        radius: 5,
+        hit: 0,
+        attackTimer: 0,
+        vx: 0,
+        vy: 0,
+        dropXp: 1,
+        deadTime: 0,
+        deadTimeMax: 0.5,
+        maxVelocity: 40,
+        enemyType: EnemyType.Snake,
+        sinMove: 0,
+        damage: 5,
+        distanceToPlayer: 100,
+      });
+    }
   }
 };
 
@@ -325,18 +334,19 @@ const startLevel = () => {
   for (let i = 0; i < 8; ++i) {
     const a = Math.random() * Math.PI * 2;
     const d = 100 + i * 50;
-    spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 0);
+    spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 1, 0);
   }
   {
     const a = Math.random() * Math.PI * 2;
     const d = 100;
     spawnBox(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a));
   }
-  spawnEnemy(cat.x + 100, cat.y + 100, 1);
-  pickCharItem(CharItem.FireWand);
+  // spawnEnemy(cat.x + 100, cat.y + 100, 1);
+  // pickCharItem(CharItem.FireWand);
   // pickCharItem(CharItem.FireWand);
   // pickCharItem(CharItem.FireWand);
   // pickCharItem(CharItem.MagicWand);
+  pickCharItem(CharItem.Claws);
   // pickCharItem(CharItem.Bible);
   // pickCharItem(CharItem.Bible);
   // pickCharItem(CharItem.Bible);
@@ -354,15 +364,25 @@ const updateLevelProgress = () => {
   timeToNextBoss -= dt;
 
   if (timeToNextBoss <= 0) {
-    for (let i = 0; i < 10; ++i) {
+    for (let i = 0; i < 20; ++i) {
       const a = Math.random() * Math.PI * 2;
       const d = visibleDist + Math.random() * 100;
-      spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 0);
+      spawnEnemy(
+        cat.x + d * Math.cos(a),
+        cat.y + d * Math.sin(a),
+        (Math.random() * 3) | 0,
+        0
+      );
     }
     {
       const a = Math.random() * Math.PI * 2;
       const d = visibleDist + Math.random() * 100;
-      spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 1);
+      spawnEnemy(
+        cat.x + d * Math.cos(a),
+        cat.y + d * Math.sin(a),
+        (Math.random() * 3) | 0,
+        1
+      );
     }
 
     timeToNextBoss = 120;
@@ -378,14 +398,19 @@ const updateLevelProgress = () => {
     }
   }
 
-  timeGenerateEnemy -= dt;
+  timeGenerateEnemy -= dt * (1 + (level + 1) * 0.05);
   if (timeGenerateEnemy <= 0) {
     // timeGenerateEnemy = 5 / (level + 1);
     timeGenerateEnemy = 1;
     if (playTime > 8) {
       const a = Math.random() * Math.PI * 2;
       const d = visibleDist + Math.random() * 100;
-      spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 0);
+      spawnEnemy(
+        cat.x + d * Math.cos(a),
+        cat.y + d * Math.sin(a),
+        ((playTime / 30) | 0) % 3,
+        0
+      );
       // spawnBox(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a));
     }
   }

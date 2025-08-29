@@ -70,7 +70,7 @@ export const addStat = (stat: StatKey, mod: number, add: number) => (
 export const getWeaponOrPassiveCount = (passive: number) =>
   slots.filter((s) => passive == getCharItemPassive(s.type)).length;
 
-export const getNextLevelXp = () => 5 * (level + 1) ** 2;
+export const getNextLevelXp = () => (5 * (level + 1) ** 1.5) | 0;
 
 export const updateStats = () => {
   playTime += dt;
