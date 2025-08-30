@@ -311,7 +311,7 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
         dropXp: 1,
         deadTime: 0,
         deadTimeMax: 0.5,
-        maxVelocity: 40,
+        maxVelocity: 35,
         enemyType: EnemyType.Snake,
         sinMove: 0,
         damage: 5,
@@ -340,9 +340,9 @@ const startLevel = () => {
   timeGenerateEnemy = 0;
   timeToNextBox = 30;
   mainMenuActive = 0;
-  for (let i = 0; i < 8; ++i) {
+  for (let i = 0; i < 16; ++i) {
     const a = Math.random() * Math.PI * 2;
-    const d = 100 + i * 50;
+    const d = 100 + i * 32;
     spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 1, 0);
   }
   {
@@ -411,17 +411,17 @@ const updateLevelProgress = () => {
   if (timeGenerateEnemy <= 0) {
     // timeGenerateEnemy = 5 / (level + 1);
     timeGenerateEnemy = 1;
-    if (playTime > 8) {
-      const a = Math.random() * Math.PI * 2;
-      const d = visibleDist + Math.random() * 100;
-      spawnEnemy(
-        cat.x + d * Math.cos(a),
-        cat.y + d * Math.sin(a),
-        ((playTime / 30) | 0) % 3,
-        0
-      );
-      // spawnBox(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a));
-    }
+    // if (playTime > 8) {
+    const a = Math.random() * Math.PI * 2;
+    const d = visibleDist + Math.random() * 100;
+    spawnEnemy(
+      cat.x + d * Math.cos(a),
+      cat.y + d * Math.sin(a),
+      ((playTime / 30) | 0) % 3,
+      0
+    );
+    // spawnBox(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a));
+    // }
   }
 };
 
