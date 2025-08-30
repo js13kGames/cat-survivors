@@ -4,9 +4,6 @@ import {
   type RollupBuild,
   type RollupOptions,
 } from "rollup";
-// import json from "@rollup/plugin-json";
-// import glslify from "rollup-plugin-glslify";
-// import { nodeResolve } from "@rollup/plugin-node-resolve";
 import { build as esbuild } from "esbuild";
 import { rollupTypeScriptPlugin } from "./rollupTypeScriptPlugin";
 
@@ -15,7 +12,7 @@ export const buildIndexModuleNew = async (input: string, outfile: string) => {
   // see below for details on these options
   const inputOptions: RollupOptions = {
     input,
-    external: ["@sentry/browser", "preact", "preact/jsx-runtime"],
+    external: [],
     plugins: [
       // nodeResolve({}),
       // glslify(),
@@ -38,6 +35,9 @@ export const buildIndexModuleNew = async (input: string, outfile: string) => {
     // instead and do not need to close the bundle explicitly below.
     bundle = await rollup(inputOptions);
     console.info("count rollup logs:", logs.length);
+    for (const log of logs) {
+      console.trace(log);
+    }
 
     await generateOutputs(bundle);
   } catch (error) {

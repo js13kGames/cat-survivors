@@ -27,3 +27,11 @@ export const bwColor = (t: number) =>
   "#" + ((t * 16) | 0).toString(16).repeat(3);
 
 export const easeQuadOut = (t: number) => t * (2 - t);
+
+export const css_rgb = (x: number) => "#" + x.toString(16).padStart(6, "0");
+
+export const formatMMSS = (seconds: number) => {
+  const m = "" + ((seconds / 60) | 0);
+  const s = "" + (seconds % 60 | 0);
+  return m.padStart(2, "0") + ":" + s.padStart(2, "0");
+};

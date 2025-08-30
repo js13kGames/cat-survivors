@@ -103,10 +103,13 @@ async function embedJs(
     ""
   );
   const htmlInJs = `document.write(\`${scriptTagRemoved}\`);${chunk.code.trim()}`;
+  const bypassRoadRoller = false;
+  if (bypassRoadRoller) {
+    return `<script>${htmlInJs}</script>`;
+  }
   const inputs: Input[] = [
     {
       data: htmlInJs,
-      //   data: chunk.code.trim(),
       type: "js" as InputType,
       action: "eval" as InputAction,
     },

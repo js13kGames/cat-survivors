@@ -31,13 +31,15 @@ export const setGamePause = (pauseFactor: number) => {
   timeScale = pauseFactor;
 };
 
+const unlockAudio = () => audioContext.state[0] == "s" && audioContext.resume();
+
 document.onkeydown = (e) => {
   keyboardIsDown[e.code] = 1;
   keyboardDown[e.code] = 1;
 };
 
 document.onkeyup = (e) => {
-  if (audioContext.state == "suspended") audioContext.resume();
+  unlockAudio();
   keyboardIsDown[e.code] = 0;
   keyboardDown[e.code] = 0;
   keyboardUp[e.code] = 1;
@@ -70,7 +72,7 @@ export const endFrame = () => {
 };
 
 c.onpointerdown = (p) => {
-  if (audioContext.state == "suspended") audioContext.resume();
+  unlockAudio();
   if (p.isPrimary) {
     const w = b.clientWidth;
     const h = b.clientHeight;
@@ -96,7 +98,7 @@ c.onpointermove = (p) => {
 };
 
 c.onpointerup = (p) => {
-  if (audioContext.state == "suspended") audioContext.resume();
+  unlockAudio();
   if (p.isPrimary) {
     pointerIsDown = 0;
   }

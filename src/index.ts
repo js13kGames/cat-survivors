@@ -25,6 +25,7 @@ import {
   color_stroke_black,
 } from "./colors";
 import { DEBUG_CAMERA, DEBUG_RADIUS, WORLD_SCALE_Y } from "./const";
+import { fillWorldCircle } from "./draw";
 import { addDropItem, drawDrop, drops } from "./drops";
 import {
   EnemyType,
@@ -85,7 +86,15 @@ import {
   WeaponStatKey,
   type SlotInstance,
 } from "./upgrade_types";
-import { bwColor, clamp, easeQuadOut, lerp, reach } from "./utils";
+import {
+  bwColor,
+  clamp,
+  css_rgb,
+  easeQuadOut,
+  formatMMSS,
+  lerp,
+  reach,
+} from "./utils";
 import { drawVPad, updateVPad, vpadDirX, vpadDirY } from "./vpad";
 
 // const svgText =
@@ -959,37 +968,29 @@ let update = (_T: number) => {
 
   objectsToDraw.sort((a, b) => a.y - b.y);
 
-  // ctx.globalAlpha = 0.2;
-  ctx.fillStyle = color_shadows;
-  for (const obj of projectiles) {
-    ctx.globalAlpha = 1 - obj.time / obj.timeMax;
-    ctx.beginPath();
-    ctx.ellipse(
-      obj.x,
-      obj.y * WORLD_SCALE_Y,
-      obj.radius,
-      obj.radius * WORLD_SCALE_Y,
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.strokeStyle = color_debug_red;
-    ctx.lineWidth = 1;
-    ctx.stroke();
+  if (DEBUG_RADIUS) {
+    for (const obj of projectiles) {
+      ctx.globalAlpha = 1 - obj.time / obj.timeMax;
+      ctx.beginPath();
+      ctx.ellipse(
+        obj.x,
+        obj.y * WORLD_SCALE_Y,
+        obj.radius,
+        obj.radius * WORLD_SCALE_Y,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.strokeStyle = color_debug_red;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   }
-  ctx.globalAlpha = 1;
+  // ctx.globalAlpha = 0.2;
+
   for (const obj of objectsToDraw) {
-    ctx.beginPath();
-    ctx.ellipse(
-      obj.x,
-      obj.y * WORLD_SCALE_Y,
-      obj.shadowSize,
-      obj.shadowSize * WORLD_SCALE_Y,
-      0,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
+    fillWorldCircle(obj.x, obj.y, obj.shadowSize, color_shadows);
 
     if (DEBUG_RADIUS) {
       ctx.beginPath();
@@ -1383,12 +1384,6 @@ const drawHealthBar = () => {
   }
 
   ctx.restore();
-};
-
-const formatMMSS = (seconds: number) => {
-  const m = "" + ((seconds / 60) | 0);
-  const s = "" + (seconds % 60 | 0);
-  return m.padStart(2, "0") + ":" + s.padStart(2, "0");
 };
 
 const drawXpBar = () => {

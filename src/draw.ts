@@ -1,3 +1,4 @@
+import { WORLD_SCALE_Y } from "./const";
 import { ctx, time } from "./system";
 import { bwColor } from "./utils";
 
@@ -38,4 +39,25 @@ export const drawChest = () => {
     ctx.restore();
   }
   ctx.restore();
+};
+
+export const fillWorldCircle = (
+  x: number,
+  y: number,
+  r: number,
+  fillColor?: string,
+  strokeColor?: string,
+  lineWidth?: number
+) => {
+  ctx.beginPath();
+  ctx.ellipse(x, y * WORLD_SCALE_Y, r, r * WORLD_SCALE_Y, 0, 0, Math.PI * 2);
+  if (fillColor) {
+    ctx.fillStyle = fillColor;
+    ctx.fill();
+  }
+  if (strokeColor) {
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = lineWidth!;
+    ctx.stroke();
+  }
 };
