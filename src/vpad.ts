@@ -55,8 +55,10 @@ export const updateVPad = () => {
         vpadDirY = 0;
       }
       if (l > DR) {
-        vpadStartX = pointerX - DR * vpadDirX;
-        vpadStartY = pointerY - DR * vpadDirY;
+        // vpadStartX = pointerX - DR * vpadDirX;
+        // vpadStartY = pointerY - DR * vpadDirY;
+        vpadX = vpadStartX + DR * vpadDirX;
+        vpadY = vpadStartY + DR * vpadDirY;
       }
     }
     vPadOpen = reach(vPadOpen, pointerIsDown, rawDeltaTime * 8);
