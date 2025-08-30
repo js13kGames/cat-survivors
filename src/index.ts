@@ -147,8 +147,8 @@ const spawnBox = (x: number, y: number) => {
     type: EntityType.Enemy,
     x,
     y,
-    hp: 10 * (1 + level),
-    hpMax: 10 * (1 + level),
+    hp: 10,
+    hpMax: 10,
     moveTime: 20 * Math.random(),
     shadowSize: 5,
     radius: 5,
@@ -169,7 +169,7 @@ const spawnBox = (x: number, y: number) => {
 
 const getEnemyHpLevel = (diff: number) => {
   const p = (diff + 1) ** 2; // 1, 4, 9, 16
-  return 5 * p * (level + 1);
+  return 5 * p * (1 + 0.2 * (level + 1));
 };
 
 const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
