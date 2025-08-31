@@ -30,11 +30,11 @@ export const CharItem_Icons = [
   "🧠",
 
   // weapons
-  "✨",
+  "🫧",
   "🔥",
   "🪓",
   "🔪",
-  "📿",
+  "〰️",
   "✝️",
   "🧄",
   "📚",
@@ -66,16 +66,16 @@ export const CharItem_Names = [
   "Dry Wool",
   "Education",
   // weapons
-  "Magic Wand",
-  "Fire Wand",
-  "Axe",
+  "Milk Gun",
+  "Flames",
+  "-Axe",
   "Knife",
-  "Whip",
-  "Cross",
+  "Tail Kick",
+  "-Cross",
   "Garlic",
-  "Bible",
-  "Lightning Ring",
-  "Santa Water",
+  "Thread Balls",
+  "-Lightning Ring",
+  "-Santa Water",
   "Claws",
   // super weapons
   "Bloody Tear",
@@ -103,11 +103,11 @@ export const enum CharItem {
   Education = 11,
 
   // weapons
-  MagicWand = 12,
-  FireWand = 13,
+  MilkGun = 12,
+  Flames = 13,
   Axe = 14,
   Knife = 15,
-  Whip = 16,
+  TailKick = 16,
   Cross = 17,
   Garlic = 18,
   Bible = 19,
@@ -219,9 +219,13 @@ export const enum CharItem {
 // ];
 
 const evolutions: Evolution[] = [
-  { base: CharItem.Whip, passive: CharItem.Hp, result: CharItem.BloodyTear },
   {
-    base: CharItem.MagicWand,
+    base: CharItem.TailKick,
+    passive: CharItem.Hp,
+    result: CharItem.BloodyTear,
+  },
+  {
+    base: CharItem.MilkGun,
     passive: CharItem.EmptyTome,
     result: CharItem.HolyWand,
   },
@@ -242,7 +246,7 @@ const evolutions: Evolution[] = [
   },
   //   { base: Weapon.Bible, passive: Passive.SpellBinder, result: "🔮 Unholy Vespers" }, // если добавишь Spellbinder
   {
-    base: CharItem.FireWand,
+    base: CharItem.Flames,
     passive: CharItem.Might,
     result: CharItem.Hellfire,
   },

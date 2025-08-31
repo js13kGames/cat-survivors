@@ -367,17 +367,30 @@ const upgradeCard = (
 
   ctx.fillStyle = over ? "gray" : "#444";
   ctx.save();
-  ctx.translate(x, y + (gameHeight / 2) * (1 - levelUpOpen) ** 3);
-  ctx.rotate(-0.01 + index * 0.01);
+  ctx.translate(
+    x,
+    y +
+      (gameHeight / 2) * (1 - levelUpOpen) ** 3 +
+      2 * Math.sin(index - rawTime * 8) -
+      (+over - cardPush[index]) * 4
+  );
+  ctx.rotate(0.03 * (index - 1));
   ctx.scale(scale, scale);
-  ctx.fillRect(-w / 2, -h / 2, w, h);
+  ctx.beginPath();
+  ctx.fillStyle = getCharItemPassive(upgrade) ? "#446" : "#644";
+  ctx.strokeStyle = over ? "#fff" : "#222";
+  ctx.roundRect(-w / 2, -h / 2, w, h, 5);
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  // ctx.fillRect(-w / 2, -h / 2, w, h);
   const slot = slots.find((s) => s.type === upgrade);
   const nextLevel = slot ? slot.level + 1 : 0;
   const nextLvl = nextLevel + levelUpActive;
   drawTextCenter(
     0,
     -h / 2 + 30,
-    nextLevel ? "Lvl. " + nextLvl : "New!",
+    nextLevel ? "Lvl " + nextLvl : "New!",
     nextLevel ? "#fff" : "#FF0",
     10
   );
@@ -387,7 +400,7 @@ const upgradeCard = (
 
   ctx.restore();
 
-  if (over && pointerDown) {
+  if (over && pointerDown && levelUpOpen >= 1) {
     cardPush[index] = 1;
   } else if (!pointerIsDown) {
     if (over && cardPush[index]) {
@@ -415,6 +428,7 @@ const checkUpgradeIsFine = (charItem: CharItem): boolean => {
 
 export const openLevelUp = (isNewItem: number) => {
   if (!levelUpPaused && !levelUpActive) {
+    cardPush.fill(0);
     rolledUpgrades.length = 0;
     for (let x = 0; x < 23; ++x) {
       if (checkUpgradeIsFine(x)) {
@@ -446,8 +460,8 @@ export const openLevelUp = (isNewItem: number) => {
 };
 
 export const levelUpScreen = (): void => {
-  levelUpOpen = reach(levelUpOpen, levelUpActive, rawDeltaTime * 2);
-  levelUpPausedTime = reach(levelUpPausedTime, levelUpPaused, rawDeltaTime * 2);
+  levelUpOpen = reach(levelUpOpen, levelUpActive, rawDeltaTime * 4);
+  levelUpPausedTime = reach(levelUpPausedTime, levelUpPaused, rawDeltaTime * 4);
   newItemSpinTime = reach(newItemSpinTime, 1, rawDeltaTime / 3);
   if (levelUpPaused && pointerDown) {
     levelUpPaused = 0;

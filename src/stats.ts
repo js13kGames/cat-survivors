@@ -5,8 +5,8 @@ import {
   type SlotInstance,
 } from "./upgrade_types";
 
-export const PASSIVES_MAX = 4;
-export const WEAPONS_MAX = 4;
+export const PASSIVES_MAX = 6;
+export const WEAPONS_MAX = 6;
 export const START_HP = 100;
 export const START_DAMAGE = 10;
 export const BASE_MOVE_SPEED = 2;

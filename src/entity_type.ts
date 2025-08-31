@@ -10,8 +10,8 @@ export interface EntityBase {
   type: EntityType;
   x: number;
   y: number;
-  vx: number;
   vy: number;
+  vx: number;
   shadowSize: number;
   radius: number;
 }

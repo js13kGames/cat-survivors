@@ -68,8 +68,6 @@ export const addDropItem = (
   item: DropItem,
   amount: number
 ) => {
-  const l = Math.random() * 100;
-  const a = Math.random() * Math.PI * 2;
   const radius = item === DropItem.Chest ? 5 : amount;
   drops.push({
     x,
@@ -77,8 +75,8 @@ export const addDropItem = (
     item: item,
     type: EntityType.Drop,
     count: amount,
-    vx: l * Math.cos(a),
-    vy: l * Math.sin(a),
+    vx: 0,
+    vy: 0,
     shadowSize: radius,
     radius: radius,
     captured: 0,
