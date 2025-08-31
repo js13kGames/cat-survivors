@@ -75,7 +75,7 @@ export const CharItem_Names = [
   "Garlic",
   "Thread Balls",
   "-Lightning Ring",
-  "-Santa Water",
+  "Unlucky Drops",
   "Claws",
   // super weapons
   "Bloody Tear",

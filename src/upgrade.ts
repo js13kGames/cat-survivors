@@ -204,7 +204,7 @@ const weaponUpgrades: number[][][] = [
   ],
   // SantaWater = 21,
   [
-    [1, 1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 10, 1],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),

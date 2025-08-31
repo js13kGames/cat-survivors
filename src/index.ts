@@ -352,7 +352,7 @@ const startLevel = () => {
   }
   // spawnEnemy(cat.x + 100, cat.y + 100, 1);
   // pickCharItem(CharItem.TailKick);
-  pickCharItem(CharItem.Knife);
+  pickCharItem(CharItem.SantaWater);
   // pickCharItem(CharItem.Bible);
   // pickCharItem(CharItem.Bible);
   // pickCharItem(CharItem.Bible);
@@ -1761,6 +1761,53 @@ const updateWeapons = () => {
             });
             playSound_noise();
             slot.burstClip = 0;
+            slot.burstTimer = 1;
+          }
+        } else if (wpn === CharItem.SantaWater) {
+          const radius = 5 * modDamageArea;
+          if (
+            slot.burstTimer < 0 &&
+            slot.burstClip &&
+            Math.hypot(cat.vx, cat.vy) >= 1
+          ) {
+            const lifeTime = 1.5;
+            const x = cat.x + 10 * modDamageArea * (Math.random() - 0.5);
+            const y = cat.y + 10 * modDamageArea * (Math.random() - 0.5);
+            groundParticles.push({
+              type: ParticleType.Smoke,
+              x,
+              y: y * WORLD_SCALE_Y,
+              vx: 0,
+              vy: 0,
+              r: 0,
+              t: 0,
+              maxTime: lifeTime,
+              color: "#012",
+              damp: 0,
+              scale: 2,
+              sy: WORLD_SCALE_Y,
+            });
+            projectiles.push({
+              type: EntityType.Projectile,
+              x,
+              y,
+              vx: 0,
+              vy: 0,
+              radius: radius,
+              damageRadius: radius,
+              damage: damage,
+              time: 0,
+              timeMax: lifeTime / 2,
+              timer: 0,
+              period: 0.3,
+              damageCount: 100,
+              damageRepeat: 100,
+              shadowSize: radius,
+              visible: 0,
+              gfx: CharItem.SantaWater,
+            });
+            // playSound_noise();
+            // slot.burstClip = 0;
             slot.burstTimer = 1;
           }
         } else if (wpn === CharItem.MilkGun) {

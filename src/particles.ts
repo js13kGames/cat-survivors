@@ -8,6 +8,7 @@ export const enum ParticleType {
   RoundSpark = 1,
   Smoke = 2,
   Whip = 3,
+  Oval = 4,
 }
 
 interface Particle {
@@ -22,6 +23,7 @@ interface Particle {
   maxTime: number;
   color: string;
   scale?: number;
+  sy?: number;
 }
 
 export const groundParticles: Particle[] = [];
@@ -71,7 +73,7 @@ const updateAndDrawParticles = (list: Particle[]) => {
             );
             break;
           case ParticleType.Smoke:
-            drawSmoke(p.x, p.y, p.r, t, p.color, p.scale ?? 1);
+            drawSmoke(p.x, p.y, p.r, t, p.color, p.scale ?? 1, p.sy ?? 1);
             break;
         }
       }
@@ -152,13 +154,14 @@ const drawSmoke = (
   r: number,
   t: number,
   color: string,
-  scale: number
+  scale: number,
+  sy: number
 ) => {
   const s = scale * (1 - t ** 2);
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(r);
-  ctx.scale(s, s);
+  ctx.scale(s, s * sy);
   ctx.beginPath();
   ctx.fillStyle = color;
   ctx.arc(0, 0, 4, 0, Math.PI * 2);
