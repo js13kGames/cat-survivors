@@ -352,7 +352,11 @@ const startLevel = () => {
   }
   // spawnEnemy(cat.x + 100, cat.y + 100, 1);
   // pickCharItem(CharItem.TailKick);
-  pickCharItem(CharItem.SantaWater);
+  pickCharItem(CharItem.Cross);
+  // pickCharItem(CharItem.Lightning);
+  // pickCharItem(CharItem.Lightning);
+  // pickCharItem(CharItem.Lightning);
+  // pickCharItem(CharItem.Lightning);
   // pickCharItem(CharItem.Bible);
   // pickCharItem(CharItem.Bible);
   // pickCharItem(CharItem.Bible);
@@ -873,6 +877,15 @@ let update = (_T: number) => {
       proj.y = proj.followCat.radius * Math.sin(proj.followCat.angle) + cat.y;
       proj.vx = cat.vx;
       proj.vy = cat.vy;
+    } else if (proj.gfx === CharItem.Cross) {
+      const dx = cat.x - proj.x;
+      const dy = cat.y - proj.y;
+      const l = Math.hypot(dx, dy);
+      proj.vx = Math.exp(-dt) * (proj.vx + dt * ((200 * dx) / l));
+      proj.vy = Math.exp(-dt) * (proj.vy + dt * ((200 * dy) / l));
+      if (l < cat.radius + proj.radius) {
+        proj.time = proj.timeMax;
+      }
     }
 
     proj.time += dt;
@@ -1108,7 +1121,24 @@ setTimeout(update, 1 / 60);
 
 const drawProjectile = (proj: Projectile) => {
   const startScale = Math.min(1, proj.time * 8) ** 2;
-  if (proj.gfx === CharItem.Flames) {
+  if (proj.gfx === CharItem.Cross) {
+    ctx.save();
+    ctx.translate(proj.x, proj.y * WORLD_SCALE_Y - 8);
+    ctx.scale(
+      startScale * (1 + Math.sin(proj.time * 13) / 8),
+      (startScale * (1 + Math.cos(proj.time * 19) / 8)) / 2
+    );
+    ctx.rotate(proj.time * 8);
+    ctx.beginPath();
+    ctx.moveTo(-proj.radius, 0);
+    ctx.lineTo(proj.radius, 0);
+    ctx.moveTo(0, -proj.radius);
+    ctx.lineTo(0, proj.radius);
+    ctx.strokeStyle = "#CFF";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  } else if (proj.gfx === CharItem.Flames) {
     const sc = proj.radius / 6;
     {
       const a = Math.random() * Math.PI * 2;
@@ -1163,6 +1193,29 @@ const drawProjectile = (proj: Projectile) => {
     // ctx.fill();
     // ctx.stroke();
     // ctx.restore();
+  } else if (proj.gfx === CharItem.Lightning) {
+    ctx.save();
+    ctx.translate(proj.x, proj.y * WORLD_SCALE_Y);
+    ctx.scale(
+      startScale * (1 + Math.sin(proj.time * 13) / 8),
+      startScale * (1 + Math.cos(proj.time * 19) / 8)
+    );
+
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.strokeStyle = "#EFF";
+    const d = Math.random() * proj.damageRadius;
+    const a = Math.random() * Math.PI * 2;
+    let lx = d * Math.cos(a);
+    let ly = d * Math.sin(a) * WORLD_SCALE_Y;
+    ctx.moveTo(lx, ly);
+    for (let i = 1; i >= 0; i -= 0.05) {
+      lx += 20 * (Math.random() - 0.5);
+      ly -= 4 + 10 * Math.random();
+      ctx.lineTo(lx * i ** 8 + 2 * (Math.random() - 0.5), ly);
+    }
+    ctx.stroke();
+    ctx.restore();
   } else if (proj.gfx === CharItem.MilkGun) {
     ctx.save();
     ctx.translate(proj.x, proj.y * WORLD_SCALE_Y - proj.radius * 2);
@@ -1712,6 +1765,34 @@ const updateWeapons = () => {
               slot.burstTimer = 1;
             }
           }
+        } else if (wpn === CharItem.Cross) {
+          if (slot.burstTimer < 0 && slot.burstClip) {
+            const radius = 5 * modDamageArea;
+            const d = Math.random() ** 0.1 * radius;
+            const a = Math.random() * Math.PI * 2;
+            projectiles.push({
+              type: EntityType.Projectile,
+              x: cat.x + (cat.radius + radius) * Math.cos(a),
+              y: cat.y + (cat.radius + radius) * Math.sin(a),
+              vx: cat.vx + 200 * bulletSpeed * Math.cos(a),
+              vy: cat.vy + 200 * bulletSpeed * Math.sin(a),
+              radius: radius,
+              damageRadius: radius,
+              damage: damage,
+              time: 0,
+              timeMax: 3,
+              timer: 0,
+              period: 0.3,
+              damageCount: 100,
+              damageRepeat: 100,
+              shadowSize: radius,
+              visible: 1,
+              gfx: CharItem.Cross,
+            });
+            playSound_noise();
+            --slot.burstClip;
+            slot.burstTimer = 1;
+          }
         } else if (wpn === CharItem.Garlic) {
           const radius = 20 * modDamageArea;
           if (slot.animation > 0.01) {
@@ -1817,6 +1898,7 @@ const updateWeapons = () => {
           if (enemy) {
             if (slot.burstTimer < 0 && slot.burstClip) {
               // nearestEnemies.pop();
+
               projectiles.push({
                 type: EntityType.Projectile,
                 x: cat.x + (15 * (enemy.x - cat.x)) / enemy.distanceToPlayer,
@@ -1844,6 +1926,50 @@ const updateWeapons = () => {
               --slot.burstClip;
               slot.burstTimer = 1;
             }
+          }
+        } else if (wpn === CharItem.Lightning) {
+          if (slot.burstTimer < 0 && slot.burstClip) {
+            const radius = 20 * modDamageArea;
+            const x = visibleX0 + (visibleX1 - visibleX0) * Math.random();
+            const y = visibleY0 + (visibleY1 - visibleY0) * Math.random();
+            const vx = (bulletSpeed - 1) * (cat.x - x);
+            const vy = (bulletSpeed - 1) * (cat.y - y);
+            groundParticles.push({
+              type: ParticleType.Smoke,
+              x,
+              y: y * WORLD_SCALE_Y,
+              vx: vx,
+              vy: vy,
+              r: 0,
+              t: 0,
+              maxTime: 1,
+              color: "rgba(200,255,255,0.1)",
+              damp: 0,
+              scale: radius / 3,
+              sy: WORLD_SCALE_Y,
+            });
+            projectiles.push({
+              type: EntityType.Projectile,
+              x,
+              y,
+              vx: vx,
+              vy: vy,
+              radius: radius,
+              damageRadius: radius,
+              damage: damage,
+              time: 0,
+              timeMax: 0.5,
+              timer: 0,
+              period: 0.5,
+              damageCount: 100,
+              damageRepeat: 100,
+              shadowSize: radius,
+              visible: 1,
+              gfx: CharItem.Lightning,
+            });
+            --slot.burstClip;
+            slot.burstTimer = 1;
+            playSound_noise();
           }
         } else if (wpn === CharItem.Knife) {
           if (slot.burstTimer < 0 && slot.burstClip) {

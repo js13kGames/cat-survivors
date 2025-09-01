@@ -71,10 +71,10 @@ export const CharItem_Names = [
   "-Axe",
   "Knife",
   "Tail Kick",
-  "-Cross",
+  "Cross",
   "Garlic",
   "Thread Balls",
-  "-Lightning Ring",
+  "Lightning",
   "Unlucky Drops",
   "Claws",
   // super weapons
