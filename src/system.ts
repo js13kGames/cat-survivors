@@ -1,8 +1,7 @@
 import { min } from "./math";
 import { audioContext } from "./zzfx";
 
-const FALSE = !1;
-export const ctx = c.getContext("2d", { alpha: FALSE })!;
+export const ctx = c.getContext("2d", { alpha: false })!;
 ctx.imageSmoothingEnabled = false;
 //ctx.imageSmoothingQuality = "low";
 
@@ -54,7 +53,6 @@ export const beginFrame = (_t: number) => {
   dt = rawDeltaTime * timeScale;
   time += dt;
   ++frameIndex;
-  console.info(1 / dt);
   ctx.reset();
   ctx.scale(gameScale, gameScale);
 };
@@ -101,7 +99,6 @@ c.onpointermove = (p) => {
   if (p.isPrimary) {
     const w = b.clientWidth;
     const h = b.clientHeight;
-    const SIZE = 320;
     const scale = min(w, h) / SIZE;
     pointerX = p.clientX / scale;
     pointerY = p.clientY / scale;

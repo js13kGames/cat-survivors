@@ -8,8 +8,6 @@ import {
 } from "./bubble";
 import {
   beginCamera,
-  cameraPointerX,
-  cameraPointerY,
   shakeCamera,
   testVisible,
   visibleX0,
@@ -938,22 +936,16 @@ let update = (_T: number) => {
       startLevel();
     }
   }
-  let scale = lerp(1.5, 4, mainMenuTime ** 2);
-  scale = lerp(scale, 4, 1 - (1 - clamp(cat.deadTime / 2, 0, 1)) ** 3);
+  let scale = lerp(
+    lerp(2, 4, mainMenuTime ** 2),
+    4,
+    1 - (1 - clamp(cat.deadTime / 2, 0, 1)) ** 3
+  );
   beginCamera(cat.x0, cat.y0 * WORLD_SCALE_Y, scale);
 
   updateVPad();
 
   drawGround();
-
-  if (DEBUG_CAMERA) {
-    ctx.globalAlpha = 0.4;
-    ctx.beginPath();
-    ctx.fillStyle = "#000";
-    ctx.arc(cameraPointerX, cameraPointerY, 2, 0, TAU);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-  }
 
   if (mainMenuIntroTime < 2) {
     const t = clamp(mainMenuIntroTime - 1, 0, 1);
@@ -1055,7 +1047,7 @@ let update = (_T: number) => {
     ctx.save();
     ctx.translate(
       gameWidth / 2,
-      (st * gameHeight) / 2 - 100 + sin(time * 4) * 10
+      (st * gameHeight) / 2 - 120 + sin(time * 4) * 10
     );
     ctx.rotate(sin(time * 9) * 0.1);
     drawTextCenter(0, 0, "Cat Survivors", "#fff", 24);
@@ -1064,7 +1056,7 @@ let update = (_T: number) => {
       drawTextCenter(
         gameWidth / 2,
         gameHeight / 2 + 100 + ((1 - st) * gameHeight) / 2,
-        "Press any key",
+        "PRESS ANY KEY",
         "#fff",
         15
       );
@@ -1082,7 +1074,7 @@ let update = (_T: number) => {
     ctx.save();
     ctx.translate(
       gameWidth / 2,
-      (st * gameHeight) / 2 - 100 + sin(time * 4) * 10
+      (st * gameHeight) / 2 - 120 + sin(time * 4) * 10
     );
     ctx.rotate(sin(time * 9) * 0.1);
     drawTextCenter(0, 0, "GAME OVER", "#fff", 24);

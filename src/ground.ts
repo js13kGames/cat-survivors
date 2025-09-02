@@ -45,7 +45,7 @@ export const drawGround = () => {
 
 const drawFlower = (x: number, y: number) => {
   ctx.save();
-  ctx.translate(x + nextFloat() * 16, y + nextFloat() * 16);
+  ctx.translate(x + nextFloat(16), y + nextFloat(16));
   ctx.rotate((nextFloat() - 0.5) / 2);
   const s = 1 + nextFloat() / 2;
   ctx.scale(s, s * 0.6);

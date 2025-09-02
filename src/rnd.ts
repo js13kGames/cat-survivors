@@ -14,7 +14,8 @@ export const setSeed = (seed: number) => (seed0 = seed);
 
 export const nextInt = (): number =>
   temper((seed0 = imul(1103515245, seed0) + 12345)) & 0x7fffffff;
-export const nextFloat = (): number => nextInt() / 0x7fffffff;
+export const nextFloat = (maxExclusive: number = 1): number =>
+  maxExclusive * (nextInt() / 0x7fffffff);
 
 // RNG.prototype.nextFloat = function() {
 //   // returns in range [0,1]
