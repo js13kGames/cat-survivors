@@ -1,13 +1,11 @@
-export let M = Math;
+import { abs, cos, max, min, random, round, sin, tan, TAU } from "./math";
+
 // ZzFXMicro - Zuper Zmall Zound Zynth - v1.3.1 by Frank Force ~ 1000 bytes
-// volume
-let zzfxV = 1 / 3;
 // audio context
 export let audioContext = new AudioContext();
 export let audioBus = audioContext.createGain();
 audioBus.gain.value = 1 / 3;
 audioBus.connect(audioContext.destination);
-
 // play sound
 export const zzfx = (
   p: number | any = 1,
@@ -30,13 +28,12 @@ export const zzfx = (
   w = 1,
   m = 0,
   B = 0,
-  N = 0
+  N = 0,
+  R = 44100,
+  zzfxV = 1 / 3
 ) => {
-  1;
-  let d = 2 * M.PI,
-    R = 44100,
-    G = (u *= (500 * d) / R / R),
-    C = (b *= ((1 - k + 2 * k * M.random((k = []))) * d) / R),
+  let G = (u *= (500 * TAU) / R / R),
+    C = (b *= ((1 - k + 2 * k * random((k = []))) * TAU) / R),
     g = 0,
     H = 0,
     a = 0,
@@ -45,9 +42,9 @@ export const zzfx = (
     J = 0,
     f = 0,
     h = N < 0 ? -1 : 1,
-    x = (d * h * N * 2) / R,
-    L = M.cos(x),
-    Z = M.sin,
+    x = (TAU * h * N * 2) / R,
+    L = cos(x),
+    Z = sin,
     K = Z(x) / 4,
     O = 1 + K,
     X = (-2 * L) / O,
@@ -64,9 +61,9 @@ export const zzfx = (
   r *= R;
   t *= R;
   c *= R;
-  y *= (500 * d) / R ** 3;
-  A *= d / R;
-  v *= d / R;
+  y *= (500 * TAU) / R ** 3;
+  A *= TAU / R;
+  v *= TAU / R;
   z *= R;
   l = (R * l) | 0;
   p *= zzfxV;
@@ -77,14 +74,14 @@ export const zzfx = (
           ? 2 < q
             ? 3 < q
               ? Z(g ** 3)
-              : M.max(M.min(M.tan(g), 1), -1)
-            : 1 - (((((2 * g) / d) % 2) + 2) % 2)
-          : 1 - 4 * M.abs(M.round(g / d) - g / d)
+              : max(min(tan(g), 1), -1)
+            : 1 - (((((2 * g) / TAU) % 2) + 2) % 2)
+          : 1 - 4 * abs(round(g / TAU) - g / TAU)
         : Z(g)),
       (f =
-        (l ? 1 - B + B * Z((d * a) / l) : 1) *
+        (l ? 1 - B + B * Z((TAU * a) / l) : 1) *
         (f < 0 ? -1 : 1) *
-        M.abs(f) ** D *
+        abs(f) ** D *
         (a < e
           ? a / e
           : a < e + m
@@ -101,7 +98,7 @@ export const zzfx = (
       N
         ? (f = W = S * T + Q * (T = U) + P * (U = f) - Y * V - X * (V = W))
         : 0),
-      (x = (b += u += y) * M.cos(A * H++)),
+      (x = (b += u += y) * cos(A * H++)),
       (g += x + x * E * Z(a ** 5)),
       n && ++n > z && ((b += v), (C += v), (n = 0)),
       !l || ++I % l || ((b = C), (u = G), (n = n || 1));

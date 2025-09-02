@@ -7,6 +7,7 @@ import {
   pointerY,
   rawDeltaTime,
 } from "./system";
+import { max, random } from "./math";
 
 let cameraX = 0;
 let cameraY = 0;
@@ -20,9 +21,9 @@ let shakeTime = 0;
 export const beginCamera = (x: number, y: number, scale: number) => {
   cameraX = x;
   cameraY = y;
-  shakeTime = Math.max(0, shakeTime - rawDeltaTime * 8);
-  const cameraShakeValueX = (4 * shakeTime * (Math.random() - 0.5)) | 0;
-  const cameraShakeValueY = (4 * shakeTime * (Math.random() - 0.5)) | 0;
+  shakeTime = max(0, shakeTime - rawDeltaTime * 8);
+  const cameraShakeValueX = (4 * shakeTime * (random() - 0.5)) | 0;
+  const cameraShakeValueY = (4 * shakeTime * (random() - 0.5)) | 0;
   ctx.save();
   ctx.translate(gameWidth / 2, gameHeight / 2);
   ctx.scale(scale, scale);

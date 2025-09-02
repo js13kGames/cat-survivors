@@ -87,14 +87,20 @@ import {
   type SlotInstance,
 } from "./upgrade_types";
 import {
-  bwColor,
-  clamp,
-  css_rgb,
-  easeQuadOut,
-  formatMMSS,
-  lerp,
-  reach,
-} from "./utils";
+  abs,
+  atan2,
+  cos,
+  exp,
+  hypot,
+  max,
+  min,
+  PI,
+  random,
+  sign,
+  sin,
+  TAU,
+} from "./math";
+import { bwColor, clamp, easeQuadOut, formatMMSS, lerp, reach } from "./utils";
 import { drawVPad, updateVPad, vpadDirX, vpadDirY } from "./vpad";
 
 // const svgText =
@@ -149,7 +155,7 @@ const spawnBox = (x: number, y: number) => {
     y,
     hp: 10,
     hpMax: 10,
-    moveTime: 20 * Math.random(),
+    moveTime: 20 * random(),
     shadowSize: 5,
     radius: 5,
     hit: 0,
@@ -182,7 +188,7 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
         y,
         hp: hp,
         hpMax: hp,
-        moveTime: 10 * Math.random(),
+        moveTime: 10 * random(),
         shadowSize: 8,
         radius: 10,
         hit: 0,
@@ -205,7 +211,7 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
         y,
         hp: hp,
         hpMax: hp,
-        moveTime: 20 * Math.random(),
+        moveTime: 20 * random(),
         shadowSize: 4,
         radius: 5,
         hit: 0,
@@ -230,7 +236,7 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
         y,
         hp: hp,
         hpMax: hp,
-        moveTime: 10 * Math.random(),
+        moveTime: 10 * random(),
         shadowSize: 8,
         radius: 10,
         hit: 0,
@@ -253,7 +259,7 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
         y,
         hp: hp,
         hpMax: hp,
-        moveTime: 20 * Math.random(),
+        moveTime: 20 * random(),
         shadowSize: 4,
         radius: 5,
         hit: 0,
@@ -278,7 +284,7 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
         y,
         hp: hp,
         hpMax: hp,
-        moveTime: 10 * Math.random(),
+        moveTime: 10 * random(),
         shadowSize: 8,
         radius: 10,
         hit: 0,
@@ -301,7 +307,7 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
         y,
         hp: hp,
         hpMax: hp,
-        moveTime: 20 * Math.random(),
+        moveTime: 20 * random(),
         shadowSize: 4,
         radius: 5,
         hit: 0,
@@ -341,14 +347,14 @@ const startLevel = () => {
   timeToNextBox = 30;
   mainMenuActive = 0;
   for (let i = 0; i < 16; ++i) {
-    const a = Math.random() * Math.PI * 2;
+    const a = random() * TAU;
     const d = 100 + i * 32;
-    spawnEnemy(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a), 1, 0);
+    spawnEnemy(cat.x + d * cos(a), cat.y + d * sin(a), 1, 0);
   }
   {
-    const a = Math.random() * Math.PI * 2;
+    const a = random() * TAU;
     const d = 100;
-    spawnBox(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a));
+    spawnBox(cat.x + d * cos(a), cat.y + d * sin(a));
   }
   // spawnEnemy(cat.x + 100, cat.y + 100, 1);
   // pickCharItem(CharItem.TailKick);
@@ -370,29 +376,19 @@ let timeToNextBox = 30;
 
 const updateLevelProgress = () => {
   const visibleDist =
-    Math.hypot(visibleX1 - visibleX0, visibleY1 - visibleY0) / 2 + 45;
+    hypot(visibleX1 - visibleX0, visibleY1 - visibleY0) / 2 + 45;
   timeToNextBoss -= dt;
 
   if (timeToNextBoss <= 0) {
     for (let i = 0; i < 20; ++i) {
-      const a = Math.random() * Math.PI * 2;
-      const d = visibleDist + Math.random() * 100;
-      spawnEnemy(
-        cat.x + d * Math.cos(a),
-        cat.y + d * Math.sin(a),
-        (Math.random() * 3) | 0,
-        0
-      );
+      const a = random() * TAU;
+      const d = visibleDist + random() * 100;
+      spawnEnemy(cat.x + d * cos(a), cat.y + d * sin(a), (random() * 3) | 0, 0);
     }
     {
-      const a = Math.random() * Math.PI * 2;
-      const d = visibleDist + Math.random() * 100;
-      spawnEnemy(
-        cat.x + d * Math.cos(a),
-        cat.y + d * Math.sin(a),
-        (Math.random() * 3) | 0,
-        1
-      );
+      const a = random() * TAU;
+      const d = visibleDist + random() * 100;
+      spawnEnemy(cat.x + d * cos(a), cat.y + d * sin(a), (random() * 3) | 0, 1);
     }
 
     timeToNextBoss = 120;
@@ -402,9 +398,9 @@ const updateLevelProgress = () => {
   if (timeToNextBox <= 0) {
     timeToNextBox = 20;
     {
-      const a = Math.random() * Math.PI * 2;
-      const d = visibleDist + Math.random() * 100;
-      spawnBox(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a));
+      const a = random() * TAU;
+      const d = visibleDist + random() * 100;
+      spawnBox(cat.x + d * cos(a), cat.y + d * sin(a));
     }
   }
 
@@ -413,22 +409,22 @@ const updateLevelProgress = () => {
     // timeGenerateEnemy = 5 / (level + 1);
     timeGenerateEnemy = 1;
     // if (playTime > 8) {
-    const a = Math.random() * Math.PI * 2;
-    const d = visibleDist + Math.random() * 100;
+    const a = random() * TAU;
+    const d = visibleDist + random() * 100;
     spawnEnemy(
-      cat.x + d * Math.cos(a),
-      cat.y + d * Math.sin(a),
+      cat.x + d * cos(a),
+      cat.y + d * sin(a),
       ((playTime / 30) | 0) % 3,
       0
     );
-    // spawnBox(cat.x + d * Math.cos(a), cat.y + d * Math.sin(a));
+    // spawnBox(cat.x + d * cos(a), cat.y + d * sin(a));
     // }
   }
 };
 
 const updateHitCounter = (entity: Entity) => {
   if (entity.hit > 0) {
-    entity.hit = Math.max(0, entity.hit - dt * 8);
+    entity.hit = max(0, entity.hit - dt * 8);
   }
 };
 
@@ -438,7 +434,7 @@ const updateCat = () => {
     cat.hpMax += dhp;
     cat.hp += dhp;
   }
-  cat.hp = Math.min(cat.hpMax, cat.hp + dt * getStat(StatKey.Regen));
+  cat.hp = min(cat.hpMax, cat.hp + dt * getStat(StatKey.Regen));
   updateHitCounter(cat);
   cat.wobble = reach(cat.wobble, 0, dt * 4);
 
@@ -454,28 +450,27 @@ const updateCat = () => {
       const jdx = isKeyboard ? kdx : vpadDirX;
       const jdy = isKeyboard ? kdy : vpadDirY;
 
-      catMoveDirection = Math.atan2(jdy, jdx);
-      catMoveSpeed =
-        pointerIsDown || isKeyboard ? Math.min(1, Math.hypot(jdy, jdx)) : 0;
+      catMoveDirection = atan2(jdy, jdx);
+      catMoveSpeed = pointerIsDown || isKeyboard ? min(1, hypot(jdy, jdx)) : 0;
     } else {
       cat.deadTime += dt;
       catMoveDirection = 0;
       catMoveSpeed = 0;
     }
   } else {
-    catMoveDirection = (Math.sin(time * Math.PI) * Math.PI) / 2 + Math.PI / 2;
+    catMoveDirection = (sin(time * PI) * PI) / 2 + PI / 2;
     catMoveSpeed = 1;
   }
   const moveVelocity = getStat(StatKey.MoveSpeed) * catMoveSpeed;
 
   if (cat.hp > 0) {
-    const moveX = Math.cos(catMoveDirection) * moveVelocity;
-    const moveY = Math.sin(catMoveDirection) * moveVelocity;
+    const moveX = cos(catMoveDirection) * moveVelocity;
+    const moveY = sin(catMoveDirection) * moveVelocity;
     cat.vx = 20 * moveX;
     cat.vy = 20 * moveY;
   } else {
-    cat.vx *= Math.exp(-4 * dt);
-    cat.vy *= Math.exp(-4 * dt);
+    cat.vx *= exp(-4 * dt);
+    cat.vy *= exp(-4 * dt);
   }
 
   cat.x0 += cat.vx * dt;
@@ -484,7 +479,7 @@ const updateCat = () => {
   {
     let dx = cat.x0 - cat.x1;
     let dy = cat.y0 - cat.y1;
-    const len = Math.sqrt(dx * dx + dy * dy);
+    const len = hypot(dx, dy);
     if (len > 0) {
       dx *= 1 / len;
       dy *= 1 / len;
@@ -498,7 +493,7 @@ const updateCat = () => {
     let dx = cat.x0 - cat.x2;
     let dy = cat.y0 - cat.y2;
 
-    const len = Math.sqrt(dx * dx + dy * dy);
+    const len = hypot(dx, dy);
     if (len > 0) {
       dx *= 1 / len;
       dy *= 1 / len;
@@ -511,7 +506,7 @@ const updateCat = () => {
     let dx = cat.x2 - cat.x3;
     let dy = cat.y2 - cat.y3;
 
-    const len = Math.sqrt(dx * dx + dy * dy);
+    const len = hypot(dx, dy);
     if (len > 0) {
       dx *= 1 / len;
       dy *= 1 / len;
@@ -528,7 +523,7 @@ const updateCat = () => {
     const drop = drops[i];
     const dx = cat.x - drop.x;
     const dy = cat.y - drop.y;
-    const l = Math.hypot(dx, dy);
+    const l = hypot(dx, dy);
     drop.captureTime = reach(drop.captureTime, drop.captured, dt * 4);
     if (drop.captured) {
       if (cat.hp > 0) {
@@ -538,7 +533,7 @@ const updateCat = () => {
             addCatXp(drop.count);
           } else if (drop.item === DropItem.Hp) {
             const dhp =
-              Math.min(cat.hpMax, cat.hp + 5 * level * drop.count) - cat.hp;
+              min(cat.hpMax, cat.hp + 5 * level * drop.count) - cat.hp;
             if (dhp > 0) {
               cat.hp += dhp;
               addTextParticle(cat.x, cat.y, "+" + (dhp | 0) + "hp", "#f93");
@@ -559,26 +554,26 @@ const updateCat = () => {
           }
 
           for (let i = 0; i < 10; ++i) {
-            const a = Math.random() * Math.PI * 2;
-            const d = Math.random() ** 0.5 * 100;
+            const a = random() * TAU;
+            const d = random() ** 0.5 * 100;
             overlayParticles.push({
               x: drop.x,
               y: drop.y * WORLD_SCALE_Y - 6,
-              r: Math.random() * Math.PI * 2,
+              r: random() * TAU,
               damp: 6,
               t: 0,
-              maxTime: 0.1 + Math.random() * 0.2,
+              maxTime: 0.1 + random() * 0.2,
               color: "#7A5",
               type: ParticleType.Smoke,
-              vx: cat.vx + d * Math.cos(a),
-              vy: cat.vy + d * Math.sin(a) * WORLD_SCALE_Y,
+              vx: cat.vx + d * cos(a),
+              vy: cat.vy + d * sin(a) * WORLD_SCALE_Y,
             });
           }
           cat.wobble = 1;
         } else {
           if (drop.captureTime >= 1) {
-            drop.vx = (Math.exp(-dt) * (drop.vx + dt * (50_000 * dx))) / l;
-            drop.vy = (Math.exp(-dt) * (drop.vy + dt * (50_000 * dy))) / l;
+            drop.vx = (exp(-dt) * (drop.vx + dt * (50_000 * dx))) / l;
+            drop.vy = (exp(-dt) * (drop.vy + dt * (50_000 * dy))) / l;
             drop.x += drop.vx * dt;
             drop.y += drop.vy * dt;
           }
@@ -591,8 +586,8 @@ const updateCat = () => {
       if (cat.hp > 0 && l <= getStat(StatKey.MagnetRadius)) {
         drop.captured = 1;
       } else {
-        drop.vx = drop.vx * Math.exp(-dt * 4);
-        drop.vy = drop.vy * Math.exp(-dt * 4);
+        drop.vx = drop.vx * exp(-dt * 4);
+        drop.vy = drop.vy * exp(-dt * 4);
         drop.x += drop.vx * dt;
         drop.y += drop.vy * dt;
       }
@@ -606,35 +601,44 @@ const updateCat = () => {
 const checkBodyCollision = (a: Entity, b: Entity) => {
   const nx = a.x - b.x;
   const ny = a.y - b.y;
-  const sqrDist = nx * nx + ny * ny;
+  // const sqrDist = nx * nx + ny * ny;
+  // const D = a.radius + b.radius;
+  // if (sqrDist > 0 && sqrDist < D * D) {
+  //   const pen = (D / sqrt(sqrDist) - 1) / 2;
+  //   const scale = 1 * pen;
+  //   a.x += nx * scale;
+  //   a.y += ny * scale;
+  //   b.x -= nx * scale;
+  //   b.y -= ny * scale;
+  // }
+  const l = hypot(nx, ny);
   const D = a.radius + b.radius;
-  if (sqrDist > 0 && sqrDist < D * D) {
-    const pen = (D / Math.sqrt(sqrDist) - 1) / 2;
-    const scale = 1 * pen;
-    a.x += nx * scale;
-    a.y += ny * scale;
-    b.x -= nx * scale;
-    b.y -= ny * scale;
+  if (l > 0 && l < D) {
+    const pen = (D / l - 1) / 2;
+    a.x += nx * pen;
+    // a.x = a.x * (1 + pen) - b.x * pen;
+    a.y += ny * pen;
+    b.x -= nx * pen;
+    // b.x = b.x * (1 + pen) - a.x * pen;
+    b.y -= ny * pen;
   }
 };
 
 const drawCat = () => {
   const color = bwColor(easeQuadOut(cat.hit));
-  const deadState = Math.min(1, 2 * cat.deadTime);
-  const z =
-    -20 * Math.abs(Math.sin(deadState * Math.PI * 2)) * (1 - deadState) +
-    deadState * 5;
-  const move = -Math.cos(catMoveDirection);
+  const deadState = min(1, 2 * cat.deadTime);
+  const z = -20 * abs(sin(deadState * TAU)) * (1 - deadState) + deadState * 5;
+  const move = -cos(catMoveDirection);
   const moveVelocity = getStat(StatKey.MoveSpeed) * catMoveSpeed;
-  const moveX = Math.cos(catMoveDirection) * moveVelocity;
-  const moveY = Math.sin(catMoveDirection) * moveVelocity;
+  const moveX = cos(catMoveDirection) * moveVelocity;
+  const moveY = sin(catMoveDirection) * moveVelocity;
   const tailX = cat.x1 - cat.x0;
   const tailY = cat.y1 - cat.y0;
   ctx.save();
   ctx.translate(cat.x0, cat.y0 * WORLD_SCALE_Y + z);
   ctx.scale(
-    1 + 0.2 * Math.cos(time * 32) * cat.wobble,
-    1 + 0.2 * Math.sin(time * 32) * cat.wobble
+    1 + 0.2 * cos(time * 32) * cat.wobble,
+    1 + 0.2 * sin(time * 32) * cat.wobble
   );
 
   // draw head
@@ -651,7 +655,7 @@ const drawCat = () => {
   ctx.stroke();
 
   ctx.beginPath();
-  ctx.arc(tailX, tailY - 5, 5, 0, Math.PI * 2);
+  ctx.arc(tailX, tailY - 5, 5, 0, TAU);
 
   ctx.fill();
 
@@ -686,31 +690,31 @@ const drawCat = () => {
   {
     ctx.beginPath();
 
-    const df = Math.PI / 2;
+    const df = PI / 2;
     const handsUp = deadState * 2;
     const handsUpX = deadState * 4;
-    const mx = Math.abs(moveX) * catMoveSpeed;
-    const my = 3 * catMoveSpeed * Math.sign(-moveX);
-    const mt = time * 12 * Math.min(2, moveVelocity);
-    let c1 = -handsUpX + mx * Math.cos(mt);
-    let c2 = my * Math.sin(mt);
+    const mx = abs(moveX) * catMoveSpeed;
+    const my = 3 * catMoveSpeed * sign(-moveX);
+    const mt = time * 12 * min(2, moveVelocity);
+    let c1 = -handsUpX + mx * cos(mt);
+    let c2 = my * sin(mt);
     ctx.moveTo(-3, -5 + deadState * 3);
-    ctx.lineTo(-3 + c1, 1 - Math.max(0, c2) - handsUp);
+    ctx.lineTo(-3 + c1, 1 - max(0, c2) - handsUp);
 
-    c1 = handsUpX + mx * Math.cos(mt + 2 * df);
-    c2 = my * Math.sin(mt + 2 * df);
+    c1 = handsUpX + mx * cos(mt + 2 * df);
+    c2 = my * sin(mt + 2 * df);
     ctx.moveTo(3, -5 + deadState * 3);
-    ctx.lineTo(3 + c1, 1 - Math.max(0, c2) - handsUp);
+    ctx.lineTo(3 + c1, 1 - max(0, c2) - handsUp);
 
-    c1 = -handsUpX + mx * Math.cos(mt + df);
-    c2 = my * Math.sin(mt + df);
+    c1 = -handsUpX + mx * cos(mt + df);
+    c2 = my * sin(mt + df);
     ctx.moveTo(tailX - 3, tailY - 5 + deadState * 3);
-    ctx.lineTo(tailX - 3 + c1, tailY + 1 - Math.max(0, c2) - handsUp);
+    ctx.lineTo(tailX - 3 + c1, tailY + 1 - max(0, c2) - handsUp);
 
-    c1 = handsUpX + mx * Math.cos(mt + 3 * df);
-    c2 = my * Math.sin(mt + 3 * df);
+    c1 = handsUpX + mx * cos(mt + 3 * df);
+    c2 = my * sin(mt + 3 * df);
     ctx.moveTo(tailX + 3, tailY - 5 + deadState * 3);
-    ctx.lineTo(tailX + 3 + c1, tailY + 1 - Math.max(0, c2) - handsUp);
+    ctx.lineTo(tailX + 3 + c1, tailY + 1 - max(0, c2) - handsUp);
 
     ctx.lineWidth = 3;
     ctx.lineCap = "round";
@@ -736,12 +740,12 @@ const drawCat = () => {
     if (cat.hp > 0) {
       ctx.fillStyle = "white";
       ctx.beginPath();
-      ctx.arc(3 - off, 5, 2, 0, Math.PI * 2);
-      ctx.arc(-3 - off, 5, 2, 0, Math.PI * 2);
+      ctx.arc(3 - off, 5, 2, 0, TAU);
+      ctx.arc(-3 - off, 5, 2, 0, TAU);
       ctx.fill();
       ctx.beginPath();
-      ctx.arc(3 - off, 5, 0.5, 0, Math.PI * 2);
-      ctx.arc(-3 - off, 5, 0.5, 0, Math.PI * 2);
+      ctx.arc(3 - off, 5, 0.5, 0, TAU);
+      ctx.arc(-3 - off, 5, 0.5, 0, TAU);
       ctx.fillStyle = color;
       ctx.fill();
     } else {
@@ -772,13 +776,13 @@ const drawCat = () => {
     // nose
     ctx.fillStyle = "pink";
     ctx.beginPath();
-    ctx.arc(-off, 12 - 5, 0.5, 0, Math.PI * 2);
+    ctx.arc(-off, 12 - 5, 0.5, 0, TAU);
     ctx.fill();
     ctx.fillStyle = color;
   } else {
     const off = move * 2;
-    ctx.arc(3 - off, 5, 2, 0, Math.PI * 2);
-    ctx.arc(-3 - off, 5, 2, 0, Math.PI * 2);
+    ctx.arc(3 - off, 5, 2, 0, TAU);
+    ctx.arc(-3 - off, 5, 2, 0, TAU);
     ctx.fill();
   }
 
@@ -798,7 +802,7 @@ let update = (_T: number) => {
 
   // ctx.globalAlpha = 0.1;
   // ctx.fillStyle = "black";
-  // ctx.arc(pointerX, pointerY, 2, 0, Math.PI * 2);
+  // ctx.arc(pointerX, pointerY, 2, 0, TAU);
   // ctx.fill();
   // ctx.globalAlpha = 1;
 
@@ -823,10 +827,10 @@ let update = (_T: number) => {
     if (enemy.hp) {
       let lx = cat.x - enemy.x;
       let ly = cat.y - enemy.y;
-      const l = Math.hypot(lx, ly);
+      const l = hypot(lx, ly);
       enemy.distanceToPlayer = l;
       nearestEnemies.push(enemy);
-      enemy.attackTimer = Math.max(0, enemy.attackTimer - dt);
+      enemy.attackTimer = max(0, enemy.attackTimer - dt);
       if (cat.hp > 0) {
         if (l <= cat.hitRadius + enemy.radius) {
           if (enemy.damage > 0 && enemy.attackTimer <= 0) {
@@ -840,11 +844,7 @@ let update = (_T: number) => {
       }
       enemy.moveTime += dt * 8;
       if (l > 0) {
-        const moveF = lerp(
-          1,
-          Math.max(0, Math.sin(enemy.moveTime)),
-          enemy.sinMove
-        );
+        const moveF = lerp(1, max(0, sin(enemy.moveTime)), enemy.sinMove);
         const speed = moveF * enemy.maxVelocity;
         enemy.vx = (speed * lx) / l;
         enemy.vy = (speed * ly) / l;
@@ -852,8 +852,8 @@ let update = (_T: number) => {
         enemy.y += enemy.vy * dt;
       }
     } else {
-      enemy.vx *= Math.exp(-5 * dt);
-      enemy.vy *= Math.exp(-5 * dt);
+      enemy.vx *= exp(-5 * dt);
+      enemy.vy *= exp(-5 * dt);
       enemy.x += enemy.vx * dt;
       enemy.y += enemy.vy * dt;
       enemy.deadTime += dt;
@@ -873,16 +873,16 @@ let update = (_T: number) => {
 
     if (proj.followCat) {
       proj.followCat.angle += dt * proj.followCat.rotation;
-      proj.x = proj.followCat.radius * Math.cos(proj.followCat.angle) + cat.x;
-      proj.y = proj.followCat.radius * Math.sin(proj.followCat.angle) + cat.y;
+      proj.x = proj.followCat.radius * cos(proj.followCat.angle) + cat.x;
+      proj.y = proj.followCat.radius * sin(proj.followCat.angle) + cat.y;
       proj.vx = cat.vx;
       proj.vy = cat.vy;
     } else if (proj.gfx === CharItem.Cross) {
       const dx = cat.x - proj.x;
       const dy = cat.y - proj.y;
-      const l = Math.hypot(dx, dy);
-      proj.vx = Math.exp(-dt) * (proj.vx + dt * ((200 * dx) / l));
-      proj.vy = Math.exp(-dt) * (proj.vy + dt * ((200 * dy) / l));
+      const l = hypot(dx, dy);
+      proj.vx = exp(-dt) * (proj.vx + dt * ((200 * dx) / l));
+      proj.vy = exp(-dt) * (proj.vy + dt * ((200 * dy) / l));
       if (l < cat.radius + proj.radius) {
         proj.time = proj.timeMax;
       }
@@ -896,7 +896,7 @@ let update = (_T: number) => {
         const enemy = enemies[j];
         if (
           enemy.hp > 0 &&
-          Math.hypot(proj.x - enemy.x, proj.y - enemy.y) <=
+          hypot(proj.x - enemy.x, proj.y - enemy.y) <=
             proj.damageRadius + enemy.radius
         ) {
           hitEnemy(enemy, proj.damage);
@@ -952,7 +952,7 @@ let update = (_T: number) => {
     ctx.globalAlpha = 0.4;
     ctx.beginPath();
     ctx.fillStyle = "#000";
-    ctx.arc(cameraPointerX, cameraPointerY, 2, 0, Math.PI * 2);
+    ctx.arc(cameraPointerX, cameraPointerY, 2, 0, TAU);
     ctx.fill();
     ctx.globalAlpha = 1;
   }
@@ -990,7 +990,7 @@ let update = (_T: number) => {
         obj.radius * WORLD_SCALE_Y,
         0,
         0,
-        Math.PI * 2
+        TAU
       );
       ctx.strokeStyle = color_debug_red;
       ctx.lineWidth = 1;
@@ -1012,7 +1012,7 @@ let update = (_T: number) => {
         obj.radius * WORLD_SCALE_Y,
         0,
         0,
-        Math.PI * 2
+        TAU
       );
       ctx.strokeStyle = color_debug_red;
       ctx.lineWidth = 1;
@@ -1064,12 +1064,12 @@ let update = (_T: number) => {
     ctx.save();
     ctx.translate(
       gameWidth / 2,
-      (st * gameHeight) / 2 - 100 + Math.sin(time * 4) * 10
+      (st * gameHeight) / 2 - 100 + sin(time * 4) * 10
     );
-    ctx.rotate(Math.sin(time * 9) * 0.1);
+    ctx.rotate(sin(time * 9) * 0.1);
     drawTextCenter(0, 0, "Cat Survivors", "#fff", 24);
     ctx.restore();
-    if (Math.sin(time * 8) >= 0) {
+    if (sin(time * 8) >= 0) {
       drawTextCenter(
         gameWidth / 2,
         gameHeight / 2 + 100 + ((1 - st) * gameHeight) / 2,
@@ -1091,9 +1091,9 @@ let update = (_T: number) => {
     ctx.save();
     ctx.translate(
       gameWidth / 2,
-      (st * gameHeight) / 2 - 100 + Math.sin(time * 4) * 10
+      (st * gameHeight) / 2 - 100 + sin(time * 4) * 10
     );
-    ctx.rotate(Math.sin(time * 9) * 0.1);
+    ctx.rotate(sin(time * 9) * 0.1);
     drawTextCenter(0, 0, "GAME OVER", "#fff", 24);
     ctx.restore();
 
@@ -1120,13 +1120,13 @@ let update = (_T: number) => {
 setTimeout(update, 1 / 60);
 
 const drawProjectile = (proj: Projectile) => {
-  const startScale = Math.min(1, proj.time * 8) ** 2;
+  const startScale = min(1, proj.time * 8) ** 2;
   if (proj.gfx === CharItem.Cross) {
     ctx.save();
     ctx.translate(proj.x, proj.y * WORLD_SCALE_Y - 8);
     ctx.scale(
-      startScale * (1 + Math.sin(proj.time * 13) / 8),
-      (startScale * (1 + Math.cos(proj.time * 19) / 8)) / 2
+      startScale * (1 + sin(proj.time * 13) / 8),
+      (startScale * (1 + cos(proj.time * 19) / 8)) / 2
     );
     ctx.rotate(proj.time * 8);
     ctx.beginPath();
@@ -1141,53 +1141,53 @@ const drawProjectile = (proj: Projectile) => {
   } else if (proj.gfx === CharItem.Flames) {
     const sc = proj.radius / 6;
     {
-      const a = Math.random() * Math.PI * 2;
-      const d = startScale * Math.random() ** 0.5 * (proj.radius / 2);
-      const x = proj.x + d * Math.cos(a);
-      const y = proj.y * WORLD_SCALE_Y + d * Math.sin(a);
+      const a = random() * TAU;
+      const d = startScale * random() ** 0.5 * (proj.radius / 2);
+      const x = proj.x + d * cos(a);
+      const y = proj.y * WORLD_SCALE_Y + d * sin(a);
 
       groundParticles.push({
         x,
         y: y - proj.radius * 2,
-        r: Math.random() * Math.PI * 2,
+        r: random() * TAU,
         damp: 6,
         t: 0,
-        maxTime: 0.1 + Math.random() * 0.3,
+        maxTime: 0.1 + random() * 0.3,
         color: "#F30",
         type: ParticleType.Smoke,
-        vx: Math.random() * 10 * (x - proj.x),
-        vy: Math.random() * 10 * (y - proj.y * WORLD_SCALE_Y),
+        vx: random() * 10 * (x - proj.x),
+        vy: random() * 10 * (y - proj.y * WORLD_SCALE_Y),
         scale: sc,
       });
     }
     {
-      const a = Math.random() * Math.PI * 2;
-      const d = Math.random() ** 0.5 * (proj.radius / 2);
-      const x = proj.x + d * Math.cos(a);
-      const y = proj.y * WORLD_SCALE_Y + d * Math.sin(a);
+      const a = random() * TAU;
+      const d = random() ** 0.5 * (proj.radius / 2);
+      const x = proj.x + d * cos(a);
+      const y = proj.y * WORLD_SCALE_Y + d * sin(a);
 
       overlayParticles.push({
         x,
         y: y - proj.radius * 2,
-        r: Math.random() * Math.PI * 2,
+        r: random() * TAU,
         damp: 9,
         t: 0,
-        maxTime: 0.1 + Math.random() * 0.2,
+        maxTime: 0.1 + random() * 0.2,
         color: "#F90",
         type: ParticleType.Smoke,
-        vx: proj.vx + Math.random() * 10 * (x - proj.x),
-        vy: proj.vy + Math.random() * 10 * (y - proj.y * WORLD_SCALE_Y),
+        vx: proj.vx + random() * 10 * (x - proj.x),
+        vy: proj.vy + random() * 10 * (y - proj.y * WORLD_SCALE_Y),
         scale: sc,
       });
     }
     // ctx.save();
     // ctx.translate(proj.x, proj.y * WORLD_SCALE_Y - proj.radius * 2);
     // ctx.scale(
-    // 1 + Math.sin(proj.time * 13) / 8,
-    // 1 + Math.cos(proj.time * 19) / 8
+    // 1 + sin(proj.time * 13) / 8,
+    // 1 + cos(proj.time * 19) / 8
     // );
     // ctx.beginPath();
-    // ctx.arc(0, 0, proj.radius, 0, Math.PI * 2);
+    // ctx.arc(0, 0, proj.radius, 0, TAU);
     // ctx.strokeStyle = "#ff9";
     // ctx.fillStyle = "#f90";
     // ctx.fill();
@@ -1197,22 +1197,22 @@ const drawProjectile = (proj: Projectile) => {
     ctx.save();
     ctx.translate(proj.x, proj.y * WORLD_SCALE_Y);
     ctx.scale(
-      startScale * (1 + Math.sin(proj.time * 13) / 8),
-      startScale * (1 + Math.cos(proj.time * 19) / 8)
+      startScale * (1 + sin(proj.time * 13) / 8),
+      startScale * (1 + cos(proj.time * 19) / 8)
     );
 
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.strokeStyle = "#EFF";
-    const d = Math.random() * proj.damageRadius;
-    const a = Math.random() * Math.PI * 2;
-    let lx = d * Math.cos(a);
-    let ly = d * Math.sin(a) * WORLD_SCALE_Y;
+    const d = random() * proj.damageRadius;
+    const a = random() * TAU;
+    let lx = d * cos(a);
+    let ly = d * sin(a) * WORLD_SCALE_Y;
     ctx.moveTo(lx, ly);
     for (let i = 1; i >= 0; i -= 0.05) {
-      lx += 20 * (Math.random() - 0.5);
-      ly -= 4 + 10 * Math.random();
-      ctx.lineTo(lx * i ** 8 + 2 * (Math.random() - 0.5), ly);
+      lx += 20 * (random() - 0.5);
+      ly -= 4 + 10 * random();
+      ctx.lineTo(lx * i ** 8 + 2 * (random() - 0.5), ly);
     }
     ctx.stroke();
     ctx.restore();
@@ -1220,11 +1220,11 @@ const drawProjectile = (proj: Projectile) => {
     ctx.save();
     ctx.translate(proj.x, proj.y * WORLD_SCALE_Y - proj.radius * 2);
     ctx.scale(
-      startScale * (1 + Math.sin(proj.time * 13) / 8),
-      startScale * (1 + Math.cos(proj.time * 19) / 8)
+      startScale * (1 + sin(proj.time * 13) / 8),
+      startScale * (1 + cos(proj.time * 19) / 8)
     );
     ctx.beginPath();
-    ctx.arc(0, 0, proj.radius, 0, Math.PI * 2);
+    ctx.arc(0, 0, proj.radius, 0, TAU);
     ctx.strokeStyle = "#CFF";
     ctx.fillStyle = "#CEF";
     ctx.fill();
@@ -1234,10 +1234,10 @@ const drawProjectile = (proj: Projectile) => {
     ctx.save();
     ctx.translate(proj.x, proj.y * WORLD_SCALE_Y - proj.radius * 2);
     ctx.scale(
-      startScale * (1 + Math.sin(proj.time * 13) / 8),
-      startScale * (1 + Math.cos(proj.time * 19) / 8)
+      startScale * (1 + sin(proj.time * 13) / 8),
+      startScale * (1 + cos(proj.time * 19) / 8)
     );
-    ctx.rotate(Math.atan2(proj.vy * WORLD_SCALE_Y, proj.vx));
+    ctx.rotate(atan2(proj.vy * WORLD_SCALE_Y, proj.vx));
     ctx.beginPath();
     ctx.moveTo(-proj.radius, 0);
     ctx.lineTo(proj.radius, 0);
@@ -1248,11 +1248,11 @@ const drawProjectile = (proj: Projectile) => {
     ctx.save();
     ctx.translate(proj.x, proj.y * WORLD_SCALE_Y - proj.radius * 2);
     ctx.scale(
-      startScale * (1 + Math.sin(proj.time * 13) / 8),
-      startScale * (1 + Math.cos(proj.time * 19) / 8)
+      startScale * (1 + sin(proj.time * 13) / 8),
+      startScale * (1 + cos(proj.time * 19) / 8)
     );
     ctx.beginPath();
-    ctx.arc(0, 0, proj.radius, 0, Math.PI * 2);
+    ctx.arc(0, 0, proj.radius, 0, TAU);
     ctx.strokeStyle = "#CCC";
     ctx.fillStyle = "#779";
     ctx.fill();
@@ -1272,27 +1272,24 @@ const drawEnemy = (enemy: Enemy) => {
     const scale = enemy.radius / 3;
     if (enemy.hp) {
       const iat = enemy.attackTimer ** 3;
-      const attackPunch = Math.sin(iat * Math.PI) / 4;
+      const attackPunch = sin(iat * PI) / 4;
       const attackDx = attackPunch * (cat.x - enemy.x);
       const attackDy = attackPunch * (cat.y - enemy.y);
       ctx.translate(
         enemy.x + attackDx,
         (enemy.y + attackDy) * WORLD_SCALE_Y - enemy.radius / 2
       );
-      const moveF = Math.max(0, Math.sin(enemy.moveTime));
-      ctx.scale(
-        scale * Math.sign(cat.x - enemy.x),
-        scale * (0.9 + 0.2 * moveF)
-      );
+      const moveF = max(0, sin(enemy.moveTime));
+      ctx.scale(scale * sign(cat.x - enemy.x), scale * (0.9 + 0.2 * moveF));
       ctx.beginPath();
-      ctx.arc(0, 0, 2, 0, Math.PI * 2);
+      ctx.arc(0, 0, 2, 0, TAU);
       ctx.fillStyle = bwColor(0.5 + 0.5 * easeQuadOut(enemy.hit));
       ctx.fill();
 
       ctx.fillStyle = "#000";
       ctx.beginPath();
-      ctx.arc(0, 0, 0.3, 0, Math.PI * 2);
-      ctx.arc(1.5, 0, 0.3, 0, Math.PI * 2);
+      ctx.arc(0, 0, 0.3, 0, TAU);
+      ctx.arc(1.5, 0, 0.3, 0, TAU);
       ctx.fill();
       // ctx.stroke();
     } else {
@@ -1301,14 +1298,14 @@ const drawEnemy = (enemy: Enemy) => {
         enemy.x,
         (enemy.y -
           enemy.radius / 2 -
-          20 * Math.sin(Math.min(1, enemy.deadTime * 2) * Math.PI)) *
+          20 * sin(min(1, enemy.deadTime * 2) * PI)) *
           WORLD_SCALE_Y
       );
 
       ctx.rotate((1 - (1 - rt) ** 3) * enemy.moveTime);
-      ctx.scale(scale, scale * (1 - 0.2 * Math.min(1, enemy.deadTime * 2)));
+      ctx.scale(scale, scale * (1 - 0.2 * min(1, enemy.deadTime * 2)));
       ctx.beginPath();
-      ctx.arc(0, 0, 2, 0, Math.PI * 2);
+      ctx.arc(0, 0, 2, 0, TAU);
       ctx.fillStyle = bwColor(0.1 + 0.9 * easeQuadOut(enemy.hit));
       ctx.fill();
       // ctx.stroke();
@@ -1316,11 +1313,11 @@ const drawEnemy = (enemy: Enemy) => {
   } else if (enemy.enemyType === EnemyType.Box) {
     ctx.translate(enemy.x - 1, enemy.y * WORLD_SCALE_Y + 1);
     // ctx.beginPath();
-    //ctx.rotate(Math.PI / 4);
+    //ctx.rotate(PI / 4);
     const s = 8;
     const sz = s / 2;
     const of = sz / 2;
-    ctx.scale(1, 1 + Math.sin(enemy.moveTime + time * 8) / 20);
+    ctx.scale(1, 1 + sin(enemy.moveTime + time * 8) / 20);
     ctx.fillStyle = "#861";
     ctx.beginPath();
     ctx.moveTo(-sz, -s);
@@ -1340,14 +1337,14 @@ const drawEnemy = (enemy: Enemy) => {
     ctx.rotate((1 - (1 - rt) ** 3) * enemy.moveTime);
     // ctx.scale(1 - rt, 1 - rt);
     const c2 = easeQuadOut(enemy.hit);
-    const ts = lerp(Math.sin(enemy.moveTime * 4), -1, rt);
+    const ts = lerp(sin(enemy.moveTime * 4), -1, rt);
     const scale = enemy.radius / 3.5;
     ctx.scale(scale, scale);
     ctx.save();
     ctx.rotate(ts);
     ctx.fillStyle = bwColor(lerp(0.8, 1, c2));
     ctx.beginPath();
-    ctx.ellipse(-2, 0, 2, 1, 0, 0, Math.PI * 2);
+    ctx.ellipse(-2, 0, 2, 1, 0, 0, TAU);
     ctx.fill();
     ctx.restore();
 
@@ -1355,43 +1352,40 @@ const drawEnemy = (enemy: Enemy) => {
     ctx.rotate(-ts);
     ctx.fillStyle = bwColor(lerp(0.8, 1, c2));
     ctx.beginPath();
-    ctx.ellipse(2, 0, 2, 1, 0, 0, Math.PI * 2);
+    ctx.ellipse(2, 0, 2, 1, 0, 0, TAU);
     ctx.fill();
     ctx.restore();
     ctx.fillStyle = bwColor(lerp(0.3, 1, c2));
     ctx.beginPath();
-    ctx.arc(0, 0.5, 2, 0, Math.PI * 2);
+    ctx.arc(0, 0.5, 2, 0, TAU);
     ctx.fill();
 
     ctx.fillStyle = "#000";
     ctx.beginPath();
-    ctx.arc(-1, 1 + ts / 2, 0.75, 0, Math.PI * 2);
-    ctx.arc(1, 1 + ts / 2, 0.75, 0, Math.PI * 2);
+    ctx.arc(-1, 1 + ts / 2, 0.75, 0, TAU);
+    ctx.arc(1, 1 + ts / 2, 0.75, 0, TAU);
     ctx.fill();
   } else if (enemy.enemyType === EnemyType.Snake) {
     const rt = enemy.deadTime / enemy.deadTimeMax;
     ctx.globalAlpha = 1 - rt ** 4;
-    ctx.translate(
-      enemy.x,
-      enemy.y * WORLD_SCALE_Y - 10 * Math.sin(rt * Math.PI)
-    );
+    ctx.translate(enemy.x, enemy.y * WORLD_SCALE_Y - 10 * sin(rt * PI));
 
     // ctx.rotate((1 - (1 - rt) ** 3) * enemy.moveTime);
     // ctx.scale(1 - rt, 1 - rt);
     const c2 = easeQuadOut(enemy.hit);
-    const ts = lerp(Math.sin(enemy.moveTime * 4), -1, rt);
+    const ts = lerp(sin(enemy.moveTime * 4), -1, rt);
     const scale = enemy.radius / 3.5;
-    ctx.scale(scale * Math.sign(cat.x - enemy.x), scale);
+    ctx.scale(scale * sign(cat.x - enemy.x), scale);
     ctx.save();
     ctx.strokeStyle = bwColor(lerp(0.1, 1, c2));
     ctx.beginPath();
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
     ctx.lineWidth = 1;
-    const off = Math.sin(-2 * enemy.moveTime);
+    const off = sin(-2 * enemy.moveTime);
     const head = 5 - rt * 5;
     ctx.moveTo(6, -head + off);
-    // ctx.quadraticCurveTo(4, -5, 4, Math.sin(-2 * enemy.moveTime));
+    // ctx.quadraticCurveTo(4, -5, 4, sin(-2 * enemy.moveTime));
     ctx.quadraticCurveTo(4, -head - 1, 4, -(head / 2 - 1) - off / 2);
     ctx.quadraticCurveTo(
       4,
@@ -1402,11 +1396,10 @@ const drawEnemy = (enemy: Enemy) => {
     for (let i = 0; i < 7; ++i) {
       const t = i / 7;
       const t2 = (i + 0.5) / 7;
-      const x1 = 4 - t * (10 + Math.sin(enemy.moveTime));
-      const y1 = Math.sin(-2 * enemy.moveTime + 2 * Math.PI * 2 * t) * (1 - t);
-      const x2 = 4 - t2 * (10 + Math.sin(enemy.moveTime));
-      const y2 =
-        Math.sin(-2 * enemy.moveTime + 2 * Math.PI * 2 * t2) * (1 - t2);
+      const x1 = 4 - t * (10 + sin(enemy.moveTime));
+      const y1 = sin(-2 * enemy.moveTime + 2 * TAU * t) * (1 - t);
+      const x2 = 4 - t2 * (10 + sin(enemy.moveTime));
+      const y2 = sin(-2 * enemy.moveTime + 2 * TAU * t2) * (1 - t2);
       // ctx.lineTo(x1, y1);
       // ctx.lineTo(x2, y2);
       ctx.quadraticCurveTo(x1, y1, x2, y2);
@@ -1416,8 +1409,8 @@ const drawEnemy = (enemy: Enemy) => {
     ctx.fillStyle = "#fff";
     ctx.rotate(0.1);
     ctx.beginPath();
-    ctx.arc(5 - 1, -(6 - 6 * rt) + off / 2, 0.75, 0, Math.PI * 2);
-    ctx.arc(5 + 1, -(6 - 6 * rt) + off / 2, 0.75, 0, Math.PI * 2);
+    ctx.arc(5 - 1, -(6 - 6 * rt) + off / 2, 0.75, 0, TAU);
+    ctx.arc(5 + 1, -(6 - 6 * rt) + off / 2, 0.75, 0, TAU);
     ctx.fill();
     ctx.restore();
   }
@@ -1593,9 +1586,9 @@ const drawSlotArray = (
   x: number,
   y: number,
   slots: SlotInstance[],
-  max: number
+  n: number
 ) => {
-  for (let i = 0; i < max; ++i) {
+  for (let i = 0; i < n; ++i) {
     const sz = 20;
     ctx.save();
     const px = x + (sz + 4) * i;
@@ -1615,22 +1608,22 @@ const drawSlotArray = (
 };
 
 const hitCat = (damage: number) => {
-  damage = Math.max(0, damage - getStat(StatKey.Armor));
+  damage = max(0, damage - getStat(StatKey.Armor));
   if (damage > 0) {
-    if (Math.random() < getStat(StatKey.Luck)) {
+    if (random() < getStat(StatKey.Luck)) {
       addTextParticle(cat.x, cat.y, "DODGE", "#ccF");
-    } else if (Math.random() < getStat(StatKey.Luck)) {
+    } else if (random() < getStat(StatKey.Luck)) {
       addTextParticle(cat.x, cat.y, "MISS", "#ccc");
     } else {
-      cat.hp = Math.max(0, cat.hp - Math.max(0, damage));
+      cat.hp = max(0, cat.hp - max(0, damage));
       cat.hit = 1;
       shakeCamera(1);
       addTextParticle(cat.x, cat.y, "" + damage, "#900");
       if (!cat.hp) {
         cat.wobble = 1;
         shakeCamera(3);
-        cat.vx = (0.5 - Math.random()) * 500;
-        cat.vy = (0.5 - Math.random()) * 500;
+        cat.vx = (0.5 - random()) * 500;
+        cat.vy = (0.5 - random()) * 500;
       } else {
         playSound_hit();
       }
@@ -1641,7 +1634,7 @@ const hitCat = (damage: number) => {
 };
 
 const hitEnemy = (enemy: Enemy, damage: number) => {
-  enemy.hp = Math.max(0, enemy.hp - damage);
+  enemy.hp = max(0, enemy.hp - damage);
   enemy.hit = 1;
   if (enemy.hp > 0) {
     playSound_hit();
@@ -1651,46 +1644,46 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
 
   addTextParticle(enemy.x, enemy.y, "" + (damage | 0), "#fff");
   for (let i = 0; i < 10; ++i) {
-    const d = Math.random() ** 0.5 * 100;
-    const a = Math.random() * Math.PI * 2;
+    const d = random() ** 0.5 * 100;
+    const a = random() * TAU;
     overlayParticles.push({
       type: ParticleType.RoundSpark,
       x: enemy.x,
       y: enemy.y * WORLD_SCALE_Y - enemy.radius * 0.25,
-      vx: d * Math.cos(a),
-      vy: d * Math.sin(a) * WORLD_SCALE_Y,
-      r: Math.random() * Math.PI * 2,
+      vx: d * cos(a),
+      vy: d * sin(a) * WORLD_SCALE_Y,
+      r: random() * TAU,
       t: 0,
-      maxTime: 0.05 + 0.3 * Math.random(),
+      maxTime: 0.05 + 0.3 * random(),
       color: enemy.enemyType === EnemyType.Box ? "#ccc" : "#930",
       damp: 1,
     });
   }
   if (!enemy.hp) {
     if (enemy.enemyType === EnemyType.Box) {
-      if (Math.random() < 0.8 && cat.hp < cat.hpMax) {
+      if (random() < 0.8 && cat.hp < cat.hpMax) {
         addDropItem(enemy.x, enemy.y, DropItem.Hp, enemy.dropXp);
-      } else if (Math.random() < 0.8) {
+      } else if (random() < 0.8) {
         addDropItem(enemy.x, enemy.y, DropItem.Xp, enemy.dropXp);
       } else {
-        if (Math.random() < 0.5) {
+        if (random() < 0.5) {
           addDropItem(enemy.x, enemy.y, DropItem.Magnet, 1);
         } else {
           addDropItem(enemy.x, enemy.y, DropItem.Bomb, 1);
         }
       }
       for (let i = 0; i < 10; ++i) {
-        const d = Math.random() ** 0.5 * 100;
-        const a = Math.random() * Math.PI * 2;
+        const d = random() ** 0.5 * 100;
+        const a = random() * TAU;
         overlayParticles.push({
           type: ParticleType.Smoke,
           x: enemy.x,
           y: enemy.y * WORLD_SCALE_Y - enemy.radius * 0.25,
-          vx: d * Math.cos(a),
-          vy: d * Math.sin(a) * WORLD_SCALE_Y,
-          r: Math.random() * Math.PI * 2,
+          vx: d * cos(a),
+          vy: d * sin(a) * WORLD_SCALE_Y,
+          r: random() * TAU,
           t: 0,
-          maxTime: 0.05 + 0.3 * Math.random(),
+          maxTime: 0.05 + 0.3 * random(),
           color: "#fe9",
           damp: 1,
         });
@@ -1698,19 +1691,19 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
     } else {
       if (enemy.dropXp < 0) {
         addDropItem(enemy.x, enemy.y, DropItem.Chest, 1);
-      } else if (Math.random() < 0.9) {
+      } else if (random() < 0.9) {
         addDropItem(enemy.x, enemy.y, DropItem.Xp, enemy.dropXp);
       }
       addFrag();
     }
     enemy.vx = enemy.x - cat.x;
     enemy.vy = enemy.y - cat.y;
-    const l = Math.hypot(enemy.vx, enemy.vy);
+    const l = hypot(enemy.vx, enemy.vy);
     if (l > 0) {
       enemy.vx *= 100 / l;
       enemy.vy *= 100 / l;
     }
-    enemy.moveTime = Math.sign(enemy.vx) * Math.PI * (4 + 8 * Math.random());
+    enemy.moveTime = sign(enemy.vx) * PI * (4 + 8 * random());
     enemy.deadTime = 0;
   }
 };
@@ -1743,7 +1736,7 @@ const updateWeapons = () => {
         slot.burstTimer -= 8 * dt * slot.stats[WeaponStatKey.BurstSpeed];
         if (wpn === CharItem.Claws) {
           const enemy =
-            nearestEnemies[Math.max(0, nearestEnemies.length - slot.burstClip)];
+            nearestEnemies[max(0, nearestEnemies.length - slot.burstClip)];
           const attackRadius = 40 * modDamageArea;
           if (enemy && enemy.distanceToPlayer < attackRadius) {
             if (slot.burstTimer < 0 && slot.burstClip) {
@@ -1755,7 +1748,7 @@ const updateWeapons = () => {
                 y: enemy.y * WORLD_SCALE_Y - enemy.radius * 0.25,
                 vx: 0,
                 vy: 0,
-                r: Math.random() * Math.PI * 2,
+                r: random() * TAU,
                 t: 0,
                 maxTime: 0.2,
                 color: "#fee",
@@ -1768,14 +1761,14 @@ const updateWeapons = () => {
         } else if (wpn === CharItem.Cross) {
           if (slot.burstTimer < 0 && slot.burstClip) {
             const radius = 5 * modDamageArea;
-            const d = Math.random() ** 0.1 * radius;
-            const a = Math.random() * Math.PI * 2;
+            const d = random() ** 0.1 * radius;
+            const a = random() * TAU;
             projectiles.push({
               type: EntityType.Projectile,
-              x: cat.x + (cat.radius + radius) * Math.cos(a),
-              y: cat.y + (cat.radius + radius) * Math.sin(a),
-              vx: cat.vx + 200 * bulletSpeed * Math.cos(a),
-              vy: cat.vy + 200 * bulletSpeed * Math.sin(a),
+              x: cat.x + (cat.radius + radius) * cos(a),
+              y: cat.y + (cat.radius + radius) * sin(a),
+              vx: cat.vx + 200 * bulletSpeed * cos(a),
+              vy: cat.vy + 200 * bulletSpeed * sin(a),
               radius: radius,
               damageRadius: radius,
               damage: damage,
@@ -1797,19 +1790,19 @@ const updateWeapons = () => {
           const radius = 20 * modDamageArea;
           if (slot.animation > 0.01) {
             slot.animation = 0;
-            const d = Math.random() ** 0.1 * radius;
-            const a = Math.random() * Math.PI * 2;
-            const dx = d * Math.cos(a);
-            const dy = d * Math.sin(a);
+            const d = random() ** 0.1 * radius;
+            const a = random() * TAU;
+            const dx = d * cos(a);
+            const dy = d * sin(a);
             groundParticles.push({
               type: ParticleType.Smoke,
               x: cat.x + dx,
               y: (cat.y + dy) * WORLD_SCALE_Y,
               vx: 0,
-              vy: -10 * Math.random(),
-              r: Math.random() * Math.PI * 2,
+              vy: -10 * random(),
+              r: random() * TAU,
               t: 0,
-              maxTime: 0.5 + 0.5 * Math.random(),
+              maxTime: 0.5 + 0.5 * random(),
               color: "#fef",
               damp: 1,
               scale: 0.2,
@@ -1849,11 +1842,11 @@ const updateWeapons = () => {
           if (
             slot.burstTimer < 0 &&
             slot.burstClip &&
-            Math.hypot(cat.vx, cat.vy) >= 1
+            hypot(cat.vx, cat.vy) >= 1
           ) {
             const lifeTime = 1.5;
-            const x = cat.x + 10 * modDamageArea * (Math.random() - 0.5);
-            const y = cat.y + 10 * modDamageArea * (Math.random() - 0.5);
+            const x = cat.x + 10 * modDamageArea * (random() - 0.5);
+            const y = cat.y + 10 * modDamageArea * (random() - 0.5);
             groundParticles.push({
               type: ParticleType.Smoke,
               x,
@@ -1894,7 +1887,7 @@ const updateWeapons = () => {
         } else if (wpn === CharItem.MilkGun) {
           const radius = 2 * modDamageArea;
           const enemy =
-            nearestEnemies[Math.max(0, nearestEnemies.length - slot.burstClip)];
+            nearestEnemies[max(0, nearestEnemies.length - slot.burstClip)];
           if (enemy) {
             if (slot.burstTimer < 0 && slot.burstClip) {
               // nearestEnemies.pop();
@@ -1930,8 +1923,8 @@ const updateWeapons = () => {
         } else if (wpn === CharItem.Lightning) {
           if (slot.burstTimer < 0 && slot.burstClip) {
             const radius = 20 * modDamageArea;
-            const x = visibleX0 + (visibleX1 - visibleX0) * Math.random();
-            const y = visibleY0 + (visibleY1 - visibleY0) * Math.random();
+            const x = visibleX0 + (visibleX1 - visibleX0) * random();
+            const y = visibleY0 + (visibleY1 - visibleY0) * random();
             const vx = (bulletSpeed - 1) * (cat.x - x);
             const vy = (bulletSpeed - 1) * (cat.y - y);
             groundParticles.push({
@@ -1975,15 +1968,14 @@ const updateWeapons = () => {
           if (slot.burstTimer < 0 && slot.burstClip) {
             for (let k = 0; k < 3; ++k) {
               const radius = 2 * modDamageArea;
-              const speed = 0.9 + 0.1 * Math.random();
-              const a =
-                Math.atan2(cat.y0 - cat.y1, cat.x0 - cat.x1) + 0.2 * (k - 1);
+              const speed = 0.9 + 0.1 * random();
+              const a = atan2(cat.y0 - cat.y1, cat.x0 - cat.x1) + 0.2 * (k - 1);
               projectiles.push({
                 type: EntityType.Projectile,
-                x: cat.x + 15 * Math.cos(a),
-                y: cat.y + 15 * Math.sin(a),
-                vx: speed * 100 * bulletSpeed * Math.cos(a),
-                vy: speed * 100 * bulletSpeed * Math.sin(a),
+                x: cat.x + 15 * cos(a),
+                y: cat.y + 15 * sin(a),
+                vx: speed * 100 * bulletSpeed * cos(a),
+                vy: speed * 100 * bulletSpeed * sin(a),
                 radius: radius,
                 damageRadius: radius,
                 damage: damage,
@@ -2006,7 +1998,7 @@ const updateWeapons = () => {
         } else if (wpn === CharItem.Flames) {
           const radius = 2 * modDamageArea;
           const enemy =
-            nearestEnemies[Math.max(0, nearestEnemies.length - slot.burstClip)];
+            nearestEnemies[max(0, nearestEnemies.length - slot.burstClip)];
           if (enemy) {
             if (slot.burstTimer < 0 && slot.burstClip) {
               const baseSpeed = 50;
@@ -2046,7 +2038,7 @@ const updateWeapons = () => {
             // nearestEnemies.pop();
             const dir =
               ((projectilesCount - slot.burstClip) % 2 ? 1 : -1) *
-              Math.sign(cat.x1 - cat.x0);
+              sign(cat.x1 - cat.x0);
             projectiles.push({
               type: EntityType.Projectile,
               x: cat.x + dir * radius,
@@ -2075,7 +2067,7 @@ const updateWeapons = () => {
               y: cat.y * WORLD_SCALE_Y,
               vx: cat.vx + dir * baseSpeed,
               vy: cat.vy + 0,
-              r: Math.random() * Math.PI * 2,
+              r: random() * TAU,
               t: 0,
               scale: radius / 3,
               maxTime: 0.5,
@@ -2090,7 +2082,7 @@ const updateWeapons = () => {
             const n = slot.burstClip;
             let a = 0;
             const time = 1;
-            const da = (Math.PI * 2) / n;
+            const da = TAU / n;
             while (slot.burstClip > 0) {
               projectiles.push({
                 type: EntityType.Projectile,
@@ -2113,7 +2105,7 @@ const updateWeapons = () => {
                 followCat: {
                   radius: radius,
                   angle: a,
-                  rotation: (bulletSpeed * Math.PI * 2) / time,
+                  rotation: (bulletSpeed * TAU) / time,
                 },
               });
               --slot.burstClip;
@@ -2147,24 +2139,14 @@ const handleCheats = () => {
     hitCat(100);
   } else if (keyboardDown["Digit0"]) {
     for (let i = 0; i < 50; ++i) {
-      const a = Math.random() * Math.PI * 2;
-      const d = 100 + Math.random() * 100;
-      spawnEnemy(
-        cat.x + d * Math.cos(a),
-        cat.y + d * Math.sin(a),
-        (Math.random() * 3) | 0,
-        0
-      );
+      const a = random() * TAU;
+      const d = 100 + random() * 100;
+      spawnEnemy(cat.x + d * cos(a), cat.y + d * sin(a), (random() * 3) | 0, 0);
     }
     {
-      const a = Math.random() * Math.PI * 2;
-      const d = 100 + Math.random() * 100;
-      spawnEnemy(
-        cat.x + d * Math.cos(a),
-        cat.y + d * Math.sin(a),
-        (Math.random() * 3) | 0,
-        1
-      );
+      const a = random() * TAU;
+      const d = 100 + random() * 100;
+      spawnEnemy(cat.x + d * cos(a), cat.y + d * sin(a), (random() * 3) | 0, 1);
     }
   }
 };

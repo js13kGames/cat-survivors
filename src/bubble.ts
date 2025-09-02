@@ -1,6 +1,7 @@
 import { testVisible } from "./camera";
 import { WORLD_SCALE_Y } from "./const";
 import { ctx, dt } from "./system";
+import { PI, random, sin } from "./math";
 
 interface TextParticle {
   x: number;
@@ -25,9 +26,9 @@ export const addTextParticle = (
     x,
     y,
     text,
-    dx: (Math.random() - 0.5) * 10,
-    dy: -10 * Math.random(),
-    r: Math.random() - 0.5,
+    dx: (random() - 0.5) * 10,
+    dy: -10 * random(),
+    r: random() - 0.5,
     t: 1,
     color,
   });
@@ -50,7 +51,7 @@ export const drawTextParticles = () => {
     p.t -= dt * 2;
     if (p.t > 0 && testVisible(p.x, p.y * WORLD_SCALE_Y, 10)) {
       const bb = 1 - p.t;
-      const bb2 = Math.sin(bb * Math.PI);
+      const bb2 = sin(bb * PI);
       ctx.save();
       const tt = 1 - p.t ** 3;
       ctx.translate(p.x + p.dx * tt, p.y * WORLD_SCALE_Y - 10 + p.dy * tt);

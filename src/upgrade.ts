@@ -36,6 +36,7 @@ import {
   type SlotInstance,
 } from "./upgrade_types";
 import { reach, shuffle } from "./utils";
+import { round, sin } from "./math";
 
 let rolledUpgrades: CharItem[] = [0, 1, 2];
 let cardPush: number[] = [0, 0, 0];
@@ -371,7 +372,7 @@ const upgradeCard = (
     x,
     y +
       (gameHeight / 2) * (1 - levelUpOpen) ** 3 +
-      2 * Math.sin(index - rawTime * 8) -
+      2 * sin(index - rawTime * 8) -
       (+over - cardPush[index]) * 4
   );
   ctx.rotate(0.03 * (index - 1));
@@ -395,7 +396,7 @@ const upgradeCard = (
     10
   );
   drawTextCenter(0, -h / 2 + 15, CharItem_Names[upgrade], "#fff", 10);
-  drawIcon(0, 0, CharItem_Icons[upgrade], 40 + Math.sin(rawTime * 8));
+  drawIcon(0, 0, CharItem_Icons[upgrade], 40 + sin(rawTime * 8));
   drawTextCenter(0, 48, getEffectText(upgrade, nextLevel), "#fff", 8);
 
   ctx.restore();
@@ -493,14 +494,14 @@ export const levelUpScreen = (): void => {
       15
     );
     if (newItem) {
-      const r = 50 - 50 * (1 - Math.pow(1 - newItemSpinTime, 5));
+      const r = 50 - 50 * (1 - (1 - newItemSpinTime) ** 5);
       // const r = 3 * newItemSpinTime;
-      const i = Math.round(r);
+      const i = round(r);
       const sh = r - i;
 
       upgradeCard(
         gameWidth / 2,
-        gameHeight / 2, // - 50 * Math.sin(Math.PI * newItemSpinTime ** 2),
+        gameHeight / 2, // - 50 * sin(PI * newItemSpinTime ** 2),
         0,
         rolledUpgrades[i % rolledUpgrades.length],
         1 - (1 - newItemSpinTime) ** 2,

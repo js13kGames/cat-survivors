@@ -2,6 +2,7 @@ import { visibleX0, visibleX1, visibleY0, visibleY1 } from "./camera";
 import { DEBUG_CAMERA } from "./const";
 import { nextFloat, nextInt, setSeed } from "./rnd";
 import { ctx } from "./system";
+import { cos, sin, TAU } from "./math";
 
 export const drawGround = () => {
   let x0 = visibleX0 >> 4;
@@ -51,19 +52,19 @@ const drawFlower = (x: number, y: number) => {
   for (let i = 0; i < 6; ++i) {
     ctx.beginPath();
     ctx.ellipse(
-      1.5 * Math.cos((Math.PI * 2 * i) / 6),
-      1.5 * Math.sin((Math.PI * 2 * i) / 6),
+      1.5 * cos((TAU * i) / 6),
+      1.5 * sin((TAU * i) / 6),
       0.75,
       0.75,
       0,
       0,
-      Math.PI * 2
+      TAU
     );
     ctx.fillStyle = "#abc";
     ctx.fill();
   }
   ctx.beginPath();
-  ctx.ellipse(0, 0, 1, 1, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, 1, 1, 0, 0, TAU);
   ctx.fillStyle = "#742";
   ctx.fill();
   ctx.restore();

@@ -10,6 +10,7 @@ import {
   rawDeltaTime,
 } from "./system";
 import { reach } from "./utils";
+import { hypot, TAU } from "./math";
 
 let vpadStartX = 0;
 let vpadStartY = 0;
@@ -33,7 +34,7 @@ export const updateVPad = () => {
       vpadY = pointerY;
       vpadDirX = pointerX - gameWidth / 2;
       vpadDirY = pointerY - gameHeight / 2;
-      const l = Math.hypot(vpadDirX, vpadDirY);
+      const l = hypot(vpadDirX, vpadDirY);
       if (l > 0) {
         vpadDirX /= l;
         vpadDirY /= l;
@@ -45,7 +46,7 @@ export const updateVPad = () => {
       vpadY = pointerY;
       vpadDirX = pointerX - vpadStartX;
       vpadDirY = pointerY - vpadStartY;
-      const l = Math.hypot(vpadDirX, vpadDirY);
+      const l = hypot(vpadDirX, vpadDirY);
       if (l > 0) {
         vpadDirX /= l;
         vpadDirY /= l;
@@ -71,16 +72,16 @@ export const drawVPad = (open: number) => {
     ctx.save();
     ctx.globalAlpha = o * 0.7;
     ctx.beginPath();
-    ctx.arc(vpadStartX, vpadStartY, vPadOpen * R1, 0, Math.PI * 2);
+    ctx.arc(vpadStartX, vpadStartY, vPadOpen * R1, 0, TAU);
     ctx.setLineDash([5, 5]);
     ctx.strokeStyle = "#fff";
     ctx.lineWidth = 2;
     ctx.fillStyle = "#333";
     ctx.stroke();
-    ctx.arc(vpadStartX, vpadStartY, vPadOpen * RM, 0, Math.PI * 2, true);
+    ctx.arc(vpadStartX, vpadStartY, vPadOpen * RM, 0, TAU, true);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(vpadX, vpadY, o * R2, 0, Math.PI * 2);
+    ctx.arc(vpadX, vpadY, o * R2, 0, TAU);
     ctx.fillStyle = "#fff";
     ctx.fill();
     ctx.restore();

@@ -35,9 +35,9 @@ export const buildIndexModuleNew = async (input: string, outfile: string) => {
     // instead and do not need to close the bundle explicitly below.
     bundle = await rollup(inputOptions);
     console.info("count rollup logs:", logs.length);
-    for (const log of logs) {
-      console.trace(log);
-    }
+    // for (const log of logs) {
+    //   console.trace(log);
+    // }
 
     await generateOutputs(bundle);
   } catch (error) {

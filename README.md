@@ -53,3 +53,10 @@ TODO:
 - [roadroller](https://github.com/lifthrasiir/roadroller)
 - [Efficient Compression Tool](https://github.com/fhanau/Efficient-Compression-Tool)
 - [advzip](https://github.com/amadvance/advancecomp)
+
+#### Code tips
+
+1. 9410 -> 9336
+   - unmap all used `Math.*` functions to global scope
+   - use `hypot` instead of `sqrt`, `pow(x, y)` to `x ** y`
+   - for zzfx sprites use global pool with arrays, goal to keep array element optimization `[1,,,,3]`

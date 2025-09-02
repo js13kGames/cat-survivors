@@ -31,6 +31,7 @@ const getTerserOptions = (command: string): Terser.MinifyOptions => {
       format: {
         comments: false,
         shebang: false,
+        // keep_numbers: true,
       },
       compress: {
         dead_code: true,
@@ -40,6 +41,8 @@ const getTerserOptions = (command: string): Terser.MinifyOptions => {
         passes: 1000000,
         pure_new: true,
         pure_getters: true,
+        // unsafe: true,
+        unsafe_math: true,
       },
       mangle: {
         properties: {

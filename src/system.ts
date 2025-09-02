@@ -1,3 +1,4 @@
+import { min } from "./math";
 import { audioContext } from "./zzfx";
 
 const FALSE = !1;
@@ -55,7 +56,7 @@ export const beginFrame = (_t: number) => {
   const w = b.clientWidth;
   const h = b.clientHeight;
 
-  gameScale = (Math.min(w, h) * devicePixelRatio) / SIZE;
+  gameScale = (min(w, h) * devicePixelRatio) / SIZE;
   gameWidth = (w * devicePixelRatio) / gameScale;
   gameHeight = (h * devicePixelRatio) / gameScale;
   c.width = w * devicePixelRatio;
@@ -77,7 +78,7 @@ c.onpointerdown = (p) => {
     const w = b.clientWidth;
     const h = b.clientHeight;
     const SIZE = 320;
-    const scale = Math.min(w, h) / SIZE;
+    const scale = min(w, h) / SIZE;
     pointerX = p.clientX / scale;
     pointerY = p.clientY / scale;
     pointerIsDown = 1;
@@ -91,7 +92,7 @@ c.onpointermove = (p) => {
     const w = b.clientWidth;
     const h = b.clientHeight;
     const SIZE = 320;
-    const scale = Math.min(w, h) / SIZE;
+    const scale = min(w, h) / SIZE;
     pointerX = p.clientX / scale;
     pointerY = p.clientY / scale;
   }

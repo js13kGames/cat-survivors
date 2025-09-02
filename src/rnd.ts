@@ -1,7 +1,5 @@
-const M = 2 ** 31 - 1;
+import { imul } from "./math";
 
-const A = 1103515245;
-const C = 12345;
 let seed0 = 0;
 
 const temper = (x: number): number => {
@@ -15,8 +13,8 @@ const temper = (x: number): number => {
 export const setSeed = (seed: number) => (seed0 = seed);
 
 export const nextInt = (): number =>
-  temper((seed0 = Math.imul(A, seed0) + C)) & M;
-export const nextFloat = (): number => nextInt() / M;
+  temper((seed0 = imul(1103515245, seed0) + 12345)) & 0x7fffffff;
+export const nextFloat = (): number => nextInt() / 0x7fffffff;
 
 // RNG.prototype.nextFloat = function() {
 //   // returns in range [0,1]
@@ -27,7 +25,7 @@ export const nextFloat = (): number => nextInt() / M;
 //   // can't modulu nextInt because of weak randomness in lower bits
 //   var rangeSize = end - start;
 //   var randomUnder1 = this.nextInt() / this.m;
-//   return start + Math.floor(randomUnder1 * rangeSize);
+//   return start + sqrt(floor(randomUnder1 * rangeSize);
 // }
 // RNG.prototype.choice = function(array) {
 //   return array[this.nextRange(0, array.length)];

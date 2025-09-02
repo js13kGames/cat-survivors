@@ -1,6 +1,6 @@
-import { testVisible, visibleX0 } from "./camera";
-import { WORLD_SCALE_Y } from "./const";
+import { testVisible } from "./camera";
 import { ctx, dt } from "./system";
+import { atan2, exp, PI, sin, TAU } from "./math";
 import { easeQuadOut } from "./utils";
 
 export const enum ParticleType {
@@ -43,8 +43,8 @@ const updateAndDrawParticles = (list: Particle[]) => {
       list.splice(i--, 1);
     } else {
       const t = p.t / p.maxTime;
-      p.vx *= Math.exp(-dt * p.damp);
-      p.vy *= Math.exp(-dt * p.damp);
+      p.vx *= exp(-dt * p.damp);
+      p.vy *= exp(-dt * p.damp);
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       if (testVisible(p.x, p.y, 10)) {
@@ -53,24 +53,10 @@ const updateAndDrawParticles = (list: Particle[]) => {
             drawPaw(p.x, p.y, p.r, t, p.color);
             break;
           case ParticleType.RoundSpark:
-            drawSpark(
-              p.x,
-              p.y,
-              Math.atan2(p.vy, p.vx),
-              t,
-              p.color,
-              p.scale ?? 1
-            );
+            drawSpark(p.x, p.y, atan2(p.vy, p.vx), t, p.color, p.scale ?? 1);
             break;
           case ParticleType.Whip:
-            drawWhip(
-              p.x,
-              p.y,
-              Math.atan2(p.vy, p.vx),
-              t,
-              p.color,
-              p.scale ?? 1
-            );
+            drawWhip(p.x, p.y, atan2(p.vy, p.vx), t, p.color, p.scale ?? 1);
             break;
           case ParticleType.Smoke:
             drawSmoke(p.x, p.y, p.r, t, p.color, p.scale ?? 1, p.sy ?? 1);
@@ -84,9 +70,9 @@ const updateAndDrawParticles = (list: Particle[]) => {
 const drawPaw = (x: number, y: number, r: number, t: number, color: string) => {
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(r + Math.sin(t * Math.PI));
-  ctx.translate(0, 10 * Math.sin(-Math.PI / 2 + t * Math.PI));
-  ctx.scale(1, 15 * Math.sin(t * t * Math.PI));
+  ctx.rotate(r + sin(t * PI));
+  ctx.translate(0, 10 * sin(-PI / 2 + t * PI));
+  ctx.scale(1, 15 * sin(t * t * PI));
   ctx.beginPath();
   ctx.strokeStyle = color;
   ctx.lineWidth = 1;
@@ -116,7 +102,7 @@ const drawSpark = (
   ctx.scale(s, s * 0.5);
   ctx.beginPath();
   ctx.fillStyle = color;
-  ctx.arc(0, 0, 4, 0, Math.PI * 2);
+  ctx.arc(0, 0, 4, 0, TAU);
   ctx.fill();
 
   ctx.restore();
@@ -139,9 +125,9 @@ const drawWhip = (
   ctx.fillStyle = color;
   // const p = new Path2D();
   if (t < 0.5) {
-    ctx.arc(0, 0, 4, 0, Math.PI * 2, true);
+    ctx.arc(0, 0, 4, 0, TAU, true);
     ctx.clip();
-    ctx.arc(-3 + 3 * t, 0, 8 * easeQuadOut(t), 0, Math.PI * 2, false);
+    ctx.arc(-3 + 3 * t, 0, 8 * easeQuadOut(t), 0, TAU, false);
     ctx.fill();
   }
 
@@ -164,7 +150,7 @@ const drawSmoke = (
   ctx.scale(s, s * sy);
   ctx.beginPath();
   ctx.fillStyle = color;
-  ctx.arc(0, 0, 4, 0, Math.PI * 2);
+  ctx.arc(0, 0, 4, 0, TAU);
   ctx.fill();
 
   ctx.restore();
