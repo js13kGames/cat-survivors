@@ -458,7 +458,7 @@ const updateCat = () => {
       catMoveSpeed = 0;
     }
   } else {
-    catMoveDirection = (sin(time * PI) * PI) / 2 + PI / 2;
+    catMoveDirection = (sin(time * PI) * PI) / 6 + PI / 4;
     catMoveSpeed = 1;
   }
   const moveVelocity = getStat(StatKey.MoveSpeed) * catMoveSpeed;
@@ -527,7 +527,7 @@ const updateCat = () => {
     drop.captureTime = reach(drop.captureTime, drop.captured, dt * 4);
     if (drop.captured) {
       if (cat.hp > 0) {
-        if (l <= drop.radius) {
+        if (l < cat.radius) {
           drops.splice(i--, 1);
           if (drop.item === DropItem.Xp) {
             addCatXp(drop.count);
@@ -572,8 +572,13 @@ const updateCat = () => {
           cat.wobble = 1;
         } else {
           if (drop.captureTime >= 1) {
-            drop.vx = (exp(-dt) * (drop.vx + dt * (50_000 * dx))) / l;
-            drop.vy = (exp(-dt) * (drop.vy + dt * (50_000 * dy))) / l;
+            drop.vx = drop.vx * exp(-9 * dt) + 5000 * dt * (dx / l);
+            drop.vy = drop.vy * exp(-9 * dt) + 5000 * dt * (dy / l);
+            const maxLimit = l / (hypot(drop.vx, drop.vy) * dt);
+            if (maxLimit < 1) {
+              drop.vx *= maxLimit;
+              drop.vy *= maxLimit;
+            }
             drop.x += drop.vx * dt;
             drop.y += drop.vy * dt;
           }
@@ -693,9 +698,9 @@ const drawCat = (cat: Cat) => {
     const df = PI / 2;
     const handsUp = deadState * 2;
     const handsUpX = deadState * 4;
-    const mx = abs(moveX) * catMoveSpeed;
-    const my = 3 * catMoveSpeed * sign(-moveX);
-    const mt = time * 12 * min(2, moveVelocity);
+    const mx = (-moveX * catMoveSpeed) / 2;
+    const my = 3 * catMoveSpeed;
+    const mt = time * 8 * moveVelocity;
     let c1 = -handsUpX + mx * cos(mt);
     let c2 = my * sin(mt);
     ctx.moveTo(-3, -5 + deadState * 3);
@@ -791,8 +796,11 @@ const drawCat = (cat: Cat) => {
   ctx.restore();
 };
 
+// let _prev = 0;
 let update = (_T: number) => {
   requestAnimationFrame(update);
+  // if (_T - _prev < 1000 / 60) return;
+  // _prev = _T;
   beginFrame(_T / 1000);
   ctx.fillStyle = color_ground;
   ctx.fillRect(0, 0, gameWidth, gameHeight);
