@@ -47,24 +47,34 @@ document.onkeyup = (e) => {
 };
 
 export const beginFrame = (_t: number) => {
+  // if (_t - rawTime < 1 / 60) return 1;
   prevTime = rawTime;
-  rawTime = _t / 1000;
+  rawTime = _t;
   rawDeltaTime = rawTime - prevTime;
   dt = rawDeltaTime * timeScale;
   time += dt;
   ++frameIndex;
-  const w = b.clientWidth;
-  const h = b.clientHeight;
+  console.info(1 / dt);
+  ctx.reset();
+  ctx.scale(gameScale, gameScale);
+};
 
-  gameScale = (min(w, h) * devicePixelRatio) / SIZE;
-  gameWidth = (w * devicePixelRatio) / gameScale;
-  gameHeight = (h * devicePixelRatio) / gameScale;
-  c.width = w * devicePixelRatio;
-  c.height = h * devicePixelRatio;
+const resize = (
+  _?: UIEvent,
+  w: number = b.clientWidth,
+  h: number = b.clientHeight,
+  dpr: number = devicePixelRatio
+) => {
+  c.width = w * dpr;
+  c.height = h * dpr;
   c.style.width = w + "px";
   c.style.height = h + "px";
-  ctx.transform(gameScale, 0, 0, gameScale, 0, 0);
+  gameScale = min(c.width, c.height) / SIZE;
+  gameWidth = c.width / gameScale;
+  gameHeight = c.height / gameScale;
 };
+onresize = resize;
+resize();
 
 export const endFrame = () => {
   pointerDown = 0;

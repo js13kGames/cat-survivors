@@ -138,8 +138,8 @@ let cat: Cat = createCat();
 let catMoveSpeed = 0;
 let catMoveDirection = 0;
 
-const nearestEnemies: Enemy[] = [];
-const objectsToDraw: EntityBase[] = [];
+let nearestEnemies: Enemy[] = [];
+let objectsToDraw: EntityBase[] = [];
 
 let mainMenuActive = 1;
 let mainMenuTime = 0;
@@ -624,7 +624,7 @@ const checkBodyCollision = (a: Entity, b: Entity) => {
   }
 };
 
-const drawCat = () => {
+const drawCat = (cat: Cat) => {
   const color = bwColor(easeQuadOut(cat.hit));
   const deadState = min(1, 2 * cat.deadTime);
   const z = -20 * abs(sin(deadState * TAU)) * (1 - deadState) + deadState * 5;
@@ -792,25 +792,15 @@ const drawCat = () => {
 };
 
 let update = (_T: number) => {
-  // requestAnimationFrame(update);
-  setTimeout(update, 1 / 60);
-  _T = performance.now();
-  beginFrame(_T);
-
+  requestAnimationFrame(update);
+  beginFrame(_T / 1000);
   ctx.fillStyle = color_ground;
   ctx.fillRect(0, 0, gameWidth, gameHeight);
 
-  // ctx.globalAlpha = 0.1;
-  // ctx.fillStyle = "black";
-  // ctx.arc(pointerX, pointerY, 2, 0, TAU);
-  // ctx.fill();
-  // ctx.globalAlpha = 1;
-
   resetSounds();
 
-  nearestEnemies.length = 0;
-  objectsToDraw.length = 0;
-  objectsToDraw.push(cat);
+  nearestEnemies = [];
+  objectsToDraw = [cat];
 
   updateCat();
 
@@ -940,7 +930,7 @@ let update = (_T: number) => {
       startLevel();
     }
   }
-  let scale = lerp(2, 4, mainMenuTime ** 2);
+  let scale = lerp(1.5, 4, mainMenuTime ** 2);
   scale = lerp(scale, 4, 1 - (1 - clamp(cat.deadTime / 2, 0, 1)) ** 3);
   beginCamera(cat.x0, cat.y0 * WORLD_SCALE_Y, scale);
 
@@ -1021,16 +1011,9 @@ let update = (_T: number) => {
   }
   // ctx.globalAlpha = 1;
   drawGroundParticles();
+  const drawers = [drawCat, drawEnemy, drawDrop, drawProjectile];
   for (const obj of objectsToDraw) {
-    if (obj.type === EntityType.Player) {
-      drawCat();
-    } else if (obj.type === EntityType.Enemy) {
-      drawEnemy(obj as Enemy);
-    } else if (obj.type === EntityType.Drop) {
-      drawDrop(obj as Drop);
-    } else if (obj.type === EntityType.Projectile) {
-      drawProjectile(obj as Projectile);
-    }
+    drawers[obj.type](obj as any);
   }
 
   // ctx.save();
@@ -1116,8 +1099,7 @@ let update = (_T: number) => {
 
   endFrame();
 };
-// requestAnimationFrame(update);
-setTimeout(update, 1 / 60);
+requestAnimationFrame(update);
 
 const drawProjectile = (proj: Projectile) => {
   const startScale = min(1, proj.time * 8) ** 2;
