@@ -107,11 +107,8 @@ export const playSound_levelup2 = () => playSound(1);
 export const playSound_getXp = () => playSound(2);
 export const playSound_hit = () => playSound(3);
 
-let kick0 = 0;
-export const playSound_kick = () => !kick0++ && playSound(4);
+export const playSound_kick = () => playSound(4);
 
-export const resetSounds = () => {
-  kick0 = 0;
-};
+export const resetSounds = () => {};
 
 export const playSound_noise = () => playSound(5);

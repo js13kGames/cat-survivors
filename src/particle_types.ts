@@ -1,0 +1,34 @@
+export const enum ParticleType {
+  Paw = 0,
+  RoundSpark = 1,
+  Smoke = 2,
+  Whip = 3,
+  Oval = 4,
+}
+
+export interface Particle {
+  type: ParticleType;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  va: number;
+  t: number;
+  damp: number;
+  maxTime: number;
+  color: string;
+  scale?: number;
+  sy?: number;
+}
+
+export interface TextParticle {
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  r: number;
+  t: number;
+  text: string;
+  color: string;
+}

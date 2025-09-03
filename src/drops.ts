@@ -4,8 +4,7 @@ import { DropItem, EntityType, type Drop, type Entity } from "./entity_type";
 import { ctx, time } from "./system";
 import { cos, PI, random, sin, TAU } from "./math";
 import { bwColor } from "./utils";
-
-export const drops: Drop[] = [];
+import { drops } from "./entities";
 
 export const drawDrop = (drop: Drop) => {
   ctx.save();

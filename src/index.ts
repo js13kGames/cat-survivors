@@ -4,7 +4,6 @@ import {
   drawText,
   drawTextCenter,
   drawTextParticles,
-  textParticles,
 } from "./bubble";
 import {
   beginCamera,
@@ -17,14 +16,13 @@ import {
 } from "./camera";
 import {
   color_debug_red,
-  color_gray,
   color_ground,
   color_shadows,
   color_stroke_black,
 } from "./colors";
-import { DEBUG_CAMERA, DEBUG_RADIUS, WORLD_SCALE_Y } from "./const";
+import { DEBUG_RADIUS, WORLD_SCALE_Y } from "./const";
 import { fillWorldCircle } from "./draw";
-import { addDropItem, drawDrop, drops } from "./drops";
+import { addDropItem, drawDrop } from "./drops";
 import {
   EnemyType,
   EntityType,
@@ -32,18 +30,10 @@ import {
   type Enemy,
   type Entity,
   DropItem,
-  type Drop,
-  type EntityBase,
   type Projectile,
 } from "./entity_type";
 import { drawGround } from "./ground";
-import {
-  drawGroundParticles,
-  drawOverlayParticles,
-  groundParticles,
-  overlayParticles,
-  ParticleType,
-} from "./particles";
+import { updateAndDrawParticles } from "./particles";
 import {
   playSound_hit,
   playSound_kick,
@@ -100,6 +90,19 @@ import {
 } from "./math";
 import { bwColor, clamp, easeQuadOut, formatMMSS, lerp, reach } from "./utils";
 import { drawVPad, updateVPad, vpadDirX, vpadDirY } from "./vpad";
+import {
+  cat,
+  drops,
+  enemies,
+  groundParticles,
+  initEntityArrays,
+  initTempArrays,
+  nearestEnemies,
+  objectsToDraw,
+  overlayParticles,
+  projectiles,
+} from "./entities";
+import { ParticleType } from "./particle_types";
 
 // const svgText =
 //   '<svg xmlns="http://www.w3.org/2000/svg" width="47.4" height="40.65" viewBox="21 18.5 158 135.5"><path d="M25,50 l150,0 0,100 -150,0 z" stroke-width="4" stroke="black" fill="rgb(128,224,255)" fill-opacity="1" ></path><path shape-rendering="crispEdges" d="M25,50 L175,150 M25,150 L175,50" stroke-width="4" stroke="black" fill="black" ></path><g transform="translate(0,0)" stroke-width="4" stroke="black" fill="none" ><circle cx="100" cy="30" r="7.5" fill="black" ></circle><circle cx="70" cy="30" r="7.5" fill="black" ></circle><circle cx="130" cy="30" r="7.5" fill="black" ></circle></g></svg>';
@@ -107,44 +110,12 @@ import { drawVPad, updateVPad, vpadDirX, vpadDirY } from "./vpad";
 // const imgElement = new Image();
 // imgElement.src = svgDataUri;
 
-const createCat = (): Cat => ({
-  type: 0,
-  hp: 100,
-  hpMax: 100,
-  x: -5,
-  y: 0,
-  x0: 0,
-  y0: 0,
-  x1: -10,
-  y1: 0,
-  x2: -10 - 10,
-  y2: 0,
-  x3: -10 - 10 - 20,
-  y3: 0,
-  hit: 0,
-  shadowSize: 12,
-  radius: 10,
-  hitRadius: 10,
-  wobble: 0,
-  vx: 0,
-  vy: 0,
-  deadTime: 0,
-});
-
-let cat: Cat = createCat();
-
 let catMoveSpeed = 0;
 let catMoveDirection = 0;
-
-let nearestEnemies: Enemy[] = [];
-let objectsToDraw: EntityBase[] = [];
 
 let mainMenuActive = 1;
 let mainMenuTime = 0;
 let mainMenuIntroTime = 0;
-
-const enemies: Enemy[] = [];
-const projectiles: Projectile[] = [];
 
 const spawnBox = (x: number, y: number) => {
   enemies.push({
@@ -329,13 +300,7 @@ const resetLevel = () => {
   mainMenuActive = 1;
   mainMenuIntroTime = 0;
   mainMenuTime = 0;
-  enemies.length = 0;
-  projectiles.length = 0;
-  cat = createCat();
-  drops.length = 0;
-  overlayParticles.length = 0;
-  groundParticles.length = 0;
-  textParticles.length = 0;
+  initEntityArrays();
   resetStats();
 };
 
@@ -804,8 +769,7 @@ let update = (_T: number) => {
 
   resetSounds();
 
-  nearestEnemies = [];
-  objectsToDraw = [cat];
+  initTempArrays();
 
   updateCat();
 
@@ -1013,7 +977,7 @@ let update = (_T: number) => {
     }
   }
   // ctx.globalAlpha = 1;
-  drawGroundParticles();
+  updateAndDrawParticles(groundParticles);
   const drawers = [drawCat, drawEnemy, drawDrop, drawProjectile];
   for (const obj of objectsToDraw) {
     drawers[obj.type](obj as any);
@@ -1023,8 +987,7 @@ let update = (_T: number) => {
   // ctx.translate(cat.x, cat.y * WORLD_SCALE_Y);
   // drawChest();
   // ctx.restore();
-
-  drawOverlayParticles();
+  updateAndDrawParticles(overlayParticles);
 
   if (!mainMenuActive) {
     drawTextParticles();

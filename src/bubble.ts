@@ -2,19 +2,7 @@ import { testVisible } from "./camera";
 import { WORLD_SCALE_Y } from "./const";
 import { ctx, dt } from "./system";
 import { PI, random, sin } from "./math";
-
-interface TextParticle {
-  x: number;
-  y: number;
-  dx: number;
-  dy: number;
-  r: number;
-  t: number;
-  text: string;
-  color: string;
-}
-
-export const textParticles: TextParticle[] = [];
+import { textParticles } from "./entities";
 
 const getFontStyle = (sz: number) => "bold " + sz + "px monospace";
 

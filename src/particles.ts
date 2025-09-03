@@ -2,41 +2,9 @@ import { testVisible } from "./camera";
 import { ctx, dt } from "./system";
 import { atan2, exp, PI, sin, TAU } from "./math";
 import { easeQuadOut } from "./utils";
+import { ParticleType, type Particle } from "./particle_types";
 
-export const enum ParticleType {
-  Paw = 0,
-  RoundSpark = 1,
-  Smoke = 2,
-  Whip = 3,
-  Oval = 4,
-}
-
-interface Particle {
-  type: ParticleType;
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  r: number;
-  va: number;
-  t: number;
-  damp: number;
-  maxTime: number;
-  color: string;
-  scale?: number;
-  sy?: number;
-}
-
-export const groundParticles: Particle[] = [];
-export const overlayParticles: Particle[] = [];
-
-export const drawOverlayParticles = () =>
-  updateAndDrawParticles(overlayParticles);
-
-export const drawGroundParticles = () =>
-  updateAndDrawParticles(groundParticles);
-
-const updateAndDrawParticles = (list: Particle[]) => {
+export const updateAndDrawParticles = (list: Particle[]) => {
   ctx.lineWidth = 1;
   for (let i = 0; i < list.length; ++i) {
     const p = list[i];

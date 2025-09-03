@@ -1,0 +1,52 @@
+import type { Cat, Drop, Enemy, EntityBase, Projectile } from "./entity_type";
+import type { Particle, TextParticle } from "./particle_types";
+
+export let groundParticles: Particle[];
+export let overlayParticles: Particle[];
+export let textParticles: TextParticle[];
+export let drops: Drop[];
+export let enemies: Enemy[];
+export let projectiles: Projectile[];
+export let cat: Cat;
+
+export const initEntityArrays = () => {
+  groundParticles = [];
+  overlayParticles = [];
+  textParticles = [];
+  drops = [];
+  enemies = [];
+  projectiles = [];
+
+  cat = {
+    type: 0,
+    hp: 100,
+    hpMax: 100,
+    x: -5,
+    y: 0,
+    x0: 0,
+    y0: 0,
+    x1: -10,
+    y1: 0,
+    x2: -10 - 10,
+    y2: 0,
+    x3: -10 - 10 - 20,
+    y3: 0,
+    hit: 0,
+    shadowSize: 12,
+    radius: 10,
+    hitRadius: 10,
+    wobble: 0,
+    vx: 0,
+    vy: 0,
+    deadTime: 0,
+  };
+};
+
+// temp arrays
+export let nearestEnemies: Enemy[];
+export let objectsToDraw: EntityBase[];
+
+export const initTempArrays = () => {
+  nearestEnemies = [];
+  objectsToDraw = [cat];
+};

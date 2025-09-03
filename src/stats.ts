@@ -4,6 +4,7 @@ import {
   StatKey,
   type SlotInstance,
 } from "./upgrade_types";
+import { makeArray } from "./utils";
 
 export const PASSIVES_MAX = 6;
 export const WEAPONS_MAX = 6;
@@ -49,13 +50,12 @@ export const baseStats: number[] = [
 
 export let bonus: number[];
 export let mods: number[];
-
-export const slots: SlotInstance[] = [];
+export let slots: SlotInstance[];
 
 export const resetStats = () => {
-  slots.length = 0;
-  bonus = new Array(14).fill(0);
-  mods = bonus.concat();
+  slots = [];
+  bonus = makeArray(14, 0);
+  mods = makeArray(14, 0);
   level = 0;
   xp = 0;
   frags = 0;
