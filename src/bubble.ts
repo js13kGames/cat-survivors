@@ -16,6 +16,8 @@ interface TextParticle {
 
 export const textParticles: TextParticle[] = [];
 
+const getFontStyle = (sz: number) => "bold " + sz + "px monospace";
+
 export const addTextParticle = (
   x: number,
   y: number,
@@ -37,11 +39,8 @@ export const addTextParticle = (
 export const drawTextParticles = () => {
   textParticles.sort((a, b) => a.y - b.y);
 
-  ctx.font = "bold 10px monospace";
+  ctx.font = getFontStyle(10);
   ctx.textAlign = "center";
-  //   ctx.shadowColor = "black";
-  //   ctx.shadowOffsetX = 8;
-  //   ctx.shadowOffsetY = 8;
   ctx.strokeStyle = "#000";
   ctx.lineWidth = 3;
   ctx.lineJoin = "round";
@@ -74,7 +73,7 @@ export const drawText = (
   color: string,
   size: number
 ) => {
-  ctx.font = `bold ${size}px monospace`;
+  ctx.font = getFontStyle(size);
   ctx.textAlign = "left";
   ctx.lineWidth = 3 * (size / 10);
   ctx.lineJoin = "round";
@@ -91,7 +90,7 @@ export const drawTextCenter = (
   color: string,
   size: number
 ) => {
-  ctx.font = `bold ${size}px monospace`;
+  ctx.font = getFontStyle(size);
   ctx.textAlign = "center";
   ctx.lineWidth = 3 * (size / 10);
   ctx.lineJoin = "round";
@@ -107,23 +106,17 @@ const images: Record<string, HTMLCanvasElement> = {};
 export const drawIcon = (x: number, y: number, text: string, size: number) => {
   if (!images[text]) {
     const cs = 64;
-    const img = document.createElement("canvas");
+    const img = document.createElement("canvas")!;
     const ictx = img.getContext("2d")!;
     img.width = cs;
     img.height = cs;
     ictx.textAlign = "center";
-    ictx.font = `bold ${cs - 4}px monospace`;
-    ictx.fillStyle = "fff";
+    ictx.font = getFontStyle(cs - 4);
+    // ictx.fillStyle = "#fff";
     ictx.filter = "contrast(1.4) drop-shadow(0px 0px 1px #000)";
-    ictx.fillText(text, cs / 2, cs - 11 * (cs / 64));
+    ictx.fillText(text, cs / 2, cs * (1 - 11 / 64));
     ictx.drawImage(img, 0, 0);
-
     images[text] = img;
   }
-  // ctx.font = `bold ${size}px monospace`;
-  // ctx.textAlign = "center";
-  // ctx.fillStyle = "fff";
-  // ctx.fillText(text, x, y);
-  const s = size;
-  ctx.drawImage(images[text], x - s / 2, y - s / 2, s, s);
+  ctx.drawImage(images[text], x - size / 2, y - size / 2, size, size);
 };

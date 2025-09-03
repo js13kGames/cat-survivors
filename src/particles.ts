@@ -18,6 +18,7 @@ interface Particle {
   vx: number;
   vy: number;
   r: number;
+  va: number;
   t: number;
   damp: number;
   maxTime: number;
@@ -36,6 +37,7 @@ export const drawGroundParticles = () =>
   updateAndDrawParticles(groundParticles);
 
 const updateAndDrawParticles = (list: Particle[]) => {
+  ctx.lineWidth = 1;
   for (let i = 0; i < list.length; ++i) {
     const p = list[i];
     p.t += dt;
@@ -48,34 +50,35 @@ const updateAndDrawParticles = (list: Particle[]) => {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       if (testVisible(p.x, p.y, 10)) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        const a = p.r + p.va * atan2(p.vy, p.vx);
+        ctx.strokeStyle = ctx.fillStyle = p.color;
         switch (p.type) {
           case ParticleType.Paw:
-            drawPaw(p.x, p.y, p.r, t, p.color);
+            drawPaw(a, t);
             break;
           case ParticleType.RoundSpark:
-            drawSpark(p.x, p.y, atan2(p.vy, p.vx), t, p.color, p.scale ?? 1);
+            drawSpark(a, t, p.scale ?? 1);
             break;
           case ParticleType.Whip:
-            drawWhip(p.x, p.y, atan2(p.vy, p.vx), t, p.color, p.scale ?? 1);
+            drawWhip(a, t, p.scale ?? 1);
             break;
           case ParticleType.Smoke:
-            drawSmoke(p.x, p.y, p.r, t, p.color, p.scale ?? 1, p.sy ?? 1);
+            drawSmoke(a, t, p.scale ?? 1, p.sy ?? 1);
             break;
         }
+        ctx.restore();
       }
     }
   }
 };
 
-const drawPaw = (x: number, y: number, r: number, t: number, color: string) => {
-  ctx.save();
-  ctx.translate(x, y);
+const drawPaw = (r: number, t: number) => {
   ctx.rotate(r + sin(t * PI));
   ctx.translate(0, 10 * sin(-PI / 2 + t * PI));
   ctx.scale(1, 15 * sin(t * t * PI));
   ctx.beginPath();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1;
   ctx.moveTo(0, -1);
   ctx.lineTo(0, 0);
   ctx.moveTo(-2, -1);
@@ -83,75 +86,35 @@ const drawPaw = (x: number, y: number, r: number, t: number, color: string) => {
   ctx.moveTo(2, -1);
   ctx.lineTo(2, 0);
   ctx.stroke();
-
-  ctx.restore();
 };
 
-const drawSpark = (
-  x: number,
-  y: number,
-  r: number,
-  t: number,
-  color: string,
-  scale: number
-) => {
+const drawSpark = (r: number, t: number, scale: number) => {
   const s = scale * (1 - t ** 2);
-  ctx.save();
-  ctx.translate(x, y);
   ctx.rotate(r);
   ctx.scale(s, s * 0.5);
   ctx.beginPath();
-  ctx.fillStyle = color;
   ctx.arc(0, 0, 4, 0, TAU);
   ctx.fill();
-
-  ctx.restore();
 };
 
-const drawWhip = (
-  x: number,
-  y: number,
-  r: number,
-  t: number,
-  color: string,
-  scale: number
-) => {
+const drawWhip = (r: number, t: number, scale: number) => {
   const s = scale * (1 - t ** 2);
-  ctx.save();
-  ctx.translate(x, y);
   ctx.rotate(r);
   ctx.scale(s, s * 0.5);
   ctx.beginPath();
-  ctx.fillStyle = color;
-  // const p = new Path2D();
   if (t < 0.5) {
     ctx.arc(0, 0, 4, 0, TAU, true);
     ctx.clip();
     ctx.arc(-3 + 3 * t, 0, 8 * easeQuadOut(t), 0, TAU, false);
     ctx.fill();
   }
-
-  ctx.restore();
 };
 
-const drawSmoke = (
-  x: number,
-  y: number,
-  r: number,
-  t: number,
-  color: string,
-  scale: number,
-  sy: number
-) => {
+const drawSmoke = (r: number, t: number, scale: number, sy: number) => {
   const s = scale * (1 - t ** 2);
-  ctx.save();
-  ctx.translate(x, y);
   ctx.rotate(r);
   ctx.scale(s, s * sy);
   ctx.beginPath();
-  ctx.fillStyle = color;
   ctx.arc(0, 0, 4, 0, TAU);
   ctx.fill();
-
-  ctx.restore();
 };

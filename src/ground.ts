@@ -3,6 +3,8 @@ import { DEBUG_CAMERA } from "./const";
 import { nextFloat, nextInt, setSeed } from "./rnd";
 import { ctx } from "./system";
 import { cos, sin, TAU } from "./math";
+import { color_ground_dark } from "./colors";
+import { css_rgb, lerp_rgb } from "./utils";
 
 export const drawGround = () => {
   let x0 = visibleX0 >> 4;
@@ -49,6 +51,7 @@ const drawFlower = (x: number, y: number) => {
   ctx.rotate((nextFloat() - 0.5) / 2);
   const s = 1 + nextFloat() / 2;
   ctx.scale(s, s * 0.6);
+  ctx.fillStyle = css_rgb(lerp_rgb(0xffffff, 0x667722, 0.5));
   for (let i = 0; i < 6; ++i) {
     ctx.beginPath();
     ctx.ellipse(
@@ -60,18 +63,17 @@ const drawFlower = (x: number, y: number) => {
       0,
       TAU
     );
-    ctx.fillStyle = "#abc";
     ctx.fill();
   }
   ctx.beginPath();
   ctx.ellipse(0, 0, 1, 1, 0, 0, TAU);
-  ctx.fillStyle = "#742";
+  ctx.fillStyle = css_rgb(lerp_rgb(0xff7700, 0x667722, 0.5));
   ctx.fill();
   ctx.restore();
 };
 
 const drawBlock = (x: number, y: number) => {
-  ctx.fillStyle = "#1F2F3F";
+  ctx.fillStyle = color_ground_dark;
   ctx.save();
   ctx.translate(x + 8, y + 8);
   ctx.rotate((nextFloat() - 0.5) / 2);

@@ -60,3 +60,6 @@ TODO:
    - unmap all used `Math.*` functions to global scope
    - use `hypot` instead of `sqrt`, `pow(x, y)` to `x ** y`
    - for zzfx sprites use global pool with arrays, goal to keep array element optimization `[1,,,,3]`
+
+(()=>{let e=""+(He%60|0);return(""+(He/60|0)).padStart(2,"0")+":"+e.padStart(2,"0")})()
+[He/60,He%60].map(e=>(""+(0|e)).padStart(2,"0")).join(":")

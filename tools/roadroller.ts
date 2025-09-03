@@ -10,6 +10,7 @@ import {
 import { OutputAsset, OutputChunk } from "rollup";
 import { IndexHtmlTransformContext, Plugin } from "vite";
 import { escapeRegExp } from "./utils";
+import { writeFileSync } from "node:fs";
 
 export type RoadrollerOptions = PackerOptions;
 
@@ -104,6 +105,7 @@ async function embedJs(
   );
   const htmlInJs = `document.write(\`${scriptTagRemoved}\`);${chunk.code.trim()}`;
   const bypassRoadRoller = false;
+  writeFileSync("build/minimified.js", htmlInJs);
   if (bypassRoadRoller) {
     return `<script>${htmlInJs}</script>`;
   }

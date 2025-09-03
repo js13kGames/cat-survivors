@@ -72,7 +72,7 @@ export const addDropItem = (
   const radius = item === DropItem.Chest ? 5 : amount;
   drops.push({
     x,
-    y,
+    y: y + 1,
     item: item,
     type: EntityType.Drop,
     count: amount,

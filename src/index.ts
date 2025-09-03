@@ -355,8 +355,8 @@ const startLevel = () => {
     spawnBox(cat.x + d * cos(a), cat.y + d * sin(a));
   }
   // spawnEnemy(cat.x + 100, cat.y + 100, 1);
-  // pickCharItem(CharItem.TailKick);
-  pickCharItem(CharItem.Cross);
+  pickCharItem(CharItem.Claws);
+  // pickCharItem(CharItem.Cross);
   // pickCharItem(CharItem.Lightning);
   // pickCharItem(CharItem.Lightning);
   // pickCharItem(CharItem.Lightning);
@@ -560,6 +560,7 @@ const updateCat = () => {
               r: random() * TAU,
               damp: 6,
               t: 0,
+              va: 0,
               maxTime: 0.1 + random() * 0.2,
               color: "#7A5",
               type: ParticleType.Smoke,
@@ -800,8 +801,6 @@ let update = (_T: number) => {
   // if (_T - _prev < 1000 / 60) return;
   // _prev = _T;
   beginFrame(_T / 1000);
-  ctx.fillStyle = color_ground;
-  ctx.fillRect(0, 0, gameWidth, gameHeight);
 
   resetSounds();
 
@@ -936,6 +935,10 @@ let update = (_T: number) => {
       startLevel();
     }
   }
+
+  ctx.fillStyle = color_ground;
+  ctx.fillRect(0, 0, gameWidth, gameHeight);
+
   let scale = lerp(
     lerp(2, 4, mainMenuTime ** 2),
     4,
@@ -1134,6 +1137,7 @@ const drawProjectile = (proj: Projectile) => {
         r: random() * TAU,
         damp: 6,
         t: 0,
+        va: 0,
         maxTime: 0.1 + random() * 0.3,
         color: "#F30",
         type: ParticleType.Smoke,
@@ -1154,6 +1158,7 @@ const drawProjectile = (proj: Projectile) => {
         r: random() * TAU,
         damp: 9,
         t: 0,
+        va: 0,
         maxTime: 0.1 + random() * 0.2,
         color: "#F90",
         type: ParticleType.Smoke,
@@ -1635,6 +1640,7 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
       vx: d * cos(a),
       vy: d * sin(a) * WORLD_SCALE_Y,
       r: random() * TAU,
+      va: 1,
       t: 0,
       maxTime: 0.05 + 0.3 * random(),
       color: enemy.enemyType === EnemyType.Box ? "#ccc" : "#930",
@@ -1668,6 +1674,7 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
           maxTime: 0.05 + 0.3 * random(),
           color: "#fe9",
           damp: 1,
+          va: 0,
         });
       }
     } else {
@@ -1735,6 +1742,7 @@ const updateWeapons = () => {
                 maxTime: 0.2,
                 color: "#fee",
                 damp: 1,
+                va: 0,
               });
               --slot.burstClip;
               slot.burstTimer = 1;
@@ -1788,6 +1796,7 @@ const updateWeapons = () => {
               color: "#fef",
               damp: 1,
               scale: 0.2,
+              va: 0,
             });
           }
           if (slot.burstTimer < 0 && slot.burstClip) {
@@ -1839,6 +1848,7 @@ const updateWeapons = () => {
               t: 0,
               maxTime: lifeTime,
               color: "#012",
+              va: 0,
               damp: 0,
               scale: 2,
               sy: WORLD_SCALE_Y,
@@ -1920,6 +1930,7 @@ const updateWeapons = () => {
               maxTime: 1,
               color: "rgba(200,255,255,0.1)",
               damp: 0,
+              va: 0,
               scale: radius / 3,
               sy: WORLD_SCALE_Y,
             });
@@ -2050,6 +2061,7 @@ const updateWeapons = () => {
               vx: cat.vx + dir * baseSpeed,
               vy: cat.vy + 0,
               r: random() * TAU,
+              va: 1,
               t: 0,
               scale: radius / 3,
               maxTime: 0.5,

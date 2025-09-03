@@ -29,13 +29,21 @@ export const bwColor = (t: number) =>
 
 export const easeQuadOut = (t: number) => t * (2 - t);
 
+export const lerp_rgb = (a: number, b: number, t: number) =>
+  (lerp((a >> 16) & 0xff, (b >> 16) & 0xff, t) << 16) |
+  (lerp((a >> 8) & 0xff, (b >> 8) & 0xff, t) << 8) |
+  lerp(a & 0xff, b & 0xff, t);
+
 export const css_rgb = (x: number) => "#" + x.toString(16).padStart(6, "0");
 
-export const formatMMSS = (seconds: number) => {
-  const m = "" + ((seconds / 60) | 0);
-  const s = "" + (seconds % 60 | 0);
-  return m.padStart(2, "0") + ":" + s.padStart(2, "0");
-};
+export const formatMMSS = (seconds: number) =>
+  [seconds / 60, seconds % 60].map((x) => (x < 10 ? "0" : "") + (x | 0))
+    .join`:`;
+// {
+//   const m = "" + ((seconds / 60) | 0);
+//   const s = "" + (seconds % 60 | 0);
+//   return m.padStart(2, "0") + ":" + s.padStart(2, "0");
+// }
 
 export const clamp = (x: number, valueMin: number, valueMax: number): number =>
   min(valueMax, max(valueMin, x));

@@ -63,13 +63,13 @@ const resize = (
   h: number = b.clientHeight,
   dpr: number = devicePixelRatio
 ) => {
-  c.width = w * dpr;
-  c.height = h * dpr;
   c.style.width = w + "px";
   c.style.height = h + "px";
-  gameScale = min(c.width, c.height) / SIZE;
-  gameWidth = c.width / gameScale;
-  gameHeight = c.height / gameScale;
+  c.width = w *= dpr;
+  c.height = h *= dpr;
+  gameScale = min(w, h) / SIZE;
+  gameWidth = w / gameScale;
+  gameHeight = h / gameScale;
 };
 onresize = resize;
 resize();
@@ -80,28 +80,26 @@ export const endFrame = () => {
   keyboardUp = {};
 };
 
-c.onpointerdown = (p) => {
+c.onpointerdown = (
+  p: PointerEvent,
+  scale = min(b.clientWidth, b.clientHeight) / SIZE
+) => {
   unlockAudio();
   if (p.isPrimary) {
-    const w = b.clientWidth;
-    const h = b.clientHeight;
-    const SIZE = 320;
-    const scale = min(w, h) / SIZE;
-    pointerX = p.clientX / scale;
-    pointerY = p.clientY / scale;
-    pointerIsDown = 1;
-    pointerDown = 1;
+    pointerX = p.x / scale;
+    pointerY = p.y / scale;
+    pointerIsDown = pointerDown = 1;
     pointerIsMouse = +(p.pointerType === "mouse");
   }
 };
 
-c.onpointermove = (p) => {
+c.onpointermove = (
+  p: PointerEvent,
+  scale = min(b.clientWidth, b.clientHeight) / SIZE
+) => {
   if (p.isPrimary) {
-    const w = b.clientWidth;
-    const h = b.clientHeight;
-    const scale = min(w, h) / SIZE;
-    pointerX = p.clientX / scale;
-    pointerY = p.clientY / scale;
+    pointerX = p.x / scale;
+    pointerY = p.y / scale;
   }
 };
 
