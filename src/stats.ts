@@ -12,10 +12,10 @@ export const START_HP = 100;
 export const START_DAMAGE = 10;
 export const BASE_MOVE_SPEED = 2;
 export const BASE_MAGNET_RADIUS = 30;
-export let level: number = 0;
-export let xp: number = 0;
-export let frags: number = 0;
-export let playTime: number = 0;
+export let level: number;
+export let xp: number;
+export let frags: number;
+export let playTime: number;
 
 export const baseStats: number[] = [
   // hp
@@ -59,6 +59,7 @@ export const resetStats = () => {
   level = 0;
   xp = 0;
   frags = 0;
+  playTime = 0;
 };
 
 export const getStat = (stat: StatKey): number =>

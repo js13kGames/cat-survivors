@@ -11,8 +11,8 @@ export const drawDrop = (drop: Drop) => {
   ctx.translate(
     drop.x,
     drop.y * WORLD_SCALE_Y -
-      3 +
-      sin(time + drop.anim0) +
+      2 +
+      sin(time * 4 + drop.anim0) / 2 +
       // -5 * (1 - (1 - drop.captureTime) ** 2)
       -12 * sin(drop.captureTime * 2.5)
   );
@@ -36,7 +36,7 @@ export const drawDrop = (drop: Drop) => {
     ctx.fillRect(-2 * s, -2, 4 * s, 1);
     ctx.fillRect(-0.5, -4, 1, 6);
   } else if (drop.item === DropItem.Chest) {
-    drawChest();
+    drawChest(drop.anim0);
   } else {
     ctx.beginPath();
     ctx.ellipse(

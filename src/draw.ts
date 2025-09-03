@@ -7,8 +7,8 @@ import { css_rgba } from "./utils";
 export const setFillColor = (id: number, alpha?: number) =>
   (ctx.fillStyle = css_rgba(COLORS[id], alpha));
 
-export const drawChest = () => {
-  const j = sin(time * 8);
+export const drawChest = (timeOffset: number) => {
+  const j = sin(time * 8 + timeOffset);
   ctx.save();
   ctx.scale(1 + 0.1 * j, 1 - 0.3 * j);
   ctx.translate(0, 4 - 2 * (1 - j));

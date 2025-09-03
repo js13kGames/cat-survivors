@@ -60,10 +60,12 @@ import {
   endFrame,
   gameHeight,
   gameWidth,
+  isAnyKeyDown,
   keyboardDown,
   keyboardIsDown,
   pointerDown,
   pointerIsDown,
+  rawDeltaTime,
   time,
 } from "./system";
 import { addCatXp, levelUpScreen, openLevelUp, pickCharItem } from "./upgrade";
@@ -117,6 +119,8 @@ let catMoveDirection = 0;
 let mainMenuActive = 1;
 let mainMenuTime = 0;
 let mainMenuIntroTime = 0;
+let winTime = 0;
+let winActive = 0;
 
 const spawnBox = (x: number, y: number) => {
   enemies.push({
@@ -145,7 +149,7 @@ const spawnBox = (x: number, y: number) => {
 
 const getEnemyHpLevel = (diff: number) => {
   const p = (diff + 1) ** 2; // 1, 4, 9, 16
-  return 5 * p * (1 + 0.2 * (level + 1));
+  return 5 * p * (1 + 0.4 * (level + 1));
 };
 
 const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
@@ -298,6 +302,8 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
 };
 
 const resetLevel = () => {
+  winActive = 0;
+  winTime = 0;
   mainMenuActive = 1;
   mainMenuIntroTime = 0;
   mainMenuTime = 0;
@@ -322,7 +328,11 @@ const startLevel = () => {
   }
   // spawnEnemy(cat.x + 100, cat.y + 100, 1);
   pickCharItem(CharItem.Claws);
-  // pickCharItem(CharItem.Cross);
+  // pickCharItem(CharItem.Axe);
+  // pickCharItem(CharItem.Axe);
+  // pickCharItem(CharItem.Axe);
+  // pickCharItem(CharItem.Axe);
+  // pickCharItem(CharItem.Axe);
   // pickCharItem(CharItem.Lightning);
   // pickCharItem(CharItem.Lightning);
   // pickCharItem(CharItem.Lightning);
@@ -330,6 +340,10 @@ const startLevel = () => {
   // pickCharItem(CharItem.Bible);
   // pickCharItem(CharItem.Bible);
   // pickCharItem(CharItem.Bible);
+  // pickCharItem(CharItem.Bible);
+  // pickCharItem(CharItem.Bible);
+  // pickCharItem(CharItem.Bible);
+  // pickCharItem(CharItem.Knife);
 };
 
 resetLevel();
@@ -344,7 +358,7 @@ const updateLevelProgress = () => {
   timeToNextBoss -= dt;
 
   if (timeToNextBoss <= 0) {
-    for (let i = 0; i < 20; ++i) {
+    for (let i = 0; i < 20 + level * 2; ++i) {
       const a = random() * TAU;
       const d = visibleDist + random() * 100;
       spawnEnemy(cat.x + d * cos(a), cat.y + d * sin(a), (random() * 3) | 0, 0);
@@ -355,7 +369,7 @@ const updateLevelProgress = () => {
       spawnEnemy(cat.x + d * cos(a), cat.y + d * sin(a), (random() * 3) | 0, 1);
     }
 
-    timeToNextBoss = 120;
+    timeToNextBoss = 120 - (60 * level) / 100;
   }
 
   timeToNextBox -= dt;
@@ -368,7 +382,7 @@ const updateLevelProgress = () => {
     }
   }
 
-  timeGenerateEnemy -= dt * (1 + (level + 1) * 0.05);
+  timeGenerateEnemy -= dt * (1 + (level + 1) * 0.1);
   if (timeGenerateEnemy <= 0) {
     // timeGenerateEnemy = 5 / (level + 1);
     timeGenerateEnemy = 1;
@@ -402,8 +416,11 @@ const updateCat = () => {
   updateHitCounter(cat);
   cat.wobble = reach(cat.wobble, 0, dt * 4);
 
-  if (!mainMenuActive) {
-    if (cat.hp > 0) {
+  if (mainMenuActive) {
+    catMoveDirection = (sin(time * PI) * PI) / 6 + PI / 4;
+    catMoveSpeed = 1;
+  } else if (cat.hp > 0) {
+    if (!winActive) {
       const kdx =
         (keyboardIsDown["ArrowRight"] | keyboardIsDown["KeyD"]) -
         (keyboardIsDown["ArrowLeft"] | keyboardIsDown["KeyA"]);
@@ -417,14 +434,13 @@ const updateCat = () => {
       catMoveDirection = atan2(jdy, jdx);
       catMoveSpeed = pointerIsDown || isKeyboard ? min(1, hypot(jdy, jdx)) : 0;
     } else {
-      cat.deadTime += dt;
       catMoveDirection = 0;
       catMoveSpeed = 0;
     }
   } else {
-    catMoveDirection = (sin(time * PI) * PI) / 6 + PI / 4;
-    catMoveSpeed = 1;
+    cat.deadTime += dt;
   }
+
   const moveVelocity = getStat(StatKey.MoveSpeed) * catMoveSpeed;
 
   if (cat.hp > 0) {
@@ -846,6 +862,10 @@ let update = (_T: number) => {
       if (l < cat.radius + proj.radius) {
         proj.time = proj.timeMax;
       }
+    } else if (proj.gfx === CharItem.Axe) {
+      proj.vx *= exp(-dt);
+      proj.vy *= exp(-dt);
+      proj.vy += 200 * dt;
     }
 
     proj.time += dt;
@@ -885,7 +905,7 @@ let update = (_T: number) => {
     }
   }
 
-  if (!mainMenuActive && cat.hp > 0) {
+  if (!mainMenuActive && cat.hp > 0 && !winActive) {
     updateStats();
     updateWeapons();
     updateLevelProgress();
@@ -1030,33 +1050,60 @@ let update = (_T: number) => {
     }
   }
 
-  if (!mainMenuActive && cat.deadTime > 0) {
-    const t = clamp(cat.deadTime - 1, 0, 1);
-    const st = t ** 2;
-    // if (t > 0) {
-    //   ctx.fillStyle = "rgba(0,0,0," + 0.5 * t ** 3 + ")";
-    //   ctx.fillRect(0, 0, gameWidth, gameHeight);
-    // }
+  if (!mainMenuActive) {
+    if (cat.deadTime > 0) {
+      const t = clamp(cat.deadTime - 1, 0, 1);
+      const st = t ** 2;
+      // if (t > 0) {
+      //   ctx.fillStyle = "rgba(0,0,0," + 0.5 * t ** 3 + ")";
+      //   ctx.fillRect(0, 0, gameWidth, gameHeight);
+      // }
 
-    ctx.save();
-    ctx.translate(
-      gameWidth / 2,
-      (st * gameHeight) / 2 - 120 + sin(time * 4) * 10
-    );
-    ctx.rotate(sin(time * 9) * 0.1);
-    drawTextCenter(0, 0, "GAME OVER", "#fff", 24);
-    ctx.restore();
+      ctx.save();
+      ctx.translate(
+        gameWidth / 2,
+        (st * gameHeight) / 2 - 120 + sin(time * 4) * 10
+      );
+      ctx.rotate(sin(time * 9) * 0.1);
+      drawTextCenter(0, 0, "GAME OVER", "#fff", 24);
+      ctx.restore();
 
-    drawTextCenter(
-      gameWidth / 2,
-      gameHeight / 2 + 100 + ((1 - st) * gameHeight) / 2,
-      "Try again",
-      "#fff",
-      15
-    );
+      drawTextCenter(
+        gameWidth / 2,
+        gameHeight / 2 + 100 + ((1 - st) * gameHeight) / 2,
+        "Try again",
+        "#fff",
+        15
+      );
 
-    if (pointerDown) {
-      resetLevel();
+      if (isAnyKeyDown() && t >= 1) {
+        resetLevel();
+      }
+    } else if (winActive) {
+      winTime = winTime + rawDeltaTime;
+      const t = clamp(winTime, 0, 1);
+      const st = t ** 2;
+
+      ctx.save();
+      ctx.translate(
+        gameWidth / 2,
+        (st * gameHeight) / 2 - 100 + sin(time * 4) * 10
+      );
+      ctx.rotate(sin(time * 9) * 0.1);
+      drawTextCenter(0, 0, "YOU WIN", "#ff3", 24);
+      ctx.restore();
+
+      drawTextCenter(
+        gameWidth / 2,
+        gameHeight / 2 + 100 + ((1 - st) * gameHeight) / 2,
+        "PRESS ANY KEY TO CONTINUE",
+        "#fff",
+        15
+      );
+
+      if (isAnyKeyDown() && t >= 1) {
+        resetLevel();
+      }
     }
   }
 
@@ -1070,8 +1117,8 @@ requestAnimationFrame(update);
 
 const drawProjectile = (proj: Projectile) => {
   const startScale = min(1, proj.time * 8) ** 2;
+  ctx.save();
   if (proj.gfx === CharItem.Cross) {
-    ctx.save();
     ctx.translate(proj.x, proj.y * WORLD_SCALE_Y - 8);
     ctx.scale(
       startScale * (1 + sin(proj.time * 13) / 8),
@@ -1084,9 +1131,30 @@ const drawProjectile = (proj: Projectile) => {
     ctx.moveTo(0, -proj.radius);
     ctx.lineTo(0, proj.radius);
     ctx.strokeStyle = "#CFF";
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 1;
     ctx.stroke();
-    ctx.restore();
+  } else if (proj.gfx === CharItem.Axe) {
+    ctx.translate(proj.x, proj.y * WORLD_SCALE_Y - 6);
+    ctx.scale(
+      1.5 * Math.sign(proj.vx) * startScale * (1 + sin(proj.time * 13) / 8),
+      1.5 * startScale * (1 + cos(proj.time * 19) / 8)
+    );
+    ctx.rotate(proj.time * 8);
+    ctx.beginPath();
+    ctx.moveTo(-proj.radius, -1);
+    ctx.lineTo(proj.radius / 2, 0);
+    ctx.lineTo(proj.radius / 2, 2);
+    ctx.quadraticCurveTo(proj.radius / 4, 3, 0, 2);
+    // ctx.lineTo(0, 2);
+    ctx.lineTo(0, 0);
+    ctx.closePath();
+    // ctx.arc(proj.radius / 2, 0, proj.radius / 2, PI, TAU, true);
+    // ctx.roundRect(0, 0, proj.radius / 2, 2, 0.5);
+    ctx.fillStyle = "#C66";
+    ctx.strokeStyle = "#621";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fill();
   } else if (proj.gfx === CharItem.Flames) {
     const sc = proj.radius / 6;
     {
@@ -1145,7 +1213,6 @@ const drawProjectile = (proj: Projectile) => {
     // ctx.stroke();
     // ctx.restore();
   } else if (proj.gfx === CharItem.Lightning) {
-    ctx.save();
     ctx.translate(proj.x, proj.y * WORLD_SCALE_Y);
     ctx.scale(
       startScale * (1 + sin(proj.time * 13) / 8),
@@ -1166,9 +1233,7 @@ const drawProjectile = (proj: Projectile) => {
       ctx.lineTo(lx * i ** 8 + 2 * (random() - 0.5), ly);
     }
     ctx.stroke();
-    ctx.restore();
   } else if (proj.gfx === CharItem.MilkGun) {
-    ctx.save();
     ctx.translate(proj.x, proj.y * WORLD_SCALE_Y - proj.radius * 2);
     ctx.scale(
       startScale * (1 + sin(proj.time * 13) / 8),
@@ -1180,9 +1245,7 @@ const drawProjectile = (proj: Projectile) => {
     ctx.fillStyle = "#CEF";
     ctx.fill();
     ctx.stroke();
-    ctx.restore();
   } else if (proj.gfx === CharItem.Knife) {
-    ctx.save();
     ctx.translate(proj.x, proj.y * WORLD_SCALE_Y - proj.radius * 2);
     ctx.scale(
       startScale * (1 + sin(proj.time * 13) / 8),
@@ -1194,9 +1257,14 @@ const drawProjectile = (proj: Projectile) => {
     ctx.lineTo(proj.radius, 0);
     ctx.strokeStyle = "#CFF";
     ctx.stroke();
-    ctx.restore();
+    ctx.beginPath();
+    ctx.moveTo(-proj.radius / 2, -1);
+    ctx.lineTo(-proj.radius / 2, 1);
+    // ctx.moveTo(-proj.radius, 0);
+    // ctx.lineTo(-proj.radius / 2, 0);
+    ctx.strokeStyle = "#6CC";
+    ctx.stroke();
   } else if (proj.gfx === CharItem.Bible) {
-    ctx.save();
     ctx.translate(proj.x, proj.y * WORLD_SCALE_Y - proj.radius * 2);
     ctx.scale(
       startScale * (1 + sin(proj.time * 13) / 8),
@@ -1208,8 +1276,8 @@ const drawProjectile = (proj: Projectile) => {
     ctx.fillStyle = "#779";
     ctx.fill();
     ctx.stroke();
-    ctx.restore();
   }
+  ctx.restore();
 };
 
 const drawEnemy = (enemy: Enemy) => {
@@ -1715,7 +1783,6 @@ const updateWeapons = () => {
         } else if (wpn === CharItem.Cross) {
           if (slot.burstTimer < 0 && slot.burstClip) {
             const radius = 5 * modDamageArea;
-            const d = random() ** 0.1 * radius;
             const a = random() * TAU;
             projectiles.push({
               type: EntityType.Projectile,
@@ -1735,6 +1802,33 @@ const updateWeapons = () => {
               shadowSize: radius,
               visible: 1,
               gfx: CharItem.Cross,
+            });
+            playSound_noise();
+            --slot.burstClip;
+            slot.burstTimer = 1;
+          }
+        } else if (wpn === CharItem.Axe) {
+          if (slot.burstTimer < 0 && slot.burstClip) {
+            const radius = 5 * modDamageArea;
+            const a = -PI / 4 - (random() * PI) / 2;
+            projectiles.push({
+              type: EntityType.Projectile,
+              x: cat.x + (cat.radius + radius) * cos(a),
+              y: cat.y + (cat.radius + radius) * sin(a),
+              vx: cat.vx + 200 * bulletSpeed * cos(a),
+              vy: cat.vy + 200 * bulletSpeed * sin(a),
+              radius: radius,
+              damageRadius: radius,
+              damage: damage,
+              time: 0,
+              timeMax: 3,
+              timer: 0,
+              period: 0.3,
+              damageCount: 100,
+              damageRepeat: 100,
+              shadowSize: radius,
+              visible: 1,
+              gfx: CharItem.Axe,
             });
             playSound_noise();
             --slot.burstClip;
@@ -2078,6 +2172,13 @@ const updateWeapons = () => {
   }
 };
 
+const win = () => {
+  winActive = 1;
+  for (const enemy of enemies) {
+    hitEnemy(enemy, enemy.hp);
+  }
+};
+
 const handleCheats = () => {
   if (keyboardDown["Digit1"]) {
     addCatXp(1);
@@ -2095,6 +2196,8 @@ const handleCheats = () => {
     resetLevel();
   } else if (keyboardDown["Digit6"]) {
     hitCat(100);
+  } else if (keyboardDown["Digit7"]) {
+    win();
   } else if (keyboardDown["Digit0"]) {
     for (let i = 0; i < 50; ++i) {
       const a = random() * TAU;

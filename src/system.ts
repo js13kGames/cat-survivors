@@ -45,6 +45,9 @@ document.onkeyup = (e) => {
   keyboardUp[e.code] = 1;
 };
 
+export const isAnyKeyDown = () =>
+  pointerDown || Object.keys(keyboardDown).length;
+
 export const beginFrame = (_t: number) => {
   // if (_t - rawTime < 1 / 60) return 1;
   prevTime = rawTime;
