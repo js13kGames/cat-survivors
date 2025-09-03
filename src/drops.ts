@@ -3,7 +3,7 @@ import { drawChest } from "./draw";
 import { DropItem, EntityType, type Drop, type Entity } from "./entity_type";
 import { ctx, time } from "./system";
 import { cos, PI, random, sin, TAU } from "./math";
-import { bwColor } from "./utils";
+import { bwColor } from "./colors";
 import { drops } from "./entities";
 
 export const drawDrop = (drop: Drop) => {

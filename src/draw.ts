@@ -1,7 +1,11 @@
 import { WORLD_SCALE_Y } from "./const";
 import { ctx, time } from "./system";
 import { sin, TAU } from "./math";
-import { bwColor } from "./utils";
+import { bwColor, COLORS } from "./colors";
+import { css_rgba } from "./utils";
+
+export const setFillColor = (id: number, alpha?: number) =>
+  (ctx.fillStyle = css_rgba(COLORS[id], alpha));
 
 export const drawChest = () => {
   const j = sin(time * 8);

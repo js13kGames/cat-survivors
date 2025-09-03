@@ -36,18 +36,20 @@ export const drawTextParticles = () => {
   for (let i = 0; i < textParticles.length; ++i) {
     const p = textParticles[i];
     p.t -= dt * 2;
-    if (p.t > 0 && testVisible(p.x, p.y * WORLD_SCALE_Y, 10)) {
-      const bb = 1 - p.t;
-      const bb2 = sin(bb * PI);
-      ctx.save();
-      const tt = 1 - p.t ** 3;
-      ctx.translate(p.x + p.dx * tt, p.y * WORLD_SCALE_Y - 10 + p.dy * tt);
-      ctx.rotate(bb * p.r);
-      ctx.scale(bb2, bb2);
-      ctx.strokeText(p.text, 0.4, 0.4);
-      ctx.fillStyle = p.color;
-      ctx.fillText(p.text, 0, 0);
-      ctx.restore();
+    if (p.t > 0) {
+      if (testVisible(p.x, p.y * WORLD_SCALE_Y, 10)) {
+        const bb = 1 - p.t;
+        const bb2 = sin(bb * PI);
+        ctx.save();
+        const tt = 1 - p.t ** 3;
+        ctx.translate(p.x + p.dx * tt, p.y * WORLD_SCALE_Y - 10 + p.dy * tt);
+        ctx.rotate(bb * p.r);
+        ctx.scale(bb2, bb2);
+        ctx.strokeText(p.text, 0.4, 0.4);
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.text, 0, 0);
+        ctx.restore();
+      }
     } else {
       textParticles.splice(i--, 1);
     }

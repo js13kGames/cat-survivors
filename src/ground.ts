@@ -4,7 +4,7 @@ import { nextFloat, nextInt, setSeed } from "./rnd";
 import { ctx } from "./system";
 import { cos, sin, TAU } from "./math";
 import { color_ground_dark } from "./colors";
-import { css_rgb, lerp_rgb } from "./utils";
+import { css_rgba, lerp_rgb } from "./utils";
 
 export const drawGround = () => {
   let x0 = visibleX0 >> 4;
@@ -51,7 +51,7 @@ const drawFlower = (x: number, y: number) => {
   ctx.rotate((nextFloat() - 0.5) / 2);
   const s = 1 + nextFloat() / 2;
   ctx.scale(s, s * 0.6);
-  ctx.fillStyle = css_rgb(lerp_rgb(0xffffff, 0x667722, 0.5));
+  ctx.fillStyle = css_rgba(lerp_rgb(0xffffff, 0x667722, 0.5));
   for (let i = 0; i < 6; ++i) {
     ctx.beginPath();
     ctx.ellipse(
@@ -67,7 +67,7 @@ const drawFlower = (x: number, y: number) => {
   }
   ctx.beginPath();
   ctx.ellipse(0, 0, 1, 1, 0, 0, TAU);
-  ctx.fillStyle = css_rgb(lerp_rgb(0xff7700, 0x667722, 0.5));
+  ctx.fillStyle = css_rgba(lerp_rgb(0xff7700, 0x667722, 0.5));
   ctx.fill();
   ctx.restore();
 };

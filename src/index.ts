@@ -15,6 +15,7 @@ import {
   visibleY1,
 } from "./camera";
 import {
+  bwColor,
   color_debug_red,
   color_ground,
   color_shadows,
@@ -88,7 +89,7 @@ import {
   sin,
   TAU,
 } from "./math";
-import { bwColor, clamp, easeQuadOut, formatMMSS, lerp, reach } from "./utils";
+import { clamp, easeQuadOut, formatMMSS, lerp, reach } from "./utils";
 import { drawVPad, updateVPad, vpadDirX, vpadDirY } from "./vpad";
 import {
   cat,
@@ -2023,7 +2024,7 @@ const updateWeapons = () => {
               y: cat.y * WORLD_SCALE_Y,
               vx: cat.vx + dir * baseSpeed,
               vy: cat.vy + 0,
-              r: random() * TAU,
+              r: 0,
               va: 1,
               t: 0,
               scale: radius / 3,

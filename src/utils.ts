@@ -24,9 +24,6 @@ export const shuffle = <T>(array: T[]): void => {
   }
 };
 
-export const bwColor = (t: number) =>
-  "#" + ((t * 16) | 0).toString(16).repeat(3);
-
 export const easeQuadOut = (t: number) => t * (2 - t);
 
 export const lerp_rgb = (a: number, b: number, t: number) =>
@@ -34,7 +31,10 @@ export const lerp_rgb = (a: number, b: number, t: number) =>
   (lerp((a >> 8) & 0xff, (b >> 8) & 0xff, t) << 8) |
   lerp(a & 0xff, b & 0xff, t);
 
-export const css_rgb = (x: number) => "#" + x.toString(16).padStart(6, "0");
+export const css_rgba = (color: number, alpha: number = 1) =>
+  `rgba(${(color >> 16) & 0xff},${(color >> 8) & 0xff},${
+    color & 0xff
+  },${alpha})`;
 
 export const formatMMSS = (seconds: number) =>
   [seconds / 60, seconds % 60].map((x) => (x < 10 ? "0" : "") + (x | 0))
