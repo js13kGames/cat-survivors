@@ -1,216 +1,259 @@
-import { max, min, random } from "./math";
+// realtime_drums_chords.ts
 import { audioContext } from "./zzfx";
+import { random, min, max } from "./math";
 
-let mainGain: GainNode;
-let isPlaying = false;
-let beat = 0;
-let intensity = 0.3;
-let sequencePos = 0;
-let currentChord = 0;
-
-mainGain = audioContext.createGain();
-mainGain.gain.value = 0.1;
+/* =========================
+   AUDIO NODES
+   ========================= */
+const mainGain = audioContext.createGain();
+mainGain.gain.value = 0.05;
 mainGain.connect(audioContext.destination);
-// Note frequency calculation
-const noteFreq = (n: number) => 440 * 2 ** (n / 12);
 
-// Note indices for different parts (relative to A4)
-const chordProgressions = [
-  [0, 3, 7], // Am
-  [5, 8, 12], // Dm
-  [7, 10, 14], // Em
-  [3, 7, 10], // C
-];
-const melodySequence = [
-  0, 2, 3, 5, 7, 5, 3, 2, 0, -2, 0, 2, 3, 5, 7, 8, 7, 5, 3, 2,
-];
+// Chord filter
+const chordOut = audioContext.createBiquadFilter();
+chordOut.type = "lowpass";
+chordOut.frequency.value = 500;
+chordOut.connect(mainGain);
 
-// Start the music
+const bassOut = audioContext.createGain();
+bassOut.gain.value = 0.7;
+bassOut.connect(mainGain);
+
+/* =========================
+   STATE
+   ========================= */
+let isPlaying = false;
+let tempo = 120; // BPM
+const subdivisionsPerBeat = 4; // 16th notes
+const subdivisionsPerBar = 4 * subdivisionsPerBeat; // 16 per bar
+let nextNoteTime = 0;
+let barIndex = 0;
+let subdivisionIndex = 0;
+let schedulerHandle: number | null = null;
+let lookahead = 0.3; // schedule 0.3s ahead
+
+/* =========================
+   SCALES / CHORDS
+   ========================= */
+const aMinor = [0, 2, 3, 5, 7, 8, 10];
+// const aMinor = [2, 4, 6, 7, 9, 11, 12];
+
+const noteFreq = (semitonesFromA4: number) => 440 * 2 ** (semitonesFromA4 / 12);
+
+const getScaleNote = (scaleIdx: number, octave = 0) =>
+  aMinor[scaleIdx % aMinor.length] + 12 * ((scaleIdx / aMinor.length) | 0);
+
+const triadSemis = (rootScaleIdx: number) => {
+  return [
+    getScaleNote(rootScaleIdx),
+    getScaleNote(rootScaleIdx + 2),
+    getScaleNote(rootScaleIdx + 6),
+    getScaleNote(rootScaleIdx + 4),
+  ];
+};
+
+// Chord progression per bar
+let progression = [0, 3, 4, 2]; // A minor cycle
+let currentChordRoot = 0;
+/* =========================
+   DRUMS
+   ========================= */
+const makeNoise = (dur: number) => {
+  const buf = audioContext.createBuffer(
+    1,
+    audioContext.sampleRate * dur,
+    audioContext.sampleRate
+  );
+  const ch = buf.getChannelData(0);
+  for (let i = 0; i < ch.length; i++) ch[i] = random() * 2 - 1;
+  const src = audioContext.createBufferSource();
+  src.buffer = buf;
+  return src;
+};
+
+const playKickAt = (t: number) => {
+  const osc = audioContext.createOscillator();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(135, t);
+  osc.frequency.exponentialRampToValueAtTime(0.001, t + 0.2);
+  const g = audioContext.createGain();
+  g.gain.setValueAtTime(0.8, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+  osc.connect(g);
+  g.connect(mainGain);
+  osc.start(t);
+  osc.stop(t + 0.3);
+};
+
+const playSnareAt = (t: number) => {
+  const src = makeNoise(0.2);
+  const fil = audioContext.createBiquadFilter();
+  fil.type = "highpass";
+  fil.frequency.value = 2000;
+  const g = audioContext.createGain();
+  g.gain.setValueAtTime(0.7, t);
+  g.gain.exponentialRampToValueAtTime(0.01, t + 0.15);
+  src.connect(fil);
+  fil.connect(g);
+  g.connect(mainGain);
+  src.start(t);
+  src.stop(t + 0.2);
+};
+
+const playHatAt = (t: number) => {
+  const src = makeNoise(0.12);
+  const fil = audioContext.createBiquadFilter();
+  fil.type = "highpass";
+  fil.frequency.value = 7000;
+  const g = audioContext.createGain();
+  g.gain.setValueAtTime(0.12, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+  src.connect(fil);
+  fil.connect(g);
+  g.connect(mainGain);
+  src.start(t);
+  src.stop(t + 0.08);
+};
+
+/* =========================
+   CHORDS
+   ========================= */
+const playChordAt = (t: number, chordSemis: number[], durBeats = 4) => {
+  const dur = (durBeats * 60) / tempo;
+  const ddd = 16;
+  // bass plays root
+  for (let i = 0; i < ddd; i++) {
+    if (
+      i === 0 ||
+      (random() > 0.2 &&
+        (kickPattern[drumPattern][i] || snarePattern[drumPattern][i]))
+    ) {
+      playBassAt(
+        t,
+        dur / ddd,
+        chordSemis[i > 0 || random() < i / ddd ? 0 : (1 + random() * 2) | 0]
+      );
+    }
+
+    if (i > 7 && i <= 10) {
+      t += dur / ddd;
+      continue;
+    }
+    // continue;
+    const s = chordSemis[i % chordSemis.length];
+    const osc = audioContext.createOscillator();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(noteFreq(s), t);
+    const g = audioContext.createGain();
+    g.gain.setValueAtTime(0.6, t);
+    // g.gain.linearRampToValueAtTime(0.9, t + dur / 16);
+    g.gain.exponentialRampToValueAtTime(0.01, t + dur / 8);
+    osc.connect(g);
+    g.connect(chordOut);
+    osc.start(t);
+    osc.stop(t + dur / 16);
+
+    t += dur / ddd;
+  }
+};
+
+/* =========================
+   PATTERNS
+   ========================= */
+// Simple 16th-note drum patterns
+let drumPattern = 0;
+
+const kickPattern = [
+  [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0],
+  [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1],
+];
+const snarePattern = [
+  [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1],
+  [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+];
+const hihatPattern = [Array(16).fill(1), Array(16).fill(1)]; // constant 16th hi-hats
+
+function generateProgression() {
+  const chordTransitions: { [key: number]: number[] } = [
+    [3, 4, 2], // i → iv, v, III
+    [0, 3], // ii° → i, iv
+    [3, 0, 5], // III → iv, i, VI
+    [0, 4, 5], // iv → i, v, VI
+    [0, 2, 5], // v → i, III, VI
+    [3, 4, 0], // VI → iv, v, i
+    [0, 2, 3], // VII → i, III, iv
+  ];
+  progression = [];
+  let cc = currentChordRoot;
+  for (let i = 0; i < 4; ++i) {
+    const nextOptions = chordTransitions[cc];
+    cc = nextOptions[(random() * nextOptions.length) | 0];
+    progression.push(cc);
+  }
+  return progression;
+}
+/* =========================
+   SCHEDULER
+   ========================= */
+const scheduleAhead = () => {
+  const now = audioContext.currentTime;
+  while (nextNoteTime < now + lookahead) {
+    // bar start
+    if (subdivisionIndex % subdivisionsPerBar === 0) {
+      currentChordRoot = progression[barIndex % progression.length];
+      const chordSemis = triadSemis(currentChordRoot);
+      playChordAt(nextNoteTime, chordSemis, 4);
+      barIndex++;
+      if (barIndex % 4 === 0 && random() > 0.7) {
+        generateProgression();
+        drumPattern = random() > 0.5 ? 0 : 1;
+      }
+    }
+
+    // drum hits
+    const subIdx = subdivisionIndex % subdivisionsPerBar;
+    const subTime = nextNoteTime;
+
+    if (kickPattern[drumPattern][subIdx]) playKickAt(subTime);
+    if (snarePattern[drumPattern][subIdx]) playSnareAt(subTime);
+    if (hihatPattern[drumPattern][subIdx]) playHatAt(subTime);
+
+    // advance
+    nextNoteTime += 60 / tempo / subdivisionsPerBeat;
+    subdivisionIndex++;
+  }
+};
+
+/* =========================
+   BASS
+   ========================= */
+const playBassAt = (t: number, dur: number, rootSemis: number) => {
+  const osc = audioContext.createOscillator();
+  osc.type = "sawtooth";
+  osc.frequency.setValueAtTime(noteFreq((rootSemis % 12) - 36), t); // two octaves down
+  const g = audioContext.createGain();
+  g.gain.setValueAtTime(1, t);
+  g.gain.exponentialRampToValueAtTime(1 / 2, t + dur);
+  osc.connect(g);
+  g.connect(bassOut);
+  osc.start(t);
+  osc.stop(t + dur);
+};
+
+/* =========================
+   PUBLIC API
+   ========================= */
 export const startMusic = () => {
   if (isPlaying) return;
   isPlaying = true;
-  beat = 0;
-  schedule();
+  barIndex = 0;
+  subdivisionIndex = 0;
+  nextNoteTime = audioContext.currentTime + 0.05;
+  schedulerHandle = window.setInterval(scheduleAhead, 25);
 };
 
-// Stop the music
-const stopMusic = () => {
-  isPlaying = false;
-};
-
-// Set intensity (0.1 to 1.0)
-const setIntensity = (value: number) => {
-  intensity = min(1, max(0.1, value));
-};
-
-// Schedule next events
-const schedule = () => {
+export const stop = () => {
   if (!isPlaying) return;
-
-  const now = audioContext.currentTime;
-  const tempo = 100 + intensity * 40;
-  const beatDuration = 60 / tempo;
-
-  // Change chord every 8 beats
-  if (beat % 8 === 0) {
-    currentChord = (currentChord + 1) % chordProgressions.length;
-  }
-
-  // Bass line (plays root of chord)
-  if (beat % 4 === 0) {
-    const rootNote = chordProgressions[currentChord][0];
-    playBass(now, beatDuration * 3.9, rootNote);
-  }
-
-  // Chord progression
-  if (beat % 8 === 0) {
-    playChord(now, beatDuration * 7.9);
-  }
-
-  // Melody
-  if (beat % 2 === 0) {
-    playMelody(now, beatDuration * 1.5);
-  }
-
-  // Counter-melody
-  if (beat % 4 === 2 && intensity > 0.6) {
-    playCounterMelody(now, beatDuration * 1.5);
-  }
-
-  // Arpeggios
-  if (beat % 4 === 0 && intensity > 0.4) {
-    playArpeggio(now, beatDuration * 0.9, 0);
-    playArpeggio(now + beatDuration * 1, beatDuration * 0.9, 0);
-    playArpeggio(now + beatDuration * 2, beatDuration * 0.9, 0);
-    //   playArpeggio(now + beatDuration * 3, beatDuration * 0.9, 3);
-  }
-
-  beat++;
-  setTimeout(() => schedule(), beatDuration * 500);
-};
-
-// Play bass note
-const playBass = (start: number, duration: number, rootNote: number) => {
-  const freq = noteFreq(rootNote - 24); // Two octaves down
-
-  const osc = audioContext.createOscillator();
-  osc.type = "sine";
-  osc.frequency.value = freq;
-
-  const gain = audioContext.createGain();
-  gain.gain.setValueAtTime(0.4, start);
-  gain.gain.exponentialRampToValueAtTime(0.01, start + duration);
-
-  osc.connect(gain);
-  gain.connect(mainGain);
-  osc.start(start);
-  osc.stop(start + duration);
-};
-
-// Play melody
-const playMelody = (start: number, duration: number) => {
-  // Add variation based on intensity
-  const variation = 0; // Math.random() < intensity * 0.3 ? (Math.random() < 0.5 ? 1 : 2) : 0;
-
-  const noteIndex = (sequencePos + variation) % melodySequence.length;
-  const noteValue = melodySequence[noteIndex];
-
-  const chordTone = chordProgressions[currentChord][beat % 3];
-
-  // Blend between melody sequence and chord tones
-  //   const finalNote = intensity > 0.7 ? (noteValue + chordTone) / 2 : noteValue;
-
-  const freq = noteFreq(noteValue);
-
-  const osc = audioContext.createOscillator();
-  osc.type = "sawtooth";
-  osc.frequency.value = freq;
-
-  const gain = audioContext.createGain();
-  gain.gain.setValueAtTime(0, start);
-  gain.gain.linearRampToValueAtTime(0.15, start + 0.05);
-  gain.gain.exponentialRampToValueAtTime(0.01, start + duration);
-
-  const filter = audioContext.createBiquadFilter();
-  filter.type = "lowpass";
-  filter.frequency.value = 1200 + intensity * 800;
-
-  osc.connect(filter);
-  filter.connect(gain);
-  gain.connect(mainGain);
-  osc.start(start);
-  osc.stop(start + duration);
-
-  // Move to next note in sequence
-  sequencePos = (sequencePos + 1) % melodySequence.length;
-};
-
-// Play chord
-const playChord = (start: number, duration: number) => {
-  const chord = chordProgressions[currentChord];
-
-  // Play each note of the chord
-  chord.forEach((note, index) => {
-    const freq = noteFreq(note);
-
-    const osc = audioContext.createOscillator();
-    osc.type = index === 0 ? "sine" : "triangle";
-    osc.frequency.value = freq;
-
-    const gain = audioContext.createGain();
-    gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(0.1, start + 0.1);
-    gain.gain.exponentialRampToValueAtTime(0.01, start + duration);
-
-    osc.connect(gain);
-    gain.connect(mainGain);
-    osc.start(start);
-    osc.stop(start + duration);
-  });
-};
-
-// Play counter melody
-const playCounterMelody = (start: number, duration: number) => {
-  const chord = chordProgressions[currentChord];
-  const noteIndex = (beat + sequencePos) % chord.length;
-  const noteValue = chord[noteIndex] + 12; // One octave up
-
-  const freq = noteFreq(noteValue);
-
-  const osc = audioContext.createOscillator();
-  osc.type = "triangle";
-  osc.frequency.value = freq;
-
-  const gain = audioContext.createGain();
-  gain.gain.setValueAtTime(0, start);
-  gain.gain.linearRampToValueAtTime(0.1, start + 0.1);
-  gain.gain.exponentialRampToValueAtTime(0.01, start + duration);
-
-  osc.connect(gain);
-  gain.connect(mainGain);
-  osc.start(start);
-  osc.stop(start + duration);
-};
-
-// Play arpeggio
-const playArpeggio = (start: number, duration: number, offset: number) => {
-  const chord = chordProgressions[currentChord];
-  const noteIndex = (beat + offset) % chord.length;
-  const noteValue = chord[noteIndex] + 12;
-
-  const freq = noteFreq(noteValue);
-
-  const osc = audioContext.createOscillator();
-  osc.type = "square";
-  osc.frequency.value = freq;
-
-  const gain = audioContext.createGain();
-  gain.gain.setValueAtTime(0, start);
-  gain.gain.linearRampToValueAtTime(0.08, start + 0.02);
-  gain.gain.exponentialRampToValueAtTime(0.01, start + duration);
-
-  osc.connect(gain);
-  gain.connect(mainGain);
-  osc.start(start);
-  osc.stop(start + duration);
+  isPlaying = false;
+  if (schedulerHandle) clearInterval(schedulerHandle);
 };
