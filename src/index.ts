@@ -106,6 +106,7 @@ import {
   projectiles,
 } from "./entities";
 import { ParticleType } from "./particle_types";
+import { startMusic } from "./music";
 
 // const svgText =
 //   '<svg xmlns="http://www.w3.org/2000/svg" width="47.4" height="40.65" viewBox="21 18.5 158 135.5"><path d="M25,50 l150,0 0,100 -150,0 z" stroke-width="4" stroke="black" fill="rgb(128,224,255)" fill-opacity="1" ></path><path shape-rendering="crispEdges" d="M25,50 L175,150 M25,150 L175,50" stroke-width="4" stroke="black" fill="black" ></path><g transform="translate(0,0)" stroke-width="4" stroke="black" fill="none" ><circle cx="100" cy="30" r="7.5" fill="black" ></circle><circle cx="70" cy="30" r="7.5" fill="black" ></circle><circle cx="130" cy="30" r="7.5" fill="black" ></circle></g></svg>';
@@ -312,6 +313,7 @@ const resetLevel = () => {
 };
 
 const startLevel = () => {
+  startMusic();
   timeToNextBoss = 60;
   timeGenerateEnemy = 0;
   timeToNextBox = 30;
