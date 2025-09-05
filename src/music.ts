@@ -5,19 +5,19 @@ import { random, min, max } from "./math";
 /* =========================
    AUDIO NODES
    ========================= */
-const mainGain = audioContext.createGain();
-mainGain.gain.value = 0.05;
-mainGain.connect(audioContext.destination);
+export const musicGain = audioContext.createGain();
+musicGain.gain.value = 0;
+musicGain.connect(audioContext.destination);
 
 // Chord filter
 const chordOut = audioContext.createBiquadFilter();
 chordOut.type = "lowpass";
 chordOut.frequency.value = 500;
-chordOut.connect(mainGain);
+chordOut.connect(musicGain);
 
 const bassOut = audioContext.createGain();
 bassOut.gain.value = 0.7;
-bassOut.connect(mainGain);
+bassOut.connect(musicGain);
 
 /* =========================
    STATE
@@ -80,7 +80,7 @@ const playKickAt = (t: number) => {
   g.gain.setValueAtTime(0.8, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
   osc.connect(g);
-  g.connect(mainGain);
+  g.connect(musicGain);
   osc.start(t);
   osc.stop(t + 0.3);
 };
@@ -95,7 +95,7 @@ const playSnareAt = (t: number) => {
   g.gain.exponentialRampToValueAtTime(0.01, t + 0.15);
   src.connect(fil);
   fil.connect(g);
-  g.connect(mainGain);
+  g.connect(musicGain);
   src.start(t);
   src.stop(t + 0.2);
 };
@@ -110,7 +110,7 @@ const playHatAt = (t: number) => {
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
   src.connect(fil);
   fil.connect(g);
-  g.connect(mainGain);
+  g.connect(musicGain);
   src.start(t);
   src.stop(t + 0.08);
 };
@@ -252,7 +252,7 @@ export const startMusic = () => {
   schedulerHandle = window.setInterval(scheduleAhead, 25);
 };
 
-export const stop = () => {
+export const stopMusic = () => {
   if (!isPlaying) return;
   isPlaying = false;
   if (schedulerHandle) clearInterval(schedulerHandle);

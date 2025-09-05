@@ -5,6 +5,7 @@ import {
   playSound_levelup2,
 } from "./sounds";
 import {
+  addLevelDebug,
   addStat,
   addXp,
   getStat,
@@ -157,7 +158,7 @@ const weaponUpgrades: number[][][] = [
   ],
   // Knife = 15,
   [
-    [1, 1, 1, 1, 1, 1],
+    [1, 0.3, 1, 1, 1, 1],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
@@ -181,11 +182,11 @@ const weaponUpgrades: number[][][] = [
   ],
   // Garlic = 18,
   [
-    [1, 1, 1, 1, 1, 1],
-    newWeaponUpgrade(WeaponStatKey.DamageArea, 0.1),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.1),
-    newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
-    newWeaponUpgrade(WeaponStatKey.DamageArea, 0.1),
+    [1, 0.2, 1, 1, 3, 1],
+    newWeaponUpgrade(WeaponStatKey.DamageArea, 0.2),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.5),
+    newWeaponUpgrade(WeaponStatKey.Damage, 0.3),
+    newWeaponUpgrade(WeaponStatKey.DamageArea, 0.2),
   ],
   // Bible = 19,
   [
@@ -252,7 +253,7 @@ const passiveEffectParams: [number, number, number][] = [
   // Regen = 9,
   [StatKey.Regen, 0, 1],
   // Magnet = 10,
-  [StatKey.MagnetRadius, 0, 0.2],
+  [StatKey.MagnetRadius, 0.2, 0],
   // Education = 11,
   [StatKey.Xp, 0.1, 0],
 ];
@@ -458,6 +459,34 @@ export const openLevelUp = (isNewItem: number) => {
       playSound_levelup2();
     }
   }
+};
+
+export const levelUpDebug = (isNewItem: number) => {
+  rolledUpgrades.length = 0;
+  for (let x = 0; x < 23; ++x) {
+    if (checkUpgradeIsFine(x)) {
+      rolledUpgrades.push(x);
+    }
+  }
+  if (!isNewItem) {
+    addLevelDebug();
+  }
+  if (level === 1) {
+    rolledUpgrades = rolledUpgrades.filter((x) => !getCharItemPassive(x));
+  }
+  shuffle(rolledUpgrades);
+  if (isNewItem) {
+    for (let i = 0; i < rolledUpgrades.length; ) {
+      const type = rolledUpgrades[i];
+      if (!slots.find((s) => s.type === type)) {
+        rolledUpgrades.splice(0, 1);
+        rolledUpgrades.push(type);
+      } else {
+        break;
+      }
+    }
+  }
+  pickCharItem(rolledUpgrades[0]);
 };
 
 export const levelUpScreen = (): void => {

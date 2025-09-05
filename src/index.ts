@@ -32,6 +32,7 @@ import {
   type Entity,
   DropItem,
   type Projectile,
+  type EntityBase,
 } from "./entity_type";
 import { drawGround } from "./ground";
 import { updateAndDrawParticles } from "./particles";
@@ -58,6 +59,7 @@ import {
   ctx,
   dt,
   endFrame,
+  frameIndex,
   gameHeight,
   gameWidth,
   isAnyKeyDown,
@@ -68,7 +70,13 @@ import {
   rawDeltaTime,
   time,
 } from "./system";
-import { addCatXp, levelUpScreen, openLevelUp, pickCharItem } from "./upgrade";
+import {
+  addCatXp,
+  levelUpDebug,
+  levelUpScreen,
+  openLevelUp,
+  pickCharItem,
+} from "./upgrade";
 import {
   CharItem,
   CharItem_Icons,
@@ -106,8 +114,8 @@ import {
   projectiles,
 } from "./entities";
 import { ParticleType } from "./particle_types";
-import { startMusic } from "./music";
-startMusic();
+import { musicGain, startMusic, stopMusic } from "./music";
+import { audioContext } from "./zzfx";
 
 // const svgText =
 //   '<svg xmlns="http://www.w3.org/2000/svg" width="47.4" height="40.65" viewBox="21 18.5 158 135.5"><path d="M25,50 l150,0 0,100 -150,0 z" stroke-width="4" stroke="black" fill="rgb(128,224,255)" fill-opacity="1" ></path><path shape-rendering="crispEdges" d="M25,50 L175,150 M25,150 L175,50" stroke-width="4" stroke="black" fill="black" ></path><g transform="translate(0,0)" stroke-width="4" stroke="black" fill="none" ><circle cx="100" cy="30" r="7.5" fill="black" ></circle><circle cx="70" cy="30" r="7.5" fill="black" ></circle><circle cx="130" cy="30" r="7.5" fill="black" ></circle></g></svg>';
@@ -314,7 +322,8 @@ const resetLevel = () => {
 };
 
 const startLevel = () => {
-  // startMusic();
+  startMusic();
+  musicGain.gain.linearRampToValueAtTime(0.05, audioContext.currentTime + 10);
   timeToNextBoss = 60;
   timeGenerateEnemy = 0;
   timeToNextBox = 30;
@@ -410,12 +419,6 @@ const updateHitCounter = (entity: Entity) => {
 };
 
 const updateCat = () => {
-  const dhp = getStat(StatKey.Hp) - cat.hpMax;
-  if (dhp > 0) {
-    cat.hpMax += dhp;
-    cat.hp += dhp;
-  }
-  cat.hp = min(cat.hpMax, cat.hp + dt * getStat(StatKey.Regen));
   updateHitCounter(cat);
   cat.wobble = reach(cat.wobble, 0, dt * 4);
 
@@ -423,6 +426,14 @@ const updateCat = () => {
     catMoveDirection = (sin(time * PI) * PI) / 6 + PI / 4;
     catMoveSpeed = 1;
   } else if (cat.hp > 0) {
+    // update hp
+    const dhp = getStat(StatKey.Hp) - cat.hpMax;
+    if (dhp > 0) {
+      cat.hpMax += dhp;
+      cat.hp += dhp;
+    }
+    cat.hp = min(cat.hpMax, cat.hp + dt * getStat(StatKey.Regen));
+
     if (!winActive) {
       const kdx =
         (keyboardIsDown["ArrowRight"] | keyboardIsDown["KeyD"]) -
@@ -441,7 +452,24 @@ const updateCat = () => {
       catMoveSpeed = 0;
     }
   } else {
+    const c = (cat.deadTime ** 2 * 8) | 0;
     cat.deadTime += dt;
+    if (c != ((cat.deadTime ** 2 * 8) | 0) && c < 8) {
+      cat.hit = 1;
+      catMoveDirection = random() * PI;
+      cat.x1 += (random() - 0.5) * 50;
+      cat.y1 += (random() - 0.5) * 50;
+      playSound_hit();
+      playSound_kick();
+      playSound_noise();
+      shakeCamera(1);
+      splatHitParticles(cat, "#fff", 5);
+      if (c === 7) {
+        const a = random() * TAU;
+        cat.vx = 200 * cos(a);
+        cat.vy = 200 * sin(a);
+      }
+    }
   }
 
   const moveVelocity = getStat(StatKey.MoveSpeed) * catMoveSpeed;
@@ -615,8 +643,8 @@ const checkBodyCollision = (a: Entity, b: Entity) => {
 
 const drawCat = (cat: Cat) => {
   const color = bwColor(easeQuadOut(cat.hit));
-  const deadState = min(1, 2 * cat.deadTime);
-  const z = -20 * abs(sin(deadState * TAU)) * (1 - deadState) + deadState * 5;
+  const deadState = clamp(1.5 * (cat.deadTime - 1), 0, 1);
+  const z = -40 * abs(sin(deadState * TAU)) * (1 - deadState) + deadState * 5;
   const move = -cos(catMoveDirection);
   const moveVelocity = getStat(StatKey.MoveSpeed) * catMoveSpeed;
   const moveX = cos(catMoveDirection) * moveVelocity;
@@ -667,23 +695,14 @@ const drawCat = (cat: Cat) => {
     ctx.stroke();
   }
 
-  // ctx.beginPath();
-  // ctx.moveTo((time % 2) - 5, 12.5);
-  // ctx.quadraticCurveTo(5, 12.5, 10, 12.5);
-  // ctx.strokeStyle = "black";
-  // ctx.lineWidth = 5;
-  // ctx.stroke();
-
-  //ctx.stroke()
-
   {
     ctx.beginPath();
 
     const df = PI / 2;
     const handsUp = deadState * 2;
     const handsUpX = deadState * 4;
-    const mx = (-moveX * catMoveSpeed) / 2;
-    const my = 3 * catMoveSpeed;
+    const mx = (1 - deadState) * (-0.5 * moveX * catMoveSpeed);
+    const my = (1 - deadState) * 3 * catMoveSpeed;
     const mt = time * 8 * moveVelocity;
     let c1 = -handsUpX + mx * cos(mt);
     let c2 = my * sin(mt);
@@ -726,7 +745,7 @@ const drawCat = (cat: Cat) => {
 
   if (moveY >= 0) {
     const off = move * 2;
-    if (cat.hp > 0) {
+    if (cat.deadTime < 1 && cat.hit < 0.3) {
       ctx.fillStyle = "white";
       ctx.beginPath();
       ctx.arc(3 - off, 5, 2, 0, TAU);
@@ -741,14 +760,14 @@ const drawCat = (cat: Cat) => {
       ctx.beginPath();
       ctx.lineWidth = 1;
       ctx.strokeStyle = "#fff";
-      ctx.moveTo(-2.5 - off - 1, 6 - 1);
-      ctx.lineTo(-2.5 - off + 1, 6 + 1);
-      ctx.moveTo(-2.5 - off + 1, 6 - 1);
-      ctx.lineTo(-2.5 - off - 1, 6 + 1);
-      ctx.moveTo(2.5 - off - 1, 6 - 1);
-      ctx.lineTo(2.5 - off + 1, 6 + 1);
-      ctx.moveTo(2.5 - off + 1, 6 - 1);
-      ctx.lineTo(2.5 - off - 1, 6 + 1);
+      ctx.moveTo(-2.5 - off - 1, 5 - 1);
+      ctx.lineTo(-2.5 - off + 1, 5 + 1);
+      ctx.moveTo(-2.5 - off + 1, 5 - 1);
+      ctx.lineTo(-2.5 - off - 1, 5 + 1);
+      ctx.moveTo(2.5 - off - 1, 5 - 1);
+      ctx.lineTo(2.5 - off + 1, 5 + 1);
+      ctx.moveTo(2.5 - off + 1, 5 - 1);
+      ctx.lineTo(2.5 - off - 1, 5 + 1);
       ctx.stroke();
     }
 
@@ -758,7 +777,7 @@ const drawCat = (cat: Cat) => {
     // ctx.lineCap = "round";
     // ctx.strokeStyle = "pink";
     // ctx.moveTo(-1.5 - off, 11 - 2);
-    // ctx.quadraticCurveTo(-1 - off, 12 - 2, 0 - off, 10 - 2);
+    // ctx.quadraticCurveTo(-1 - off, 12 - 2, 0 - off, 10 - 3);
     // ctx.quadraticCurveTo(1 - off, 12 - 2, 1.5 - off, 11 - 2);
     // ctx.stroke();
 
@@ -875,6 +894,7 @@ let update = (_T: number) => {
 
     proj.timer -= dt;
     if (proj.timer <= 0) {
+      let damaged = false;
       for (let j = 0; j < enemies.length; ++j) {
         const enemy = enemies[j];
         if (
@@ -887,13 +907,15 @@ let update = (_T: number) => {
             proj.time = proj.timeMax;
             break;
           }
-          --proj.damageRepeat;
-          if (!proj.damageRepeat) {
-            proj.time = proj.timeMax;
-            break;
-          }
-          proj.timer = proj.period;
+          damaged = true;
         }
+      }
+      if (damaged) {
+        --proj.damageRepeat;
+        if (!proj.damageRepeat) {
+          proj.time = proj.timeMax;
+        }
+        proj.timer = proj.period;
       }
     }
     if (proj.time >= proj.timeMax) {
@@ -930,7 +952,7 @@ let update = (_T: number) => {
   let scale = lerp(
     lerp(2, 4, mainMenuTime ** 2),
     4,
-    1 - (1 - clamp(cat.deadTime / 2, 0, 1)) ** 3
+    clamp((cat.deadTime * (1 + cat.hit / 4)) ** 2, 0, 1)
   );
   beginCamera(cat.x0, cat.y0 * WORLD_SCALE_Y, scale);
 
@@ -948,13 +970,13 @@ let update = (_T: number) => {
       visibleY1 - visibleY0
     );
   } else if (cat.deadTime > 0) {
-    const t = clamp(cat.deadTime / 2, 0, 1);
+    const t = lerp(clamp(cat.deadTime / 2, 0, 1), 1, cat.hit);
     ctx.fillStyle = "rgba(0,0,0," + 0.8 * t ** 2 + ")";
     ctx.fillRect(
-      visibleX0,
-      visibleY0,
-      visibleX1 - visibleX0,
-      visibleY1 - visibleY0
+      visibleX0 - 10,
+      visibleY0 - 10,
+      visibleX1 - visibleX0 + 20,
+      visibleY1 - visibleY0 + 20
     );
   }
 
@@ -1637,17 +1659,15 @@ const hitCat = (damage: number) => {
     } else if (random() < getStat(StatKey.Luck)) {
       addTextParticle(cat.x, cat.y, "MISS", "#ccc");
     } else {
-      cat.hp = max(0, cat.hp - max(0, damage));
+      cat.hp = max(0, cat.hp - damage);
       cat.hit = 1;
       shakeCamera(1);
       addTextParticle(cat.x, cat.y, "" + damage, "#900");
+      playSound_hit();
       if (!cat.hp) {
-        cat.wobble = 1;
-        shakeCamera(3);
-        cat.vx = (0.5 - random()) * 500;
-        cat.vy = (0.5 - random()) * 500;
-      } else {
-        playSound_hit();
+        stopMusic();
+        musicGain.gain.value = 0;
+        playSound_noise();
       }
     }
   } else {
@@ -1655,6 +1675,25 @@ const hitCat = (damage: number) => {
   }
 };
 
+const splatHitParticles = (obj: EntityBase, color: string, n: number) => {
+  for (let i = 0; i < n; ++i) {
+    const d = random() ** 0.5 * 100;
+    const a = random() * TAU;
+    overlayParticles.push({
+      type: ParticleType.RoundSpark,
+      x: obj.x,
+      y: obj.y * WORLD_SCALE_Y - obj.radius,
+      vx: d * cos(a),
+      vy: d * sin(a) * WORLD_SCALE_Y,
+      r: 0,
+      va: 1,
+      t: 0,
+      maxTime: 0.05 + 0.3 * random(),
+      color: color,
+      damp: 1,
+    });
+  }
+};
 const hitEnemy = (enemy: Enemy, damage: number) => {
   enemy.hp = max(0, enemy.hp - damage);
   enemy.hit = 1;
@@ -1665,23 +1704,11 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
   }
 
   addTextParticle(enemy.x, enemy.y, "" + (damage | 0), "#fff");
-  for (let i = 0; i < 10; ++i) {
-    const d = random() ** 0.5 * 100;
-    const a = random() * TAU;
-    overlayParticles.push({
-      type: ParticleType.RoundSpark,
-      x: enemy.x,
-      y: enemy.y * WORLD_SCALE_Y - enemy.radius * 0.25,
-      vx: d * cos(a),
-      vy: d * sin(a) * WORLD_SCALE_Y,
-      r: random() * TAU,
-      va: 1,
-      t: 0,
-      maxTime: 0.05 + 0.3 * random(),
-      color: enemy.enemyType === EnemyType.Box ? "#ccc" : "#930",
-      damp: 1,
-    });
-  }
+  splatHitParticles(
+    enemy,
+    enemy.enemyType === EnemyType.Box ? "#ccc" : "#930",
+    10
+  );
   if (!enemy.hp) {
     if (enemy.enemyType === EnemyType.Box) {
       if (random() < 0.8 && cat.hp < cat.hpMax) {
@@ -1757,7 +1784,7 @@ const updateWeapons = () => {
           slot.attackTimer = 1;
         }
         slot.animation += dt;
-        slot.burstTimer -= 8 * dt * slot.stats[WeaponStatKey.BurstSpeed];
+        slot.burstTimer -= 4 * dt * slot.stats[WeaponStatKey.BurstSpeed];
         if (wpn === CharItem.Claws) {
           const enemy =
             nearestEnemies[max(0, nearestEnemies.length - slot.burstClip)];
@@ -1841,24 +1868,26 @@ const updateWeapons = () => {
           const radius = 20 * modDamageArea;
           if (slot.animation > 0.01) {
             slot.animation = 0;
-            const d = random() ** 0.1 * radius;
-            const a = random() * TAU;
-            const dx = d * cos(a);
-            const dy = d * sin(a);
-            groundParticles.push({
-              type: ParticleType.Smoke,
-              x: cat.x + dx,
-              y: (cat.y + dy) * WORLD_SCALE_Y,
-              vx: 0,
-              vy: -10 * random(),
-              r: random() * TAU,
-              t: 0,
-              maxTime: 0.5 + 0.5 * random(),
-              color: "#fef",
-              damp: 1,
-              scale: 0.2,
-              va: 0,
-            });
+            for (let i = 0; i < slot.level + 1; ++i) {
+              const d = random() ** 0.2 * radius;
+              const a = random() * TAU;
+              const dx = d * cos(a);
+              const dy = d * sin(a);
+              groundParticles.push({
+                type: ParticleType.Smoke,
+                x: cat.x + dx,
+                y: (cat.y + dy) * WORLD_SCALE_Y,
+                vx: 0,
+                vy: -10 * random(),
+                r: 0,
+                t: 0,
+                maxTime: 0.5 + 0.5 * random(),
+                color: "#c96",
+                damp: 0,
+                scale: random() * 0.2 + 0.2,
+                va: 0,
+              });
+            }
           }
           if (slot.burstTimer < 0 && slot.burstClip) {
             projectiles.push({
@@ -1871,11 +1900,11 @@ const updateWeapons = () => {
               damageRadius: radius,
               damage: damage,
               time: 0,
-              timeMax: 1,
+              timeMax: 0.01,
               timer: 0,
-              period: 0.3,
+              period: 0,
               damageCount: 100,
-              damageRepeat: 100,
+              damageRepeat: 1,
               shadowSize: radius,
               visible: 0,
               gfx: CharItem.Garlic,
@@ -1885,9 +1914,8 @@ const updateWeapons = () => {
                 rotation: 0,
               },
             });
-            playSound_noise();
             slot.burstClip = 0;
-            slot.burstTimer = 1;
+            slot.burstTimer = 0;
           }
         } else if (wpn === CharItem.SantaWater) {
           const radius = 5 * modDamageArea;
@@ -1947,8 +1975,12 @@ const updateWeapons = () => {
 
               projectiles.push({
                 type: EntityType.Projectile,
-                x: cat.x + (15 * (enemy.x - cat.x)) / enemy.distanceToPlayer,
-                y: cat.y + (15 * (enemy.y - cat.y)) / enemy.distanceToPlayer,
+                x:
+                  cat.x +
+                  (cat.radius * (enemy.x - cat.x)) / enemy.distanceToPlayer,
+                y:
+                  cat.y +
+                  (cat.radius * (enemy.y - cat.y)) / enemy.distanceToPlayer,
                 vx:
                   (100 * bulletSpeed * (enemy.x - cat.x)) /
                   enemy.distanceToPlayer,
@@ -2010,7 +2042,7 @@ const updateWeapons = () => {
               period: 0.5,
               damageCount: 100,
               damageRepeat: 100,
-              shadowSize: radius,
+              shadowSize: 0,
               visible: 1,
               gfx: CharItem.Lightning,
             });
@@ -2201,6 +2233,10 @@ const handleCheats = () => {
     hitCat(100);
   } else if (keyboardDown["Digit7"]) {
     win();
+  } else if (keyboardDown["Digit8"]) {
+    for (let i = 0; i < 30; ++i) {
+      levelUpDebug(+(i % 4 === 0));
+    }
   } else if (keyboardDown["Digit0"]) {
     for (let i = 0; i < 50; ++i) {
       const a = random() * TAU;

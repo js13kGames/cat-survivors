@@ -89,3 +89,7 @@ export const addXp = (count: number) => {
 };
 
 export const addFrag = () => ++frags;
+
+export const addLevelDebug = () => {
+  ++level;
+};
