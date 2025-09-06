@@ -22,6 +22,7 @@ export let gameHeight = 0;
 export let gameScale = 1;
 
 export let timeScale = 1;
+let gameSleepTimer = 0;
 
 export let keyboardIsDown: Record<string, number> = {};
 export let keyboardDown: Record<string, number> = {};
@@ -53,11 +54,16 @@ export const beginFrame = (_t: number) => {
   prevTime = rawTime;
   rawTime = _t;
   rawDeltaTime = rawTime - prevTime;
-  dt = rawDeltaTime * timeScale;
+  dt = gameSleepTimer > 0 ? 0.0001 : rawDeltaTime * timeScale;
   time += dt;
   ++frameIndex;
   ctx.reset();
   ctx.scale(gameScale, gameScale);
+  gameSleepTimer -= rawDeltaTime;
+};
+
+export const sleepGame = (time: number) => {
+  gameSleepTimer = time;
 };
 
 const resize = (

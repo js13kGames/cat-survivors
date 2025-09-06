@@ -68,6 +68,7 @@ import {
   pointerDown,
   pointerIsDown,
   rawDeltaTime,
+  sleepGame,
   time,
 } from "./system";
 import {
@@ -463,8 +464,10 @@ const updateCat = () => {
       playSound_kick();
       playSound_noise();
       shakeCamera(1);
+      sleepGame(0.1);
       splatHitParticles(cat, "#fff", 5);
       if (c === 7) {
+        sleepGame(0.3);
         const a = random() * TAU;
         cat.vx = 200 * cos(a);
         cat.vy = 200 * sin(a);
@@ -1664,10 +1667,12 @@ const hitCat = (damage: number) => {
       shakeCamera(1);
       addTextParticle(cat.x, cat.y, "" + damage, "#900");
       playSound_hit();
+      sleepGame(0.1);
       if (!cat.hp) {
         stopMusic();
         musicGain.gain.value = 0;
         playSound_noise();
+        sleepGame(0.2);
       }
     }
   } else {
