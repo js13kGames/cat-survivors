@@ -32,8 +32,8 @@ export const baseStats: number[] = [
   1,
   // luck
   0,
-  // SpeedMod
-  1,
+  // attack speed mod
+  0.5,
   // ExtraProjectiles
   0,
   // Armor

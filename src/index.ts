@@ -160,7 +160,7 @@ const spawnBox = (x: number, y: number) => {
 
 const getEnemyHpLevel = (diff: number) => {
   const p = (diff + 1) ** 2; // 1, 4, 9, 16
-  return 5 * p * (1 + 0.4 * (level + 1));
+  return 5 * p * (1 + (level + 1) / 5);
 };
 
 const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
@@ -415,7 +415,7 @@ const updateLevelProgress = () => {
 
 const updateHitCounter = (entity: Entity) => {
   if (entity.hit > 0) {
-    entity.hit = max(0, entity.hit - dt * 8);
+    entity.hit = max(0, entity.hit - rawDeltaTime * 8);
   }
 };
 
@@ -465,7 +465,24 @@ const updateCat = () => {
       playSound_noise();
       shakeCamera(1);
       sleepGame(0.1);
-      splatHitParticles(cat, "#fff", 5);
+      for (let i = 0; i < 30; ++i) {
+        const d = random() * 200;
+        const a = random() * TAU;
+        groundParticles.push({
+          type: ParticleType.RoundSpark,
+          x: cat.radius * cos(a) + cat.x,
+          y: (cat.radius * sin(a) + cat.y) * WORLD_SCALE_Y,
+          vx: d * cos(a),
+          vy: d * sin(a) * WORLD_SCALE_Y,
+          r: 0,
+          va: 1,
+          t: 0,
+          maxTime: 0.05 + 0.5 * random(),
+          color: "#000",
+          scale: 0.1 + 0.3 * random(),
+          damp: 9,
+        });
+      }
       if (c === 7) {
         sleepGame(0.3);
         const a = random() * TAU;
@@ -748,7 +765,7 @@ const drawCat = (cat: Cat) => {
 
   if (moveY >= 0) {
     const off = move * 2;
-    if (cat.deadTime < 1 && cat.hit < 0.3) {
+    if (cat.deadTime < 1 && !cat.hit) {
       ctx.fillStyle = "white";
       ctx.beginPath();
       ctx.arc(3 - off, 5, 2, 0, TAU);
@@ -1670,9 +1687,9 @@ const hitCat = (damage: number) => {
       sleepGame(0.1);
       if (!cat.hp) {
         stopMusic();
-        musicGain.gain.value = 0;
+        musicGain.gain.setValueAtTime(0, audioContext.currentTime);
         playSound_noise();
-        sleepGame(0.2);
+        sleepGame(1);
       }
     }
   } else {

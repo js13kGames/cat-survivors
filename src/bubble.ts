@@ -1,6 +1,6 @@
 import { testVisible } from "./camera";
 import { WORLD_SCALE_Y } from "./const";
-import { ctx, dt } from "./system";
+import { ctx, dt, rawDeltaTime } from "./system";
 import { PI, random, sin } from "./math";
 import { textParticles } from "./entities";
 
@@ -35,7 +35,7 @@ export const drawTextParticles = () => {
 
   for (let i = 0; i < textParticles.length; ++i) {
     const p = textParticles[i];
-    p.t -= dt * 2;
+    p.t -= rawDeltaTime * 2;
     if (p.t > 0) {
       if (testVisible(p.x, p.y * WORLD_SCALE_Y, 10)) {
         const bb = 1 - p.t;
