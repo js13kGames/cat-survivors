@@ -57,6 +57,7 @@ export interface Cat extends Entity {
   y3: number;
   hitRadius: number;
   wobble: number;
+  color: number;
 }
 
 export interface Enemy extends Entity {

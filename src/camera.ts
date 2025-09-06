@@ -1,4 +1,4 @@
-import { ctx, gameHeight, gameWidth, rawDeltaTime } from "./system";
+import { ctx, dt, gameHeight, gameWidth, rawDeltaTime } from "./system";
 import { max, random } from "./math";
 
 export let visibleX0 = 0;
@@ -17,7 +17,7 @@ export const beginCamera = (
   visibleX1 = x + hw / scale;
   visibleY0 = y - hh / scale;
   visibleY1 = y + hh / scale;
-  shakeTime = max(0, shakeTime - rawDeltaTime * 8);
+  shakeTime = max(0, shakeTime - dt * 8);
   ctx.save();
   ctx.translate(hw, hh);
   ctx.scale(scale, scale);

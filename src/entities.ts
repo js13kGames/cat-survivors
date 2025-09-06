@@ -8,6 +8,7 @@ export let drops: Drop[];
 export let enemies: Enemy[];
 export let projectiles: Projectile[];
 export let cat: Cat;
+export let cat2: Cat;
 
 export const initEntityArrays = () => {
   groundParticles = [];
@@ -39,7 +40,9 @@ export const initEntityArrays = () => {
     vx: 0,
     vy: 0,
     deadTime: 0,
+    color: 0,
   };
+  cat2 = { ...cat, color: 0xffffff, x: 20, y: 20, x1: 10 };
 };
 
 // temp arrays
@@ -49,4 +52,5 @@ export let objectsToDraw: EntityBase[];
 export const initTempArrays = () => {
   nearestEnemies = [];
   objectsToDraw = [cat];
+  // objectsToDraw = [cat, cat2];
 };

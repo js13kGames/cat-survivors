@@ -70,7 +70,7 @@ export const drawVPad = (open: number) => {
   const o = open * vPadOpen;
   if (o > 0) {
     ctx.save();
-    ctx.globalAlpha = o * 0.7;
+    ctx.globalAlpha = o * 0.3;
     ctx.beginPath();
     ctx.arc(vpadStartX, vpadStartY, vPadOpen * R1, 0, TAU);
     ctx.setLineDash([5, 5]);

@@ -1,10 +1,10 @@
 import { testVisible } from "./camera";
 import { WORLD_SCALE_Y } from "./const";
-import { ctx, dt, rawDeltaTime } from "./system";
+import { ctx, rawDeltaTime } from "./system";
 import { PI, random, sin } from "./math";
 import { textParticles } from "./entities";
 
-const getFontStyle = (sz: number) => "bold " + sz + "px monospace";
+const getFontStyle = (sz: number) => "bold " + sz + "px sans-serif";
 
 export const addTextParticle = (
   x: number,
@@ -65,11 +65,11 @@ export const drawText = (
 ) => {
   ctx.font = getFontStyle(size);
   ctx.textAlign = "left";
-  ctx.lineWidth = 3 * (size / 10);
+  ctx.lineWidth = 2 * (size / 10);
   ctx.lineJoin = "round";
   ctx.strokeStyle = "#000";
   ctx.fillStyle = color;
-  ctx.strokeText(text, x + 0.4, y + 0.4);
+  ctx.strokeText(text, x + 0.2, y + 0.2);
   ctx.fillText(text, x, y);
 };
 
@@ -82,11 +82,11 @@ export const drawTextCenter = (
 ) => {
   ctx.font = getFontStyle(size);
   ctx.textAlign = "center";
-  ctx.lineWidth = 3 * (size / 10);
+  ctx.lineWidth = 2 * (size / 10);
   ctx.lineJoin = "round";
   ctx.strokeStyle = "#000";
   ctx.fillStyle = color;
-  const off = (0.4 * size) / 10;
+  const off = (0.2 * size) / 10;
   ctx.strokeText(text, x + off, y + off);
   ctx.fillText(text, x, y);
 };

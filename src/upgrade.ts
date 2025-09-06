@@ -8,6 +8,7 @@ import {
   addLevelDebug,
   addStat,
   addXp,
+  getSlotWithItem,
   getStat,
   getWeaponOrPassiveCount,
   level,
@@ -17,13 +18,15 @@ import {
   ctx,
   gameHeight,
   gameWidth,
+  isAnyKeyDown,
   pointerDown,
   pointerIsDown,
   pointerX,
   pointerY,
   rawDeltaTime,
   rawTime,
-  setGamePause,
+  setGameTimeScale,
+  sleepGame,
 } from "./system";
 import {
   CharItem,
@@ -38,6 +41,8 @@ import {
 } from "./upgrade_types";
 import { reach, shuffle } from "./utils";
 import { round, sin } from "./math";
+import { setScreenDimming } from "./screen_dimming";
+import { shakeCamera } from "./camera";
 
 let rolledUpgrades: CharItem[] = [0, 1, 2];
 let cardPush: number[] = [0, 0, 0];
@@ -386,7 +391,7 @@ const upgradeCard = (
   ctx.lineWidth = 1;
   ctx.stroke();
   // ctx.fillRect(-w / 2, -h / 2, w, h);
-  const slot = slots.find((s) => s.type === upgrade);
+  const slot = getSlotWithItem(upgrade);
   const nextLevel = slot ? slot.level + 1 : 0;
   const nextLvl = nextLevel + levelUpActive;
   drawTextCenter(
@@ -418,7 +423,7 @@ const upgradeCard = (
 };
 
 const checkUpgradeIsFine = (charItem: CharItem): boolean => {
-  const slot = slots.find((s) => s.type == charItem);
+  const slot = getSlotWithItem(charItem);
   if (slot) {
     return slot.level < getCharItemMaxLevel(charItem);
   }
@@ -427,6 +432,9 @@ const checkUpgradeIsFine = (charItem: CharItem): boolean => {
   }
   return getWeaponOrPassiveCount(0) < getStat(StatKey.WeaponSlots);
 };
+
+export const openLevelUpDelayed = (isNewItem: number) =>
+  setTimeout(() => openLevelUp(isNewItem), 500);
 
 export const openLevelUp = (isNewItem: number) => {
   if (!levelUpPaused && !levelUpActive) {
@@ -443,12 +451,12 @@ export const openLevelUp = (isNewItem: number) => {
     shuffle(rolledUpgrades);
     levelUpActive = 1;
     newItemSpinTime = 0;
-    setGamePause(0);
+    setGameTimeScale(0);
     newItem = isNewItem;
     if (isNewItem) {
       for (let i = 0; i < rolledUpgrades.length; ) {
         const type = rolledUpgrades[i];
-        if (!slots.find((s) => s.type === type)) {
+        if (!getSlotWithItem(type)) {
           rolledUpgrades.splice(0, 1);
           rolledUpgrades.push(type);
         } else {
@@ -458,6 +466,8 @@ export const openLevelUp = (isNewItem: number) => {
     } else {
       playSound_levelup2();
     }
+    setScreenDimming(1);
+    shakeCamera(0);
   }
 };
 
@@ -478,7 +488,7 @@ export const levelUpDebug = (isNewItem: number) => {
   if (isNewItem) {
     for (let i = 0; i < rolledUpgrades.length; ) {
       const type = rolledUpgrades[i];
-      if (!slots.find((s) => s.type === type)) {
+      if (!getSlotWithItem(type)) {
         rolledUpgrades.splice(0, 1);
         rolledUpgrades.push(type);
       } else {
@@ -493,34 +503,35 @@ export const levelUpScreen = (): void => {
   levelUpOpen = reach(levelUpOpen, levelUpActive, rawDeltaTime * 4);
   levelUpPausedTime = reach(levelUpPausedTime, levelUpPaused, rawDeltaTime * 4);
   newItemSpinTime = reach(newItemSpinTime, 1, rawDeltaTime / 3);
-  if (levelUpPaused && pointerDown) {
+  if (levelUpPaused && isAnyKeyDown()) {
     levelUpPaused = 0;
-    setGamePause(1);
+    setGameTimeScale(1);
+    setScreenDimming(0);
   }
   if (levelUpPausedTime > 0) {
     const s = ((1 - levelUpOpen) * levelUpPausedTime) ** 2;
     drawTextCenter(
       gameWidth / 2,
-      gameHeight / 2 + 50,
-      "Get Ready!",
+      gameHeight / 2 - 70,
+      "GET READY",
       "#fff",
-      15 * s
+      (20 + 2 * sin(rawTime * 8)) * s
     );
     drawTextCenter(
       gameWidth / 2,
       gameHeight / 2 + 70,
-      "Tap to continue!",
+      "TAP TO CONTINUE",
       "#fff",
-      10 * s
+      (13 + sin(rawTime * 4)) * s
     );
   }
   if (levelUpOpen > 0) {
     drawTextCenter(
       gameWidth / 2,
-      50 - (gameHeight / 2) * (1 - levelUpOpen) ** 3,
+      gameHeight / 2 - 100 - (gameHeight / 2) * (1 - levelUpOpen) ** 3,
       newItem ? "New Item!" : "Level Up!",
       "#ff0",
-      15
+      20 + 2 * sin(rawTime * 8)
     );
     if (newItem) {
       const r = 50 - 50 * (1 - (1 - newItemSpinTime) ** 5);
@@ -559,7 +570,7 @@ export const levelUpScreen = (): void => {
 };
 
 export const pickCharItem = (charItem: CharItem) => {
-  let s = slots.find((s) => s.type === charItem);
+  let s = getSlotWithItem(charItem);
   if (s) {
     ++s.level;
   } else {
@@ -573,6 +584,6 @@ export const pickCharItem = (charItem: CharItem) => {
 export const addCatXp = (count: number) => {
   playSound_getXp();
   if (addXp(count)) {
-    openLevelUp(0);
+    openLevelUpDelayed(0);
   }
 };

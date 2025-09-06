@@ -28,7 +28,7 @@ export let keyboardIsDown: Record<string, number> = {};
 export let keyboardDown: Record<string, number> = {};
 export let keyboardUp: Record<string, number> = {};
 
-export const setGamePause = (pauseFactor: number) => {
+export const setGameTimeScale = (pauseFactor: number) => {
   timeScale = pauseFactor;
 };
 
@@ -54,7 +54,7 @@ export const beginFrame = (_t: number) => {
   prevTime = rawTime;
   rawTime = _t;
   rawDeltaTime = rawTime - prevTime;
-  dt = gameSleepTimer > 0 ? 0.0001 : rawDeltaTime * timeScale;
+  dt = gameSleepTimer > 0 ? 0.0005 : rawDeltaTime * timeScale;
   time += dt;
   ++frameIndex;
   ctx.reset();

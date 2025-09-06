@@ -49,3 +49,5 @@ export const clamp = (x: number, valueMin: number, valueMax: number): number =>
   min(valueMax, max(valueMin, x));
 
 export const makeArray = (n: number, v: number) => Array(n).fill(v);
+
+export const chance = (n = 0.5) => random() < n;

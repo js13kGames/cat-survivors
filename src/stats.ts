@@ -2,6 +2,7 @@ import { dt } from "./system";
 import {
   getCharItemPassive,
   StatKey,
+  type CharItem,
   type SlotInstance,
 } from "./upgrade_types";
 import { makeArray } from "./utils";
@@ -93,3 +94,6 @@ export const addFrag = () => ++frags;
 export const addLevelDebug = () => {
   ++level;
 };
+
+export const getSlotWithItem = (charItem: CharItem): SlotInstance | undefined =>
+  slots.find((s) => s.type === charItem);
