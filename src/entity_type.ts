@@ -74,6 +74,7 @@ export interface Enemy extends Entity {
   sinMove: number;
   distanceToPlayer: number;
   color: number;
+  variation: number;
 }
 
 export interface ProjectileFollowCat {

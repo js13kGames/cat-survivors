@@ -188,11 +188,13 @@ const createEnemyObject = (
   damage: 5,
   distanceToPlayer: 100,
   color: 0x777777,
+  variation: 0,
 });
 
 const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
   const hp = getEnemyHpLevel(isBoss ? 2 : 0);
   if (type === 0) {
+    const variation = (random() * 3) | 0;
     if (isBoss) {
       enemies.push({
         ...createEnemyObject(x, y, hp, type),
@@ -202,7 +204,8 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
         radius: 10,
         sinMove: 1,
         deadTimeMax: 3,
-        color: 0x99cc33,
+        color: 0x0c663f,
+        variation,
       });
     } else {
       enemies.push({
@@ -210,7 +213,8 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
         maxVelocity: 40,
         sinMove: 1,
         deadTimeMax: 3,
-        color: 0x99cc33,
+        color: 0x0c663f,
+        variation,
       });
     }
   } else if (type === 1) {
@@ -1317,29 +1321,61 @@ const drawEnemy = (enemy: Enemy) => {
           up * enemy.radius
       );
       ctx.scale(scale * sign(cat.x - enemy.x), scale * (0.9 + 0.2 * moveF));
-      ctx.fillStyle = calcBaseColor(enemy.color, enemy.hit);
+      ctx.fillStyle = calcBaseColor(enemy.color, enemy.hit, 0.7);
       ctx.strokeStyle = calcBaseColor(enemy.color, enemy.hit, 0.3);
+      ctx.lineWidth = 0.1;
       ctx.beginPath();
       ctx.arc(-0.5, 0.7 + up / 2, 0.3, 0, TAU);
-      ctx.closePath();
+      ctx.stroke();
+      ctx.fill();
+      ctx.beginPath();
       ctx.arc(0.7, 0.7 + up / 3, 0.3, 0, TAU);
-      ctx.closePath();
+      ctx.stroke();
+      ctx.fill();
+
+      const lvl = 2;
+      ctx.fillStyle = calcBaseColor(enemy.color, enemy.hit);
+      ctx.beginPath();
       ctx.arc(0, 0, 1, 0, TAU);
-      ctx.lineWidth = 0.2;
       ctx.stroke();
       ctx.fill();
 
       ctx.lineWidth = 0.2;
-      ctx.strokeStyle = "#363";
+      ctx.strokeStyle = "#432";
       ctx.beginPath();
       ctx.arc(0.1, 0.5, 0.3, PI, 0);
       ctx.stroke();
+
+      if (enemy.variation === 1) {
+        ctx.fillStyle = "#936";
+        ctx.beginPath();
+        ctx.ellipse(0, -0.5, 1, 0.2, 0, 0, TAU);
+        ctx.fill();
+      }
+
+      if (enemy.variation === 2) {
+        ctx.save();
+        ctx.rotate(-0.3 - 0.1 * cos(enemy.moveTime));
+        ctx.fillStyle = "#000";
+        ctx.beginPath();
+        ctx.ellipse(0, -1, 1, 0.4, 0, 0, TAU);
+        ctx.fillRect(-0.4, -2, 0.8, 1);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(-0.3, -1.9, 0.1, 0.7);
+        ctx.restore();
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, -0.6, 0.7, 0.1);
+      }
 
       ctx.fillStyle = "#fff";
       ctx.beginPath();
       ctx.arc(0, -0.5, 0.3, 0, TAU);
       ctx.arc(0.7, -0.7, 0.3, 0, TAU);
       ctx.fill();
+      // if (enemy.variation === 2) {
+      //   ctx.fillRect(0, -0.6, 0.7, 0.1);
+      // }
       ctx.fillStyle = "#000";
       ctx.beginPath();
       ctx.arc(0, -0.5, 0.2, 0, TAU);
