@@ -34,10 +34,13 @@ export const enum EntityType {
 
 export const enum EnemyType {
   Blob = 0,
-  Box = 1,
+  Mice = 1,
   Fly = 2,
   Snake = 3,
+  Box = 4,
 }
+
+export const ENEMY_TYPE_COUNT = 4;
 
 export interface Entity extends EntityBase {
   hp: number;

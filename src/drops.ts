@@ -77,7 +77,7 @@ export const addDropItem = (
     count: amount,
     vx: 0,
     vy: 0,
-    shadowSize: radius,
+    shadowSize: 1,
     radius: radius,
     captured: 0,
     captureTime: 0,

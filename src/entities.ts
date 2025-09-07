@@ -33,7 +33,7 @@ export const initEntityArrays = () => {
     x3: -10 - 10 - 20,
     y3: 0,
     hit: 0,
-    shadowSize: 12,
+    shadowSize: 1.2,
     radius: 10,
     hitRadius: 10,
     wobble: 0,
