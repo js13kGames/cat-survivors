@@ -151,7 +151,8 @@ const spawnBox = (x: number, y: number) => {
     ...createEnemyObject(x, y, 10, EnemyType.Box),
     maxVelocity: 0,
     damage: 0,
-    deadTimeMax: 0,
+    deadTimeMax: 0.01,
+    color: 0xccaa66,
   });
 };
 
@@ -186,6 +187,7 @@ const createEnemyObject = (
   sinMove: 0,
   damage: 5,
   distanceToPlayer: 100,
+  color: 0x777777,
 });
 
 const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
@@ -200,6 +202,7 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
         radius: 10,
         sinMove: 1,
         deadTimeMax: 3,
+        color: 0x99cc33,
       });
     } else {
       enemies.push({
@@ -207,6 +210,7 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
         maxVelocity: 40,
         sinMove: 1,
         deadTimeMax: 3,
+        color: 0x99cc33,
       });
     }
   } else if (type === 1) {
@@ -218,12 +222,14 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
         damage: 20,
         radius: 10,
         deadTimeMax: 3,
+        color: 0xffeedd,
       });
     } else {
       enemies.push({
         ...createEnemyObject(x, y, hp, type),
         maxVelocity: 30,
         deadTimeMax: 3,
+        color: 0xffeedd,
       });
     }
   } else if (type === 2) {
@@ -234,11 +240,13 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
         maxVelocity: 20,
         damage: 20,
         radius: 10,
+        color: 0xff9999,
       });
     } else {
       enemies.push({
         ...createEnemyObject(x, y, hp, type),
         maxVelocity: 30,
+        color: 0xcc99cc,
       });
     }
   } else if (type === 3) {
@@ -249,11 +257,13 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
         maxVelocity: 20,
         damage: 20,
         radius: 10,
+        color: 0xff0000,
       });
     } else {
       enemies.push({
         ...createEnemyObject(x, y, hp, type),
         maxVelocity: 35,
+        color: 0xffff00,
       });
     }
   }
@@ -1257,6 +1267,31 @@ const drawProjectile = (proj: Projectile) => {
   ctx.restore();
 };
 
+const calcBaseColor = (
+  rgb: number,
+  add_white: number = 0,
+  light: number = 1
+): string =>
+  css_rgba(lerp_rgb(lerp_rgb(0, rgb, light), 0xffffff, easeQuadOut(add_white)));
+
+const drawDeadEnemy = (enemy: Enemy) => {
+  const scale = enemy.radius;
+  const rt = enemy.deadTime / enemy.deadTimeMax;
+  ctx.translate(
+    enemy.x,
+    (enemy.y - enemy.radius / 2 - 20 * sin(min(1, enemy.deadTime * 2) * PI)) *
+      WORLD_SCALE_Y
+  );
+
+  ctx.rotate((1 - (1 - rt) ** 3) * enemy.moveTime);
+  ctx.scale(scale, scale * (1 - 0.2 * min(1, enemy.deadTime * 2)));
+  ctx.beginPath();
+  ctx.arc(0, 0, 1, 0, TAU);
+  ctx.fillStyle = calcBaseColor(enemy.color, enemy.hit, 0.5 * (1 - rt));
+
+  ctx.fill();
+};
+
 const drawEnemy = (enemy: Enemy) => {
   if (enemy.deadTime >= enemy.deadTimeMax) return;
 
@@ -1265,10 +1300,9 @@ const drawEnemy = (enemy: Enemy) => {
 
   ctx.globalAlpha = 1 - rt ** 4;
 
-  if (enemy.enemyType === EnemyType.Blob) {
+  if (enemy.enemyType === EnemyType.Frog) {
     ctx.strokeStyle = color_stroke_black;
     const scale = enemy.radius;
-    const color = 0x99cc33;
     if (enemy.hp) {
       const iat = enemy.attackTimer ** 3;
       const attackPunch = sin(iat * PI) / 4;
@@ -1283,10 +1317,8 @@ const drawEnemy = (enemy: Enemy) => {
           up * enemy.radius
       );
       ctx.scale(scale * sign(cat.x - enemy.x), scale * (0.9 + 0.2 * moveF));
-      ctx.fillStyle = css_rgba(
-        lerp_rgb(color, 0xffffff, easeQuadOut(enemy.hit))
-      );
-      ctx.strokeStyle = "#363";
+      ctx.fillStyle = calcBaseColor(enemy.color, enemy.hit);
+      ctx.strokeStyle = calcBaseColor(enemy.color, enemy.hit, 0.3);
       ctx.beginPath();
       ctx.arc(-0.5, 0.7 + up / 2, 0.3, 0, TAU);
       ctx.closePath();
@@ -1314,23 +1346,7 @@ const drawEnemy = (enemy: Enemy) => {
       ctx.arc(0.7, -0.7, 0.2, 0, TAU);
       ctx.fill();
     } else {
-      ctx.translate(
-        enemy.x,
-        (enemy.y -
-          enemy.radius / 2 -
-          20 * sin(min(1, enemy.deadTime * 2) * PI)) *
-          WORLD_SCALE_Y
-      );
-
-      ctx.rotate((1 - (1 - rt) ** 3) * enemy.moveTime);
-      ctx.scale(scale, scale * (1 - 0.2 * min(1, enemy.deadTime * 2)));
-      ctx.beginPath();
-      ctx.arc(0, 0, 1, 0, TAU);
-      ctx.fillStyle = css_rgba(
-        lerp_rgb(lerp_rgb(0, color, 0.3), 0xffffff, easeQuadOut(enemy.hit))
-      );
-      ctx.fill();
-      // ctx.stroke();
+      drawDeadEnemy(enemy);
     }
   } else if (enemy.enemyType === EnemyType.Mice) {
     const scale = enemy.radius;
@@ -1345,9 +1361,7 @@ const drawEnemy = (enemy: Enemy) => {
       );
       ctx.save();
       ctx.rotate(atan2(cat.y - enemy.y, cat.x - enemy.x) / 8);
-      ctx.fillStyle = css_rgba(
-        lerp_rgb(color, 0xffffff, easeQuadOut(enemy.hit))
-      );
+      ctx.fillStyle = calcBaseColor(enemy.color, enemy.hit);
       ctx.beginPath();
       ctx.arc(0, 0, 1, PI, 0);
       ctx.ellipse(0, 0, 1, 0.2, 0, 0, PI);
@@ -1364,7 +1378,7 @@ const drawEnemy = (enemy: Enemy) => {
       ctx.lineTo(0, -0.5);
       ctx.closePath();
 
-      ctx.strokeStyle = "#000";
+      ctx.strokeStyle = calcBaseColor(enemy.color, enemy.hit, 0.3);
       ctx.lineWidth = 0.2;
       ctx.stroke();
 
@@ -1380,23 +1394,7 @@ const drawEnemy = (enemy: Enemy) => {
       ctx.fill();
       ctx.restore();
     } else {
-      ctx.translate(
-        enemy.x,
-        (enemy.y -
-          enemy.radius / 2 -
-          20 * sin(min(1, enemy.deadTime * 2) * PI)) *
-          WORLD_SCALE_Y
-      );
-
-      ctx.rotate((1 - (1 - rt) ** 3) * enemy.moveTime);
-      ctx.scale(scale, scale * (1 - 0.2 * min(1, enemy.deadTime * 2)));
-      ctx.beginPath();
-      ctx.arc(0, 0, 1, 0, TAU);
-      ctx.fillStyle = css_rgba(
-        lerp_rgb(lerp_rgb(0, color, 0.3), 0xffffff, easeQuadOut(enemy.hit))
-      );
-      ctx.fill();
-      // ctx.stroke();
+      drawDeadEnemy(enemy);
     }
   } else if (enemy.enemyType === EnemyType.Box) {
     ctx.translate(enemy.x - 1, enemy.y * WORLD_SCALE_Y + 1);
@@ -1406,7 +1404,7 @@ const drawEnemy = (enemy: Enemy) => {
     const sz = s / 2;
     const of = sz / 2;
     ctx.scale(1, 1 + sin(enemy.moveTime + time * 8) / 20);
-    ctx.fillStyle = "#861";
+    ctx.fillStyle = calcBaseColor(enemy.color, enemy.hit, 0.7);
     ctx.beginPath();
     ctx.moveTo(-sz, -s);
     ctx.lineTo(-sz + of, -s - of);
@@ -1414,10 +1412,10 @@ const drawEnemy = (enemy: Enemy) => {
     ctx.lineTo(sz + of, 0 - of);
     ctx.lineTo(sz, 0);
     ctx.fill();
-    ctx.fillStyle = "#ca6";
+    ctx.fillStyle = calcBaseColor(enemy.color, enemy.hit);
     ctx.fillRect(-sz, -s, s, s);
-    ctx.fillStyle = "#963";
-    ctx.fillRect(-2, -3, 5, 1);
+    ctx.fillStyle = calcBaseColor(enemy.color, 0.5);
+    ctx.fillRect(-4, -3, 6, 1);
   } else if (enemy.enemyType === EnemyType.Fly) {
     ctx.translate(enemy.x, enemy.y * WORLD_SCALE_Y - 10 + 7 * rt * rt);
     ctx.rotate((1 - (1 - rt) ** 3) * enemy.moveTime);
@@ -1427,7 +1425,7 @@ const drawEnemy = (enemy: Enemy) => {
     ctx.scale(scale, scale);
     ctx.save();
     ctx.rotate(ts);
-    ctx.fillStyle = bwColor(lerp(0.8, 1, c2));
+    ctx.fillStyle = calcBaseColor(enemy.color, enemy.hit);
     ctx.beginPath();
     ctx.ellipse(-2, 0, 2, 1, 0, 0, TAU);
     ctx.fill();
@@ -1435,12 +1433,12 @@ const drawEnemy = (enemy: Enemy) => {
 
     ctx.save();
     ctx.rotate(-ts);
-    ctx.fillStyle = bwColor(lerp(0.8, 1, c2));
+    ctx.fillStyle = calcBaseColor(enemy.color, enemy.hit);
     ctx.beginPath();
     ctx.ellipse(2, 0, 2, 1, 0, 0, TAU);
     ctx.fill();
     ctx.restore();
-    ctx.fillStyle = bwColor(lerp(0.3, 1, c2));
+    ctx.fillStyle = calcBaseColor(enemy.color, enemy.hit, 0.3);
     ctx.beginPath();
     ctx.arc(0, 0.5, 2, 0, TAU);
     ctx.fill();
@@ -1455,14 +1453,24 @@ const drawEnemy = (enemy: Enemy) => {
     const c2 = easeQuadOut(enemy.hit);
     const ts = lerp(sin(enemy.moveTime * 4), -1, rt);
     const scale = enemy.radius / 3.5;
+    const off = sin(-2 * enemy.moveTime);
     ctx.scale(scale * sign(cat.x - enemy.x), scale);
     ctx.save();
-    ctx.strokeStyle = bwColor(lerp(0.1, 1, c2));
+
+    ctx.fillStyle = "#000";
+    ctx.beginPath();
+    ctx.arc(5, -(6 - 6 * rt) + off / 2, 0.75, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(5, -(6 - 6 * rt) + off / 2, 0.25, 0, TAU);
+    ctx.fill();
+
     ctx.beginPath();
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
     ctx.lineWidth = 1;
-    const off = sin(-2 * enemy.moveTime);
+
     const head = 5 - rt * 5;
     ctx.moveTo(6, -head + off);
     // ctx.quadraticCurveTo(4, -5, 4, sin(-2 * enemy.moveTime));
@@ -1484,14 +1492,21 @@ const drawEnemy = (enemy: Enemy) => {
       // ctx.lineTo(x2, y2);
       ctx.quadraticCurveTo(x1, y1, x2, y2);
     }
+    ctx.strokeStyle = calcBaseColor(enemy.color, enemy.hit, 0.2);
+    ctx.stroke();
+    ctx.lineWidth = 0.25;
+    ctx.strokeStyle = calcBaseColor(enemy.color, enemy.hit);
     ctx.stroke();
 
-    ctx.fillStyle = "#fff";
-    ctx.rotate(0.1);
+    ctx.fillStyle = "#000";
     ctx.beginPath();
-    ctx.arc(5 - 1, -(6 - 6 * rt) + off / 2, 0.75, 0, TAU);
-    ctx.arc(5 + 1, -(6 - 6 * rt) + off / 2, 0.75, 0, TAU);
+    ctx.arc(5 + 1, -(6 - 6 * rt) + off, 0.75, 0, TAU);
     ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(5 + 1, -(6 - 6 * rt) + off, 0.25, 0, TAU);
+    ctx.fill();
+
     ctx.restore();
   }
   ctx.restore();
@@ -1794,6 +1809,25 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
     }
     enemy.moveTime = sign(enemy.vx) * PI * (4 + 8 * random());
     enemy.deadTime = 0;
+
+    for (let i = 0; i < 30; ++i) {
+      const a = random() * TAU;
+      const d = random() * 100;
+      overlayParticles.push({
+        x: enemy.x,
+        y: enemy.y * WORLD_SCALE_Y - 6,
+        r: random() * TAU,
+        damp: 4,
+        t: 0,
+        va: 0,
+        maxTime: 0.3 + random() * 0.4,
+        color: calcBaseColor(enemy.color, 0, 1),
+        type: ParticleType.Smoke,
+        vx: d * cos(a),
+        vy: d * sin(a) * WORLD_SCALE_Y - 20,
+        scale: random() * 0.5 + 0.2,
+      });
+    }
   }
 };
 

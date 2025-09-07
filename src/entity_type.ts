@@ -33,7 +33,7 @@ export const enum EntityType {
 }
 
 export const enum EnemyType {
-  Blob = 0,
+  Frog = 0,
   Mice = 1,
   Fly = 2,
   Snake = 3,
@@ -73,6 +73,7 @@ export interface Enemy extends Entity {
   deadTimeMax: number;
   sinMove: number;
   distanceToPlayer: number;
+  color: number;
 }
 
 export interface ProjectileFollowCat {
