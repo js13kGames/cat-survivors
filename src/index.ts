@@ -37,6 +37,7 @@ import {
 import { drawGround } from "./ground";
 import { updateAndDrawParticles } from "./particles";
 import {
+  playSound_catOuch,
   playSound_hit,
   playSound_kick,
   playSound_noise,
@@ -986,12 +987,8 @@ let update = (_T: number) => {
 
   mainMenuTime = reach(mainMenuTime, mainMenuActive, dt * 4);
   mainMenuIntroTime += dt * 2;
-  if (mainMenuActive && (pointerDown || keyboardDown.length)) {
-    if (mainMenuIntroTime < 1) {
-      mainMenuIntroTime = 1;
-    } else {
-      startLevel();
-    }
+  if (mainMenuActive && isAnyKeyDown() && mainMenuIntroTime > 2) {
+    startLevel();
   }
 
   ctx.fillStyle = color_ground;
@@ -1105,80 +1102,32 @@ let update = (_T: number) => {
     const t = clamp(mainMenuIntroTime - 1, 0, 1);
     const st = (t * mainMenuTime) ** 2;
     ctx.save();
-    ctx.translate(
-      gameWidth / 2,
-      (st * gameHeight) / 2 - 120 + sin(time * 4) * 10
-    );
-    ctx.rotate(sin(time * 9) * 0.1);
-    drawTextCenter(0, 0, "Cat Survivors", "#fff", 24);
+    ctx.translate(gameWidth / 2, (st * gameHeight) / 2 - 120);
+    // ctx.rotate(sin(time * 9) * 0.1);
+    drawTextCenter(0, 0, "Cat Survivors", "#fff", 24 + 2 * sin(time * 8));
     ctx.restore();
     if (sin(time * 8) >= 0) {
       drawTextCenter(
         gameWidth / 2,
         gameHeight / 2 + 100 + ((1 - st) * gameHeight) / 2,
-        "PRESS ANY KEY",
+        "TAP TO START",
         "#fff",
         15
       );
     }
   }
 
+  ctx.save();
+  ctx.translate(gameWidth / 2, gameHeight / 2);
   if (!mainMenuActive) {
     if (cat.deadTime > 0) {
-      const t = clamp(cat.deadTime - 1, 0, 1);
-      const st = t ** 2;
-      // if (t > 0) {
-      //   ctx.fillStyle = "rgba(0,0,0," + 0.5 * t ** 3 + ")";
-      //   ctx.fillRect(0, 0, gameWidth, gameHeight);
-      // }
-
-      ctx.save();
-      ctx.translate(
-        gameWidth / 2,
-        (st * gameHeight) / 2 - 120 + sin(time * 4) * 10
-      );
-      ctx.rotate(sin(time * 9) * 0.1);
-      drawTextCenter(0, 0, "GAME OVER", "#fff", 24);
-      ctx.restore();
-
-      drawTextCenter(
-        gameWidth / 2,
-        gameHeight / 2 + 100 + ((1 - st) * gameHeight) / 2,
-        "Try again",
-        "#fff",
-        15
-      );
-
-      if (isAnyKeyDown() && t >= 1) {
-        resetLevel();
-      }
+      drawEndScreen(clamp(cat.deadTime - 1, 0, 1), "GAME OVER", "#e50");
     } else if (winActive) {
-      winTime = winTime + rawDeltaTime;
-      const t = clamp(winTime, 0, 1);
-      const st = t ** 2;
-
-      ctx.save();
-      ctx.translate(
-        gameWidth / 2,
-        (st * gameHeight) / 2 - 100 + sin(time * 4) * 10
-      );
-      ctx.rotate(sin(time * 9) * 0.1);
-      drawTextCenter(0, 0, "YOU WIN", "#ff3", 24);
-      ctx.restore();
-
-      drawTextCenter(
-        gameWidth / 2,
-        gameHeight / 2 + 100 + ((1 - st) * gameHeight) / 2,
-        "PRESS ANY KEY TO CONTINUE",
-        "#fff",
-        15
-      );
-
-      if (isAnyKeyDown() && t >= 1) {
-        resetLevel();
-      }
+      winTime += rawDeltaTime;
+      drawEndScreen(clamp(winTime, 0, 1), "YOU WIN", "#ff3");
     }
   }
+  ctx.restore();
 
   if (__LOCAL_DEV_SERVER__) {
     handleCheats();
@@ -1187,6 +1136,36 @@ let update = (_T: number) => {
   endFrame();
 };
 requestAnimationFrame(update);
+
+const drawStats = (scale: number, x = 0, y = 40, t = time) =>
+  [
+    "TIME: " + formatMMSS(playTime),
+    "KILLS: " + frags,
+    "LEVEL: " + (level + 1),
+  ].map((text) =>
+    drawTextCenter(
+      x,
+      (y += 20),
+      text,
+      "#aaa",
+      scale * (10 + Math.sin((t += 1) * 8))
+    )
+  );
+
+const drawEndScreen = (
+  t: number,
+  msg: string,
+  msgColor: string,
+  st = t ** 2,
+  hst = (gameHeight * (1 - st)) / 2
+) => {
+  drawTextCenter(0, -80 - hst, msg, msgColor, 24 + 2 * sin(time * 8));
+  drawTextCenter(0, 130 + hst, "TAP TO CONTINUE", "#fff", 16 + sin(time * 4));
+  drawStats(st);
+  if (t >= 1 && isAnyKeyDown()) {
+    resetLevel();
+  }
+};
 
 const drawProjectile = (proj: Projectile) => {
   const startScale = min(1, proj.time * 8) ** 2;
@@ -1712,7 +1691,8 @@ const hitCat = (damage: number) => {
       shakeCamera(1);
       addCatHitParticles(30);
       addTextParticle(cat.x0, cat.y0, "-" + damage, "#F33");
-      playSound_hit();
+      // playSound_hit();
+      playSound_catOuch();
       sleepGame(0.1);
       if (!cat.hp) {
         stopMusic();

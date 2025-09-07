@@ -96,9 +96,18 @@ const sounds = [
     0.88,
     0.09,
   ],
+  // cat Ouch
+  [1 / 2, 1, 56, , 0.16, 0.46, 2, , 14, -49, , , , , , , , 0.81, , 0.17, -527],
 ];
 
-const playSound = (id: number) => zzfx(...sounds[id]);
+let r: number[] = [];
+
+const playSound = (id: number) => {
+  if (!r[id]) {
+    zzfx(...sounds[id]);
+    r[id] = 1;
+  }
+};
 
 export const playSound_levelup = () => playSound(0);
 
@@ -109,6 +118,8 @@ export const playSound_hit = () => playSound(3);
 
 export const playSound_kick = () => playSound(4);
 
-export const resetSounds = () => {};
+export const resetSounds = () => (r = []);
 
 export const playSound_noise = () => playSound(5);
+
+export const playSound_catOuch = () => playSound(6);
