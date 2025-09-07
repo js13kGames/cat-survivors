@@ -783,24 +783,27 @@ const drawCat = (cat: Cat) => {
   if (moveY >= 0) {
     const off = move * 2;
     if (cat.deadTime < 1 && !cat.hit) {
-      if (getSlotWithItem(CharItem.Education)) {
-        ctx.fillStyle = "white";
-        ctx.beginPath();
-        ctx.arc(3 - off, 5, 2, 0, TAU);
-        ctx.arc(-3 - off, 5, 2, 0, TAU);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(3 - off, 5, 0.5, 0, TAU);
-        ctx.arc(-3 - off, 5, 0.5, 0, TAU);
-        ctx.fillStyle = color;
-        ctx.fill();
-      } else {
+      if (
+        getSlotWithItem(CharItem.Education) ||
+        getSlotWithItem(CharItem.Magnet)
+      ) {
         ctx.fillStyle = bwColor(0.5 + 0.3 * sin(move * TAU * 2 + time));
         ctx.beginPath();
         ctx.arc(3 - off, 5, 2, 0, TAU);
         ctx.arc(-3 - off, 5, 2, 0, TAU);
         ctx.fill();
         ctx.fillRect(-3 - off, 3, 6, 1);
+      } else {
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(3 - off, 5, 2, 0, TAU);
+        ctx.arc(-3 - off, 5, 2, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = "#000";
+        ctx.beginPath();
+        ctx.arc(3 - off, 5, 0.5, 0, TAU);
+        ctx.arc(-3 - off, 5, 0.5, 0, TAU);
+        ctx.fill();
       }
     } else {
       ctx.beginPath();
@@ -969,13 +972,11 @@ let update = (_T: number) => {
     }
     if (proj.time >= proj.timeMax) {
       projectiles.splice(i--, 1);
-    } else {
-      if (
-        proj.visible &&
-        testVisible(proj.x, proj.y * WORLD_SCALE_Y, proj.radius * 4)
-      ) {
-        objectsToDraw.push(proj);
-      }
+    } else if (
+      proj.visible &&
+      testVisible(proj.x, proj.y * WORLD_SCALE_Y, proj.radius * 4)
+    ) {
+      objectsToDraw.push(proj);
     }
   }
 
