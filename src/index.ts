@@ -300,6 +300,11 @@ const startLevel = () => {
   }
   // spawnEnemy(cat.x + 100, cat.y + 100, 1);
   pickCharItem(CharItem.MilkGun);
+
+  for (let i = 0; i < 40; ++i) {
+    levelUpDebug(+(i % 4 === 0));
+  }
+  addPlayTime(9 * 60, 60 * 10);
 };
 
 resetLevel();
@@ -546,8 +551,8 @@ const updateCat = (cat: Cat) => {
       dx *= 1 / len;
       dy *= 1 / len;
 
-      cat.x1 = cat.x0 - (8 + cat.len / 2) * dx;
-      cat.y1 = cat.y0 - (8 + cat.len / 2) * dy;
+      cat.x1 = cat.x0 - (8 + cat.len / 4) * dx;
+      cat.y1 = cat.y0 - (8 + cat.len / 4) * dy;
     }
   }
 
@@ -560,8 +565,8 @@ const updateCat = (cat: Cat) => {
       dx *= 1 / len;
       dy *= 1 / len;
 
-      cat.x2 = cat.x1 - (10 + cat.len / 4) * dx;
-      cat.y2 = cat.y1 - (10 + cat.len / 4) * dy;
+      cat.x2 = cat.x1 - (10 + cat.len / 8) * dx;
+      cat.y2 = cat.y1 - (10 + cat.len / 8) * dy;
     }
   }
   {
