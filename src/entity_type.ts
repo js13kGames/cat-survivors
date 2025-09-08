@@ -61,6 +61,10 @@ export interface Cat extends Entity {
   hitRadius: number;
   wobble: number;
   color: number;
+  moveSpeed: number;
+  moveDirection: number;
+  deco: number;
+  len: number;
 }
 
 export interface Enemy extends Entity {
@@ -71,7 +75,6 @@ export interface Enemy extends Entity {
   maxVelocity: number;
   enemyType: EnemyType;
   deadTimeMax: number;
-  sinMove: number;
   distanceToPlayer: number;
   color: number;
   variation: number;

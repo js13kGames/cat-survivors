@@ -41,8 +41,12 @@ export const initEntityArrays = () => {
     vy: 0,
     deadTime: 0,
     color: 0,
+    moveSpeed: 0,
+    moveDirection: 0,
+    len: 0,
+    deco: 0,
   };
-  cat2 = { ...cat, color: 0xffffff, x: 20, y: 20, x1: 10 };
+  cat2 = { ...cat, color: 0xffeeff, x: 20, y: 20, x1: 10 };
 };
 
 // temp arrays

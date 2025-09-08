@@ -66,3 +66,10 @@ export const fillWorldCircle = (
     ctx.stroke();
   }
 };
+
+export const fillCircle = (x: number, y: number, r: number, color: string) => {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, TAU);
+  ctx.fill();
+};

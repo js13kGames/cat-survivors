@@ -16,6 +16,7 @@ import {
 } from "./stats";
 import {
   ctx,
+  dt,
   gameHeight,
   gameWidth,
   isAnyKeyDown,
@@ -39,13 +40,17 @@ import {
   WeaponStatKey,
   type SlotInstance,
 } from "./upgrade_types";
-import { reach, shuffle } from "./utils";
-import { round, sin } from "./math";
+import { easeQuadOut, reach, shuffle } from "./utils";
+import { PI, round, sin } from "./math";
 import { setScreenDimming } from "./screen_dimming";
 import { shakeCamera } from "./camera";
+import { drawChest } from "./draw";
+import { cat } from "./entities";
 
 let rolledUpgrades: CharItem[] = [0, 1, 2];
 let cardPush: number[] = [0, 0, 0];
+let nextLevelUpEvent: number = 0;
+let levelUpEvents: number[] = [];
 let levelUpOpen = 0;
 let newItem = 0;
 let levelUpActive = 0;
@@ -363,8 +368,8 @@ const upgradeCard = (
 ) => {
   const w = 90;
   const h = 150;
-  const tx = -w / 2 + x;
-  const ty = -h / 2 + y;
+  const tx = (gameWidth - w) / 2 + x;
+  const ty = (gameHeight - h) / 2 + y;
   const over =
     enabled &&
     pointerX >= tx &&
@@ -412,14 +417,18 @@ const upgradeCard = (
   } else if (!pointerIsDown) {
     if (over && cardPush[index]) {
       pickCharItem(upgrade);
-      levelUpActive = 0;
-      playSound_levelup();
-      levelUpPaused = 1;
-      cardPush[index] = 0;
+      pickLevelUp();
     } else {
       cardPush[index] = 0;
     }
   }
+};
+
+const pickLevelUp = () => {
+  levelUpActive = 0;
+  playSound_levelup();
+  levelUpPaused = 1;
+  cardPush.fill(0);
 };
 
 const checkUpgradeIsFine = (charItem: CharItem): boolean => {
@@ -433,10 +442,10 @@ const checkUpgradeIsFine = (charItem: CharItem): boolean => {
   return getWeaponOrPassiveCount(0) < getStat(StatKey.WeaponSlots);
 };
 
-export const openLevelUpDelayed = (isNewItem: number) =>
-  setTimeout(() => openLevelUp(isNewItem), 500);
+export const openLevelUpDelayed = (newItemType: number) =>
+  levelUpEvents.push(newItemType);
 
-export const openLevelUp = (isNewItem: number) => {
+export const openLevelUp = (newItemType: number) => {
   if (!levelUpPaused && !levelUpActive) {
     cardPush.fill(0);
     rolledUpgrades.length = 0;
@@ -452,8 +461,8 @@ export const openLevelUp = (isNewItem: number) => {
     levelUpActive = 1;
     newItemSpinTime = 0;
     setGameTimeScale(0);
-    newItem = isNewItem;
-    if (isNewItem) {
+    newItem = newItemType;
+    if (newItemType) {
       for (let i = 0; i < rolledUpgrades.length; ) {
         const type = rolledUpgrades[i];
         if (!getSlotWithItem(type)) {
@@ -471,21 +480,21 @@ export const openLevelUp = (isNewItem: number) => {
   }
 };
 
-export const levelUpDebug = (isNewItem: number) => {
+export const levelUpDebug = (newItemType: number) => {
   rolledUpgrades.length = 0;
   for (let x = 0; x < 23; ++x) {
     if (checkUpgradeIsFine(x)) {
       rolledUpgrades.push(x);
     }
   }
-  if (!isNewItem) {
+  if (!newItemType) {
     addLevelDebug();
   }
   if (level === 1) {
     rolledUpgrades = rolledUpgrades.filter((x) => !getCharItemPassive(x));
   }
   shuffle(rolledUpgrades);
-  if (isNewItem) {
+  if (newItemType) {
     for (let i = 0; i < rolledUpgrades.length; ) {
       const type = rolledUpgrades[i];
       if (!getSlotWithItem(type)) {
@@ -499,27 +508,42 @@ export const levelUpDebug = (isNewItem: number) => {
   pickCharItem(rolledUpgrades[0]);
 };
 
+export const resetLevelUps = () => {
+  levelUpEvents = [];
+  nextLevelUpEvent = 0;
+};
+
 export const levelUpScreen = (): void => {
+  if (levelUpEvents.length && !levelUpPaused && !levelUpActive) {
+    nextLevelUpEvent += dt;
+    if (nextLevelUpEvent > 0.5) {
+      nextLevelUpEvent = 0;
+      openLevelUp(levelUpEvents.shift()!);
+    }
+  }
+
   levelUpOpen = reach(levelUpOpen, levelUpActive, rawDeltaTime * 4);
   levelUpPausedTime = reach(levelUpPausedTime, levelUpPaused, rawDeltaTime * 4);
-  newItemSpinTime = reach(newItemSpinTime, 1, rawDeltaTime / 3);
+  newItemSpinTime = reach(newItemSpinTime, 1, rawDeltaTime / 8);
   if (levelUpPaused && isAnyKeyDown()) {
     levelUpPaused = 0;
     setGameTimeScale(1);
     setScreenDimming(0);
   }
+  ctx.save();
+  ctx.translate(gameWidth / 2, gameHeight / 2);
   if (levelUpPausedTime > 0) {
     const s = ((1 - levelUpOpen) * levelUpPausedTime) ** 2;
     drawTextCenter(
-      gameWidth / 2,
-      gameHeight / 2 - 70,
+      0,
+      -70,
       "GET READY",
       "#fff",
       (20 + 2 * sin(rawTime * 8)) * s
     );
     drawTextCenter(
-      gameWidth / 2,
-      gameHeight / 2 + 70,
+      0,
+      70,
       "TAP TO CONTINUE",
       "#fff",
       (13 + sin(rawTime * 4)) * s
@@ -527,46 +551,61 @@ export const levelUpScreen = (): void => {
   }
   if (levelUpOpen > 0) {
     drawTextCenter(
-      gameWidth / 2,
-      gameHeight / 2 - 100 - (gameHeight / 2) * (1 - levelUpOpen) ** 3,
-      newItem ? "New Item!" : "Level Up!",
+      0,
+      -100 - (gameHeight / 2) * (1 - levelUpOpen) ** 3,
+      newItem ? "TREASURE BOX!" : "LEVEL UP!",
       "#ff0",
       20 + 2 * sin(rawTime * 8)
     );
     if (newItem) {
-      const r = 50 - 50 * (1 - (1 - newItemSpinTime) ** 5);
-      // const r = 3 * newItemSpinTime;
+      const r = 200 * (1 - (1 - (1 - newItemSpinTime) ** 5));
       const i = round(r);
-      const sh = r - i;
+      const rr = 1 - (1 - newItemSpinTime) ** 2;
+      upgradeCard(0, 0, 0, rolledUpgrades[i % rolledUpgrades.length], rr, 0);
+      if (newItem - 1) {
+        upgradeCard(
+          -110,
+          0,
+          0,
+          rolledUpgrades[(i + 1) % rolledUpgrades.length],
+          rr,
+          0
+        );
 
-      upgradeCard(
-        gameWidth / 2,
-        gameHeight / 2, // - 50 * sin(PI * newItemSpinTime ** 2),
-        0,
-        rolledUpgrades[i % rolledUpgrades.length],
-        1 - (1 - newItemSpinTime) ** 2,
-        +(i < 1)
-      );
+        upgradeCard(
+          110,
+          0,
+          0,
+          rolledUpgrades[(i + 2) % rolledUpgrades.length],
+          rr,
+          0
+        );
+      }
+
+      ctx.save();
+      ctx.translate(0, 120);
+      ctx.scale(5, 5);
+      drawChest(rawTime * 4 + easeQuadOut(newItemSpinTime) * 100);
+      ctx.restore();
+
+      if (newItemSpinTime >= 1) {
+        drawTextCenter(0, 100, "TAP TO COLLECT", "#0F0", 13 + sin(rawTime * 4));
+        if (isAnyKeyDown()) {
+          pickCharItem(rolledUpgrades[i % rolledUpgrades.length]);
+          if (newItem - 1) {
+            pickCharItem(rolledUpgrades[(i + 1) % rolledUpgrades.length]);
+            pickCharItem(rolledUpgrades[(i + 2) % rolledUpgrades.length]);
+          }
+          pickLevelUp();
+        }
+      }
     } else {
-      upgradeCard(
-        gameWidth / 2 - 110,
-        gameHeight / 2,
-        0,
-        rolledUpgrades[0],
-        1,
-        1
-      );
-      upgradeCard(gameWidth / 2, gameHeight / 2, 1, rolledUpgrades[1], 1, 1);
-      upgradeCard(
-        gameWidth / 2 + 110,
-        gameHeight / 2,
-        2,
-        rolledUpgrades[2],
-        1,
-        1
-      );
+      upgradeCard(-110, 0, 0, rolledUpgrades[0], 1, 1);
+      upgradeCard(0, 0, 1, rolledUpgrades[1], 1, 1);
+      upgradeCard(110, 0, 2, rolledUpgrades[2], 1, 1);
     }
   }
+  ctx.restore();
 };
 
 export const pickCharItem = (charItem: CharItem) => {
@@ -579,6 +618,8 @@ export const pickCharItem = (charItem: CharItem) => {
   }
   applySlotStats(s);
   applyItem(s);
+  cat.deco |= 1 << charItem;
+  ++cat.len;
 };
 
 export const addCatXp = (count: number) => {
