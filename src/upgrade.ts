@@ -46,6 +46,7 @@ import { setScreenDimming } from "./screen_dimming";
 import { shakeCamera } from "./camera";
 import { drawChest } from "./draw";
 import { cat } from "./entities";
+import { startMusic, stopMusic } from "./music";
 
 let rolledUpgrades: CharItem[] = [0, 1, 2];
 let cardPush: number[] = [0, 0, 0];
@@ -447,6 +448,7 @@ export const openLevelUpDelayed = (newItemType: number) =>
 
 export const openLevelUp = (newItemType: number) => {
   if (!levelUpPaused && !levelUpActive) {
+    stopMusic();
     cardPush.fill(0);
     rolledUpgrades.length = 0;
     for (let x = 0; x < 23; ++x) {
@@ -529,6 +531,7 @@ export const levelUpScreen = (): void => {
     levelUpPaused = 0;
     setGameTimeScale(1);
     setScreenDimming(0);
+    startMusic();
   }
   ctx.save();
   ctx.translate(gameWidth / 2, gameHeight / 2);
