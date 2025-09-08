@@ -1,3 +1,4 @@
+import { min } from "./math";
 import { dt } from "./system";
 import {
   getCharItemPassive,
@@ -75,8 +76,9 @@ export const getWeaponOrPassiveCount = (passive: number) =>
 // export const getNextLevelXp = () => (5 * (level + 1) ** 0.9) | 0;
 export const getNextLevelXp = () => (5 + 5 * level ** 0.9) | 0;
 
-export const updateStats = () => {
-  playTime += dt;
+export const addPlayTime = (v: number, dur: number) => {
+  playTime = min(dur, playTime + v);
+  return playTime >= dur;
 };
 
 export const addXp = (count: number) => {

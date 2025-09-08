@@ -22,7 +22,7 @@ bassOut.connect(musicGain);
 /* =========================
    STATE
    ========================= */
-let isPlaying = false;
+let isPlaying: number = 0;
 let tempo = 120; // BPM
 const subdivisionsPerBeat = 4; // 16th notes
 const subdivisionsPerBar = 4 * subdivisionsPerBeat; // 16 per bar
@@ -30,13 +30,13 @@ let nextNoteTime = 0;
 let barIndex = 0;
 let subdivisionIndex = 0;
 let schedulerHandle: number | null = null;
-let lookahead = 0.3; // schedule 0.3s ahead
+const lookahead = 0.3; // schedule 0.3s ahead
 
 /* =========================
    SCALES / CHORDS
    ========================= */
-const aMinor = [0, 2, 3, 5, 7, 8, 10];
-// const aMinor = [2, 4, 6, 7, 9, 11, 12];
+// const aMinor = [0, 2, 3, 5, 7, 8, 10];
+const aMinor = [2, 4, 6, 7, 9, 11, 12];
 
 const noteFreq = (semitonesFromA4: number) => 440 * 2 ** (semitonesFromA4 / 12);
 
@@ -244,16 +244,20 @@ const playBassAt = (t: number, dur: number, rootSemis: number) => {
    PUBLIC API
    ========================= */
 export const startMusic = () => {
-  if (isPlaying) return;
-  isPlaying = true;
-  barIndex = 0;
-  subdivisionIndex = 0;
-  nextNoteTime = audioContext.currentTime + 0.05;
-  schedulerHandle = window.setInterval(scheduleAhead, 25);
+  if (!isPlaying) {
+    isPlaying = 1;
+    barIndex = 0;
+    subdivisionIndex = 0;
+    nextNoteTime = audioContext.currentTime + 0.05;
+    schedulerHandle = window.setInterval(scheduleAhead, 25);
+    musicGain.gain.value = 0.05;
+  }
 };
 
 export const stopMusic = () => {
-  if (!isPlaying) return;
-  isPlaying = false;
-  if (schedulerHandle) clearInterval(schedulerHandle);
+  if (isPlaying) {
+    isPlaying = 0;
+    musicGain.gain.value = 0;
+    if (schedulerHandle) clearInterval(schedulerHandle);
+  }
 };

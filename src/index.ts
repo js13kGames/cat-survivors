@@ -39,6 +39,7 @@ import { drawGround } from "./ground";
 import { updateAndDrawParticles } from "./particles";
 import {
   playSound_catOuch,
+  playSound_getXp,
   playSound_hit,
   playSound_kick,
   playSound_noise,
@@ -46,15 +47,14 @@ import {
 } from "./sounds";
 import {
   addFrag,
+  addPlayTime,
   frags,
   getNextLevelXp,
-  getSlotWithItem,
   getStat,
   level,
   playTime,
   resetStats,
   slots,
-  updateStats,
   xp,
 } from "./stats";
 import {
@@ -62,13 +62,11 @@ import {
   ctx,
   dt,
   endFrame,
-  frameIndex,
   gameHeight,
   gameWidth,
   isAnyKeyDown,
   keyboardDown,
   keyboardIsDown,
-  pointerDown,
   pointerIsDown,
   rawDeltaTime,
   sleepGame,
@@ -146,6 +144,7 @@ let winTime = 0;
 let winActive = 0;
 let winTargetX = 0;
 let winTargetY = 0;
+let winParticles = 0;
 
 const spawnBox = (x: number, y: number) => {
   enemies.push({
@@ -284,7 +283,6 @@ const resetLevel = () => {
 
 const startLevel = () => {
   startMusic();
-  musicGain.gain.linearRampToValueAtTime(0.05, audioContext.currentTime + 10);
   timeToNextBoss = 60;
   timeGenerateEnemy = 0;
   timeToNextBox = 30;
@@ -356,6 +354,10 @@ const updateLevelProgress = () => {
     );
     // spawnBox(cat.x + d * cos(a), cat.y + d * sin(a));
     // }
+  }
+
+  if (playTime >= 60 * 10) {
+    win();
   }
 };
 
@@ -477,21 +479,46 @@ const updateCat = (cat: Cat) => {
       // for (let i = 0; i < 10; ++i) {
       // const a = random() * TAU;
       // const d = random() ** 0.5 * 100;
-      groundParticles.push({
-        x: lerp(visibleX0, visibleX1, random()),
-        y: lerp(visibleY0, visibleY1, random()),
-        r: random() * TAU,
-        damp: 2,
-        t: 0,
-        va: 0,
-        maxTime: 0.5 + random(),
-        color: "#fff",
-        type: ParticleType.Hearth,
-        vx: 0,
-        vy: random() * 100,
-        scale: random(),
-      });
-      // }
+      winParticles += rawDeltaTime * 100;
+      while (winParticles > 0) {
+        groundParticles.push({
+          x: lerp(visibleX0, visibleX1, random()),
+          y: lerp(visibleY0, visibleY1, random()),
+          r: random() * TAU,
+          damp: 2,
+          t: 0,
+          va: 0,
+          maxTime: 0.5 + random(),
+          color: "#fff",
+          type: ParticleType.Hearth,
+          vx: 0,
+          vy: random() * 100,
+          scale: 1 + random(),
+        });
+        --winParticles;
+
+        for (let i = 0; i < 16; ++i) {
+          const t = (-winTime * 6) % PI;
+          const x = (i & 1 ? -1 : 1) * 3 * 16 * sin(t) ** 3 + winTargetX;
+          const y =
+            -3 * (13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)) +
+            winTargetY * WORLD_SCALE_Y;
+          overlayParticles.push({
+            x: x + 5 * (random() - 0.5),
+            y: y + 5 * (random() - 0.5),
+            r: 0,
+            damp: 6,
+            t: 0,
+            va: 0,
+            maxTime: random(),
+            color: chance() ? "pink" : "#fff",
+            type: ParticleType.Smoke,
+            vx: 0,
+            vy: -100 * random(),
+            scale: random(),
+          });
+        }
+      }
     }
   }
 
@@ -553,28 +580,28 @@ const updateDropsForCat = (cat: Cat) => {
       if (cat.hp > 0) {
         if (l < cat.radius) {
           drops.splice(i--, 1);
-          if (drop.item === DropItem.Xp) {
-            addCatXp(drop.count);
-          } else if (drop.item === DropItem.Hp) {
-            const dhp =
-              min(cat.hpMax, cat.hp + 5 * level * drop.count) - cat.hp;
-            if (dhp > 0) {
-              cat.hp += dhp;
-              addTextParticle(cat.x, cat.y, "+" + (dhp | 0) + "hp", "#f93");
-            }
-          } else if (drop.item === DropItem.Magnet) {
-            for (const drop of drops) {
-              drop.captured = 1;
-            }
-          } else if (drop.item === DropItem.Bomb) {
-            for (const enemy of enemies) {
-              if (enemy.hp > 0) {
-                hitEnemy(enemy, enemy.hp);
-                shakeCamera(4);
+          if (!winActive) {
+            if (drop.item === DropItem.Xp) {
+              addCatXp(drop.count);
+            } else if (drop.item === DropItem.Hp) {
+              const dhp = 5 * level * drop.count;
+              cat.hp = min(cat.hpMax, cat.hp + dhp);
+              addTextParticle(cat.x, cat.y, "+" + dhp + "hp", "#9F3");
+              playSound_getXp();
+            } else if (drop.item === DropItem.Magnet) {
+              for (const drop of drops) {
+                drop.captured = 1;
               }
+            } else if (drop.item === DropItem.Bomb) {
+              for (const enemy of enemies) {
+                if (enemy.hp > 0) {
+                  hitEnemy(enemy, enemy.hp);
+                  shakeCamera(4);
+                }
+              }
+            } else if (drop.item === DropItem.Chest) {
+              openLevelUpDelayed(1 + +chance(0.3));
             }
-          } else if (drop.item === DropItem.Chest) {
-            openLevelUpDelayed(1 + +chance(0.3));
           }
 
           for (let i = 0; i < 10; ++i) {
@@ -975,7 +1002,9 @@ let update = (_T: number) => {
   }
 
   if (!mainMenuActive && cat1.hp > 0 && !winActive) {
-    updateStats();
+    if (addPlayTime(dt, 60 * 10)) {
+      win();
+    }
     updateWeapons();
     updateLevelProgress();
   }
@@ -1165,7 +1194,7 @@ const drawEndScreen = (
   st = t ** 2,
   hst = (gameHeight * (1 - st)) / 2
 ) => {
-  drawTextCenter(0, -80 - hst, msg, msgColor, 24 + 2 * sin(time * 8));
+  drawTextCenter(0, -80 - hst, msg, msgColor, 26 + 2 * sin(time * 8));
   drawTextCenter(0, 130 + hst, "TAP TO CONTINUE", "#fff", 16 + sin(time * 4));
   drawStats(st);
   if (t >= 1 && isAnyKeyDown()) {
@@ -1792,7 +1821,6 @@ const hitCat = (damage: number) => {
       sleepGame(0.1);
       if (!cat1.hp) {
         stopMusic();
-        musicGain.gain.setValueAtTime(0, audioContext.currentTime);
         playSound_noise();
         sleepGame(1);
       }
@@ -2358,15 +2386,13 @@ const win = () => {
   winTargetY = cat1.y0 + 30;
   cat2.x0 = visibleX0;
   cat2.y0 = cat1.y0;
-  // cat1.moveDirection = Math.PI - 0.5;
-  // cat1.moveSpeed = 1;
-  // cat1.vx = -10;
-  // cat1.vy = 10;
+  stopMusic();
+  resetLevelUps();
 };
 
 const handleCheats = () => {
   if (keyboardDown["Digit1"]) {
-    addCatXp(1);
+    addPlayTime(60, 60 * 10);
   } else if (keyboardDown["Digit2"]) {
     addCatXp(getNextLevelXp() - xp);
   } else if (keyboardDown["Digit3"]) {
