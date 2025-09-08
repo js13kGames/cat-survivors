@@ -192,7 +192,7 @@ const createEnemyObject = (
 
 const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
   const hp = getEnemyHpLevel(isBoss ? 2 : 0);
-  const modVelocity = 1 + level / 10;
+  const modVelocity = 1 + level / 100;
   if (type === 0) {
     const variation = (random() * 3) | 0;
     if (isBoss) {
