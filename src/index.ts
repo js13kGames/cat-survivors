@@ -192,13 +192,14 @@ const createEnemyObject = (
 
 const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
   const hp = getEnemyHpLevel(isBoss ? 2 : 0);
+  const modVelocity = 1 + level / 10;
   if (type === 0) {
     const variation = (random() * 3) | 0;
     if (isBoss) {
       enemies.push({
         ...createEnemyObject(x, y, hp, type),
         dropXp: -1,
-        maxVelocity: 20,
+        maxVelocity: 20 * modVelocity,
         damage: 20,
         radius: 10,
         deadTimeMax: 3,
@@ -208,7 +209,7 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
     } else {
       enemies.push({
         ...createEnemyObject(x, y, hp, type),
-        maxVelocity: 20,
+        maxVelocity: 20 * modVelocity,
         deadTimeMax: 3,
         color: 0x0c663f,
         variation,
@@ -219,7 +220,7 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
       enemies.push({
         ...createEnemyObject(x, y, hp, type),
         dropXp: -1,
-        maxVelocity: 20,
+        maxVelocity: 20 * modVelocity,
         damage: 20,
         radius: 10,
         deadTimeMax: 3,
@@ -228,7 +229,7 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
     } else {
       enemies.push({
         ...createEnemyObject(x, y, hp, type),
-        maxVelocity: 20,
+        maxVelocity: 20 * modVelocity,
         deadTimeMax: 3,
         color: 0xffeedd,
       });
@@ -238,7 +239,7 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
       enemies.push({
         ...createEnemyObject(x, y, hp, type),
         dropXp: -1,
-        maxVelocity: 25,
+        maxVelocity: 25 * modVelocity,
         damage: 20,
         radius: 10,
         color: 0xff9999,
@@ -246,7 +247,7 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
     } else {
       enemies.push({
         ...createEnemyObject(x, y, hp, type),
-        maxVelocity: 25,
+        maxVelocity: 25 * modVelocity,
         color: 0xcc99cc,
       });
     }
@@ -255,7 +256,7 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
       enemies.push({
         ...createEnemyObject(x, y, hp, type),
         dropXp: -1,
-        maxVelocity: 30,
+        maxVelocity: 30 * modVelocity,
         damage: 20,
         radius: 10,
         color: 0xff0000,
@@ -263,7 +264,7 @@ const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
     } else {
       enemies.push({
         ...createEnemyObject(x, y, hp, type),
-        maxVelocity: 30,
+        maxVelocity: 30 * modVelocity,
         color: 0xffff00,
       });
     }
@@ -342,16 +343,28 @@ const updateLevelProgress = () => {
   timeGenerateEnemy -= dt * (1 + level / 10);
   if (timeGenerateEnemy <= 0) {
     // timeGenerateEnemy = 5 / (level + 1);
-    timeGenerateEnemy = 1;
+
     // if (playTime > 8) {
     const a = random() * TAU;
     const d = visibleDist + random() * 100;
-    spawnEnemy(
-      cat1.x + d * cos(a),
-      cat1.y + d * sin(a),
-      ((playTime / 60) | 0) % ENEMY_TYPE_COUNT,
-      0
-    );
+
+    if (playTime > 9 * 60) {
+      spawnEnemy(
+        cat1.x + d * cos(a),
+        cat1.y + d * sin(a),
+        (random() * ENEMY_TYPE_COUNT) | 0,
+        0
+      );
+      timeGenerateEnemy = 0.3;
+    } else {
+      spawnEnemy(
+        cat1.x + d * cos(a),
+        cat1.y + d * sin(a),
+        ((playTime / 60) | 0) % ENEMY_TYPE_COUNT,
+        0
+      );
+      timeGenerateEnemy = 1;
+    }
     // spawnBox(cat.x + d * cos(a), cat.y + d * sin(a));
     // }
   }
@@ -1182,7 +1195,7 @@ const drawStats = (scale: number, x = 0, y = 40, t = time) =>
       x,
       (y += 20),
       text,
-      "#aaa",
+      "#ddd",
       scale * (10 + Math.sin((t += 1) * 8))
     )
   );
@@ -1194,16 +1207,22 @@ const drawEndScreen = (
   st = t ** 2,
   hst = (gameHeight * (1 - st)) / 2
 ) => {
-  drawTextCenter(0, -80 - hst, msg, msgColor, 26 + 2 * sin(time * 8));
-  drawTextCenter(0, 130 + hst, "TAP TO CONTINUE", "#fff", 16 + sin(time * 4));
-  drawStats(st);
-  if (t >= 1 && isAnyKeyDown()) {
-    resetLevel();
+  if (t > 0) {
+    drawTextCenter(0, -80 - hst, msg, msgColor, 26 + 2 * sin(time * 8));
+    ctx.fillStyle = "#888";
+    ctx.fillStyle = css_rgba(0xffffff, 0.2);
+    ctx.fillRect(-80, 130 + hst - 20, 160, 30);
+    drawTextCenter(0, 130 + hst, "TAP TO CONTINUE", "#fff", 16 + sin(time * 4));
+    drawStats(st);
+    if (t >= 1 && isAnyKeyDown()) {
+      resetLevel();
+    }
   }
 };
 
 const drawProjectile = (proj: Projectile) => {
-  const startScale = min(1, proj.time * 8) ** 2;
+  const startScale =
+    (min(1, proj.time * 8) * min(1, (proj.timeMax - proj.time) * 8)) ** 2;
   ctx.save();
   if (proj.gfx === CharItem.Cross) {
     ctx.translate(proj.x, proj.y * WORLD_SCALE_Y - 8);
@@ -1358,7 +1377,7 @@ const drawProjectile = (proj: Projectile) => {
       startScale * (1 + sin(proj.time * 13) / 8)
     );
     ctx.beginPath();
-    ctx.arc(0, 0, proj.radius, 0, TAU);
+    ctx.arc(0, 0, proj.radius * 0.8, 0, TAU);
     ctx.strokeStyle = "#CCC";
     ctx.fillStyle = "#779";
     ctx.fill();
