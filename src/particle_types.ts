@@ -4,6 +4,7 @@ export const enum ParticleType {
   Smoke = 2,
   Whip = 3,
   Oval = 4,
+  Hearth = 5,
 }
 
 export interface Particle {

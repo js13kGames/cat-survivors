@@ -144,6 +144,8 @@ let mainMenuTime = 0;
 let mainMenuIntroTime = 0;
 let winTime = 0;
 let winActive = 0;
+let winTargetX = 0;
+let winTargetY = 0;
 
 const spawnBox = (x: number, y: number) => {
   enemies.push({
@@ -383,6 +385,7 @@ const addCatHitParticles = (n: number) => {
     });
   }
 };
+
 const updateCat = (cat: Cat) => {
   updateHitCounter(cat);
   cat.wobble = reach(cat.wobble, 0, rawDeltaTime * 4);
@@ -413,9 +416,6 @@ const updateCat = (cat: Cat) => {
         cat.moveDirection = atan2(jdy, jdx);
         cat.moveSpeed =
           pointerIsDown || isKeyboard ? min(1, hypot(jdy, jdx)) : 0;
-      } else {
-        cat.moveDirection = 0;
-        cat.moveSpeed = 0;
       }
     } else {
       const c = (cat.deadTime ** 2 * 8) | 0;
@@ -442,19 +442,57 @@ const updateCat = (cat: Cat) => {
     const moveVelocity = getStat(StatKey.MoveSpeed) * cat.moveSpeed;
 
     if (cat.hp > 0) {
-      const moveX = cos(cat.moveDirection) * moveVelocity;
-      const moveY = sin(cat.moveDirection) * moveVelocity;
-      cat.vx = 20 * moveX;
-      cat.vy = 20 * moveY;
+      if (!winActive) {
+        const moveX = cos(cat.moveDirection) * moveVelocity;
+        const moveY = sin(cat.moveDirection) * moveVelocity;
+        cat.vx = 20 * moveX;
+        cat.vy = 20 * moveY;
+      } else {
+        cat.moveDirection = atan2(
+          winTargetY - cat.y0,
+          winTargetX + 10 - cat.x0
+        );
+        cat.moveSpeed =
+          hypot(winTargetY - cat.y0, winTargetX + 10 - cat.x0) > 1 ? 1 : 0;
+        cat.vx = 20 * cos(cat.moveDirection) * cat.moveSpeed;
+        cat.vy = 20 * sin(cat.moveDirection) * cat.moveSpeed;
+      }
     } else {
       cat.vx *= exp(-4 * dt);
       cat.vy *= exp(-4 * dt);
     }
   } else {
-    cat.moveDirection = Math.atan2(cat1.y - cat2.y, cat1.x - cat2.x);
-    cat.moveSpeed = 1;
+    cat.moveDirection = atan2(
+      winTargetY - cat.y0 + 4,
+      winTargetX - cat.x0 - 10
+    );
+    const reached =
+      hypot(winTargetY - cat.y0 + 4, winTargetX - cat.x0 - 10) < 2;
+    cat.moveSpeed = +!reached;
     cat.vx = 20 * cos(cat.moveDirection) * cat.moveSpeed;
     cat.vy = 20 * sin(cat.moveDirection) * cat.moveSpeed;
+    if (reached) {
+      cat.wobble = 0.2;
+      cat1.wobble = 0.2;
+      // for (let i = 0; i < 10; ++i) {
+      // const a = random() * TAU;
+      // const d = random() ** 0.5 * 100;
+      groundParticles.push({
+        x: lerp(visibleX0, visibleX1, random()),
+        y: lerp(visibleY0, visibleY1, random()),
+        r: random() * TAU,
+        damp: 2,
+        t: 0,
+        va: 0,
+        maxTime: 0.5 + random(),
+        color: "#fff",
+        type: ParticleType.Hearth,
+        vx: 0,
+        vy: random() * 100,
+        scale: random(),
+      });
+      // }
+    }
   }
 
   cat.x0 += cat.vx * dt;
@@ -808,7 +846,7 @@ let update = (_T: number) => {
 
   updateCat(cat1);
   updateDropsForCat(cat1);
-  const hasCat2 = true;
+  const hasCat2 = winActive;
   if (hasCat2) {
     objectsToDraw.push(cat2);
     updateCat(cat2);
@@ -822,9 +860,9 @@ let update = (_T: number) => {
       checkBodyCollision(enemy, b);
     }
     checkBodyCollision(enemy, cat1);
-    if (hasCat2) {
-      checkBodyCollision(enemy, cat2);
-    }
+    // if (hasCat2) {
+    //   checkBodyCollision(enemy, cat2);
+    // }
 
     updateHitCounter(enemy);
 
@@ -956,7 +994,16 @@ let update = (_T: number) => {
     4,
     clamp((cat1.deadTime * (1 + cat1.hit / 4)) ** 2, 0, 1)
   );
-  beginCamera(cat1.x0, cat1.y0 * WORLD_SCALE_Y, scale);
+  if (winActive) {
+    const t = clamp(winTime / 2, 0, 1) ** 0.5;
+    beginCamera(
+      lerp(cat1.x0, winTargetX, t),
+      lerp(cat1.y0, winTargetY, t) * WORLD_SCALE_Y,
+      scale
+    );
+  } else {
+    beginCamera(cat1.x0, cat1.y0 * WORLD_SCALE_Y, scale);
+  }
 
   updateVPad();
 
@@ -1033,7 +1080,7 @@ let update = (_T: number) => {
     drawers[obj.type](obj as any);
   }
 
-  if (!mainMenuActive && cat1.hp > 0) {
+  if (!mainMenuActive && cat1.hp > 0 && !winActive) {
     drawHealthBar();
   }
 
@@ -1083,7 +1130,7 @@ let update = (_T: number) => {
       drawEndScreen(clamp(cat1.deadTime - 1, 0, 1), "GAME OVER", "#e50");
     } else if (winActive) {
       winTime += rawDeltaTime;
-      drawEndScreen(clamp(winTime, 0, 1), "YOU WIN", "#ff3");
+      drawEndScreen(clamp(winTime - 5, 0, 1), "YOU WIN", "#ff3");
     }
   }
   ctx.restore();
@@ -2307,6 +2354,14 @@ const win = () => {
   for (const enemy of enemies) {
     hitEnemy(enemy, enemy.hp);
   }
+  winTargetX = (visibleX0 + cat1.x0) / 2;
+  winTargetY = cat1.y0 + 30;
+  cat2.x0 = visibleX0;
+  cat2.y0 = cat1.y0;
+  // cat1.moveDirection = Math.PI - 0.5;
+  // cat1.moveSpeed = 1;
+  // cat1.vx = -10;
+  // cat1.vy = 10;
 };
 
 const handleCheats = () => {

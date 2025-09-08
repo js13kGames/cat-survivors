@@ -3,6 +3,7 @@ import { ctx, dt } from "./system";
 import { atan2, exp, PI, sin, TAU } from "./math";
 import { easeQuadOut } from "./utils";
 import { ParticleType, type Particle } from "./particle_types";
+import { drawIcon } from "./bubble";
 
 export const updateAndDrawParticles = (list: Particle[]) => {
   ctx.lineWidth = 1;
@@ -34,6 +35,14 @@ export const updateAndDrawParticles = (list: Particle[]) => {
             break;
           case ParticleType.Smoke:
             drawSmoke(a, t, p.scale ?? 1, p.sy ?? 1);
+            break;
+          case ParticleType.Hearth:
+            {
+              const s = p.scale! * (1 - t ** 2);
+              ctx.rotate(p.r);
+              ctx.scale(s, s);
+              drawIcon(0, 0, "❤️", 8);
+            }
             break;
         }
         ctx.restore();
