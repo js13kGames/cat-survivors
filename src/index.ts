@@ -37,14 +37,7 @@ import {
 } from "./entity_type";
 import { drawGround } from "./ground";
 import { updateAndDrawParticles } from "./particles";
-import {
-  playSound_catOuch,
-  playSound_getXp,
-  playSound_hit,
-  playSound_kick,
-  playSound_noise,
-  resetSounds,
-} from "./sounds";
+import { playSound, resetSounds, Snd } from "./sounds";
 import {
   addFrag,
   addPlayTime,
@@ -69,12 +62,15 @@ import {
   keyboardIsDown,
   pointerIsDown,
   rawDeltaTime,
+  rawTime,
   sleepGame,
   time,
 } from "./system";
 import {
   addCatXp,
+  levelUpActive,
   levelUpDebug,
+  levelUpOpen,
   levelUpScreen,
   openLevelUpDelayed,
   pickCharItem,
@@ -125,11 +121,13 @@ import {
   objectsToDraw,
   overlayParticles,
   projectiles,
+  uiParticles,
 } from "./entities";
 import { ParticleType } from "./particle_types";
 import { musicGain, startMusic, stopMusic } from "./music";
 import { audioContext } from "./zzfx";
 import { drawScreenDimming } from "./screen_dimming";
+import { doLevelUpParticles } from "./levelup_particles";
 
 // const svgText =
 //   '<svg xmlns="http://www.w3.org/2000/svg" width="47.4" height="40.65" viewBox="21 18.5 158 135.5"><path d="M25,50 l150,0 0,100 -150,0 z" stroke-width="4" stroke="black" fill="rgb(128,224,255)" fill-opacity="1" ></path><path shape-rendering="crispEdges" d="M25,50 L175,150 M25,150 L175,50" stroke-width="4" stroke="black" fill="black" ></path><g transform="translate(0,0)" stroke-width="4" stroke="black" fill="none" ><circle cx="100" cy="30" r="7.5" fill="black" ></circle><circle cx="70" cy="30" r="7.5" fill="black" ></circle><circle cx="130" cy="30" r="7.5" fill="black" ></circle></g></svg>';
@@ -301,10 +299,10 @@ const startLevel = () => {
   // spawnEnemy(cat.x + 100, cat.y + 100, 1);
   pickCharItem(CharItem.MilkGun);
 
-  for (let i = 0; i < 40; ++i) {
-    levelUpDebug(+(i % 4 === 0));
-  }
-  addPlayTime(9 * 60, 60 * 10);
+  // for (let i = 0; i < 40; ++i) {
+  //   levelUpDebug(+(i % 4 === 0));
+  // }
+  // addPlayTime(9 * 60, 60 * 10);
 };
 
 resetLevel();
@@ -445,9 +443,9 @@ const updateCat = (cat: Cat) => {
         cat.moveDirection = random() * PI;
         cat.x1 += (random() - 0.5) * 50;
         cat.y1 += (random() - 0.5) * 50;
-        playSound_hit();
-        playSound_kick();
-        playSound_noise();
+        playSound(Snd.Hit);
+        playSound(Snd.Kick);
+        playSound(Snd.Noise);
         shakeCamera(1);
         sleepGame(0.1);
         addCatHitParticles(30);
@@ -598,6 +596,7 @@ const updateDropsForCat = (cat: Cat) => {
       if (cat.hp > 0) {
         if (l < cat.radius) {
           drops.splice(i--, 1);
+
           if (!winActive) {
             if (drop.item === DropItem.Xp) {
               addCatXp(drop.count);
@@ -605,7 +604,6 @@ const updateDropsForCat = (cat: Cat) => {
               const dhp = 5 * level * drop.count;
               cat.hp = min(cat.hpMax, cat.hp + dhp);
               addTextParticle(cat.x, cat.y, "+" + dhp + "hp", "#9F3");
-              playSound_getXp();
             } else if (drop.item === DropItem.Magnet) {
               for (const drop of drops) {
                 drop.captured = 1;
@@ -621,7 +619,8 @@ const updateDropsForCat = (cat: Cat) => {
               openLevelUpDelayed(1 + +chance(0.3));
             }
           }
-
+          playSound(Snd.Collect);
+          cat.wobble = 1;
           for (let i = 0; i < 10; ++i) {
             const a = random() * TAU;
             const d = random() ** 0.5 * 100;
@@ -639,7 +638,6 @@ const updateDropsForCat = (cat: Cat) => {
               vy: cat.vy + d * sin(a) * WORLD_SCALE_Y,
             });
           }
-          cat.wobble = 1;
         } else {
           if (drop.captureTime >= 1) {
             drop.vx = drop.vx * exp(-9 * dt) + 5000 * dt * (dx / l);
@@ -1143,9 +1141,12 @@ let update = (_T: number) => {
 
   ctx.restore();
 
-  drawXpBar();
   drawVPad(1 - mainMenuTime ** 2);
   drawScreenDimming();
+  if (levelUpOpen > 0) {
+    doLevelUpParticles();
+  }
+  drawXpBar();
   levelUpScreen();
   if (mainMenuTime > 0) {
     if (mainMenuIntroTime < 1) {
@@ -1375,18 +1376,20 @@ const drawProjectile = (proj: Projectile) => {
     // ctx.lineTo(-proj.radius / 2, 0);
     ctx.strokeStyle = "#6CC";
     ctx.stroke();
-  } else if (proj.gfx === CharItem.Bible) {
+  } else if (proj.gfx === CharItem.Sawblades) {
     ctx.translate(proj.x, proj.y * WORLD_SCALE_Y - proj.radius * 2);
-    ctx.scale(
-      startScale * (1 + cos(proj.time * 19) / 8),
-      startScale * (1 + sin(proj.time * 13) / 8)
-    );
-    ctx.beginPath();
-    ctx.arc(0, 0, proj.radius * 0.8, 0, TAU);
-    ctx.strokeStyle = "#CCC";
-    ctx.fillStyle = "#779";
-    ctx.fill();
-    ctx.stroke();
+    // ctx.scale(
+    //   startScale * (1 + cos(proj.time * 19) / 8),
+    //   startScale * (1 + sin(proj.time * 13) / 8)
+    // );
+    ctx.scale(startScale, startScale);
+    ctx.rotate(-proj.time * 8);
+    const r = proj.radius * 0.8;
+    ctx.fillStyle = "#ccc";
+    ctx.fillRect(-r, -r, r * 2, r * 2);
+    ctx.rotate(PI / 4);
+    ctx.fillRect(-r, -r, r * 2, r * 2);
+    fillCircle(0, 0, r, "#779");
   }
   ctx.restore();
 };
@@ -1679,13 +1682,11 @@ const drawHealthBar = () => {
 
 const drawXpBar = () => {
   if (mainMenuActive) return;
-  const w = gameWidth - 40 - 12;
-  const w2 = (w * xp) / getNextLevelXp();
-  const h = 6;
+  const w = gameWidth - 16;
+  const w2 = levelUpActive ? w : w * (xp / getNextLevelXp());
+  const h = 10;
   ctx.save();
-  ctx.translate(6 + 40, 8 - 20 * mainMenuTime ** 2);
-  drawText(-42, 3, "Lvl " + (level + 1), "#fff", 10);
-  drawText(-42, 20, formatMMSS(playTime) + " F:" + frags, "#fff", 10);
+  ctx.translate(8, 8 - 20 * mainMenuTime ** 2);
   ctx.beginPath();
   ctx.lineCap = "round";
   ctx.lineWidth = h + 2;
@@ -1702,103 +1703,42 @@ const drawXpBar = () => {
   ctx.stroke();
 
   if (w2 > 0) {
+    const levelUpColor = lerp_rgb(
+      0x22cc44,
+      lerp_rgb(0xff00ff, 0x0000ff, 0.5 + 0.5 * sin(rawTime * 16)),
+      levelUpOpen
+    );
     ctx.beginPath();
     ctx.lineWidth = h;
-    ctx.strokeStyle = "#2C4";
+    ctx.strokeStyle = css_rgba(levelUpColor);
     ctx.moveTo(0, 0);
     ctx.lineTo(w2, 0);
     ctx.stroke();
 
     ctx.beginPath();
     ctx.lineWidth = h / 3;
-    ctx.strokeStyle = "#8F8";
+    ctx.strokeStyle = css_rgba(0xffffff, 0.3);
     ctx.moveTo(0, -h / 3);
     ctx.lineTo(w2, -h / 3);
     ctx.stroke();
   }
 
+  drawTextCenter(w / 2, 3, "LVL " + (level + 1), "#fff", 8, 1);
+  drawTextCenter(w, 16, "☠️" + frags, "#fff", 8, 2);
+  drawTextCenter(w / 2, 16, formatMMSS(playTime), "#fff", 10);
   drawSlotArray(
-    -30,
-    40,
+    8,
+    20,
     slots.filter((x) => !getCharItemPassive(x.type)),
     getStat(StatKey.WeaponSlots)
   );
   drawSlotArray(
-    -30,
-    64,
+    8,
+    40,
     slots.filter((x) => getCharItemPassive(x.type)),
     getStat(StatKey.PassiveSlots)
   );
-
-  if (__LOCAL_DEV_SERVER__) {
-    let px = -30;
-    let py = 80;
-    const dy = 10;
-    drawText(px, py, "max hp: " + getStat(StatKey.Hp), "#fff", 8);
-    py += dy;
-    drawText(px, py, "+xp: " + getStat(StatKey.Xp), "#fff", 8);
-    py += dy;
-    drawText(px, py, "Armor: " + getStat(StatKey.Armor), "#fff", 8);
-    py += dy;
-    drawText(px, py, "Area: " + getStat(StatKey.DamageRadius), "#fff", 8);
-    py += dy;
-    drawText(px, py, "Damage: " + getStat(StatKey.BaseDamage), "#fff", 8);
-    py += dy;
-    drawText(
-      px,
-      py,
-      "Bullet speed: " + getStat(StatKey.BulletSpeed),
-      "#fff",
-      8
-    );
-    py += dy;
-    drawText(
-      px,
-      py,
-      "Extra proj: " + getStat(StatKey.ExtraProjectiles),
-      "#fff",
-      8
-    );
-    py += dy;
-    drawText(
-      px,
-      py,
-      "Regen " + getStat(StatKey.Regen) + " per second",
-      "#fff",
-      8
-    );
-    py += dy;
-    drawText(
-      px,
-      py,
-      "Speed mod weapon " + getStat(StatKey.FireRate),
-      "#fff",
-      8
-    );
-    py += dy;
-    drawText(px, py, "Luck " + getStat(StatKey.Luck), "#fff", 8);
-    py += dy;
-    drawText(
-      px,
-      py,
-      "Magnet Radius " + getStat(StatKey.MagnetRadius),
-      "#fff",
-      8
-    );
-    py += dy;
-    drawText(
-      px,
-      py,
-      "Passive Slots " + getStat(StatKey.PassiveSlots),
-      "#fff",
-      8
-    );
-    py += dy;
-    drawText(px, py, "Weapon Slots " + getStat(StatKey.WeaponSlots), "#fff", 8);
-    py += dy;
-    drawText(px, py, "Move Speeed " + getStat(StatKey.MoveSpeed), "#fff", 8);
-    py += dy;
-  }
+  drawDebugStats();
   ctx.restore();
 };
 
@@ -1809,21 +1749,21 @@ const drawSlotArray = (
   n: number
 ) => {
   for (let i = 0; i < n; ++i) {
-    const sz = 20;
-    ctx.save();
-    const px = x + (sz + 4) * i;
-    ctx.translate(px, y);
-    ctx.rotate(-0.1);
     const slot = slots[i];
-    ctx.fillStyle = slot ? "#999" : "#111";
-    ctx.globalAlpha = slot ? 1 : 0.3;
-    ctx.fillRect(-sz / 2, -sz / 2, sz, sz);
     if (slot) {
+      const sz = 16;
+      ctx.save();
+      const px = x + (sz + 4) * i;
+      ctx.translate(px, y);
+      ctx.rotate(-0.1 * sin(i + rawTime * 5));
+      ctx.fillStyle = "#fff";
+      ctx.globalAlpha = 0.3 + slot.attackTimer / 2;
+      ctx.fillRect(-sz / 2, -sz / 2, sz, sz);
       ctx.globalAlpha = 1;
       drawIcon(0, 0, CharItem_Icons[slot.type], 15);
-      drawText(4, -4, "" + (slot.level + 1), "#fff", 10);
+      drawText(4, -4, "" + (slot.level + 1), "#fff", 8);
+      ctx.restore();
     }
-    ctx.restore();
   }
 };
 
@@ -1841,11 +1781,11 @@ const hitCat = (damage: number) => {
       addCatHitParticles(30);
       addTextParticle(cat1.x0, cat1.y0, "-" + damage, "#F33");
       // playSound_hit();
-      playSound_catOuch();
+      playSound(Snd.CatOuch);
       sleepGame(0.1);
       if (!cat1.hp) {
         stopMusic();
-        playSound_noise();
+        playSound(Snd.Noise);
         sleepGame(1);
       }
     }
@@ -1874,11 +1814,8 @@ const splatHitParticles = (obj: EntityBase, color: string, n: number) => {
 const hitEnemy = (enemy: Enemy, damage: number) => {
   enemy.hp = max(0, enemy.hp - damage);
   enemy.hit = 1;
-  if (enemy.hp > 0) {
-    playSound_hit();
-  } else {
-    playSound_kick();
-  }
+  playSound(Snd.Kick);
+  playSound(Snd.Hit);
 
   addTextParticle(enemy.x, enemy.y, "" + (damage | 0), "#fff");
   splatHitParticles(
@@ -1886,6 +1823,15 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
     enemy.enemyType === EnemyType.Box ? "#ccc" : "#930",
     10
   );
+
+  enemy.vx = enemy.x - cat1.x;
+  enemy.vy = enemy.y - cat1.y;
+  const l = hypot(enemy.vx, enemy.vy);
+  if (l > 0) {
+    enemy.vx *= 100 / l;
+    enemy.vy *= 100 / l;
+  }
+
   if (!enemy.hp) {
     if (enemy.enemyType === EnemyType.Box) {
       if (random() < 0.8 && cat1.hp < cat1.hpMax) {
@@ -1924,15 +1870,8 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
       }
       addFrag();
     }
-    enemy.vx = enemy.x - cat1.x;
-    enemy.vy = enemy.y - cat1.y;
-    const l = hypot(enemy.vx, enemy.vy);
-    if (l > 0) {
-      enemy.vx *= 100 / l;
-      enemy.vy *= 100 / l;
-    }
+
     enemy.moveTime = sign(enemy.vx) * PI * (4 + 8 * random());
-    enemy.deadTime = 0;
 
     for (let i = 0; i < 30; ++i) {
       const a = random() * TAU;
@@ -1952,6 +1891,7 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
         scale: random() * 0.5 + 0.2,
       });
     }
+    playSound(Snd.Noise);
   }
 };
 
@@ -1987,7 +1927,7 @@ const updateWeapons = () => {
           const attackRadius = 40 * modDamageArea;
           if (enemy && enemy.distanceToPlayer < attackRadius) {
             if (slot.burstTimer < 0 && slot.burstClip) {
-              playSound_noise();
+              // playSound(Snd.Noise);
               hitEnemy(enemy, damage);
               overlayParticles.push({
                 type: ParticleType.Paw,
@@ -2029,7 +1969,7 @@ const updateWeapons = () => {
               visible: 1,
               gfx: CharItem.Cross,
             });
-            playSound_noise();
+            playSound(Snd.ShootWind);
             --slot.burstClip;
             slot.burstTimer = 1;
           }
@@ -2056,7 +1996,7 @@ const updateWeapons = () => {
               visible: 1,
               gfx: CharItem.Axe,
             });
-            playSound_noise();
+            playSound(Snd.ShootWind);
             --slot.burstClip;
             slot.burstTimer = 1;
           }
@@ -2192,7 +2132,7 @@ const updateWeapons = () => {
                 visible: 1,
                 gfx: CharItem.MilkGun,
               });
-              playSound_noise();
+              playSound(Snd.Noise);
               --slot.burstClip;
               slot.burstTimer = 1;
             }
@@ -2241,7 +2181,7 @@ const updateWeapons = () => {
             });
             --slot.burstClip;
             slot.burstTimer = 1;
-            playSound_noise();
+            playSound(Snd.Lightning);
           }
         } else if (wpn === CharItem.Knife) {
           if (slot.burstTimer < 0 && slot.burstClip) {
@@ -2273,7 +2213,7 @@ const updateWeapons = () => {
 
             --slot.burstClip;
             slot.burstTimer = 1;
-            playSound_noise();
+            playSound(Snd.Noise);
           }
         } else if (wpn === CharItem.Flames) {
           const radius = 2 * modDamageArea;
@@ -2306,7 +2246,7 @@ const updateWeapons = () => {
                 visible: 1,
                 gfx: CharItem.Flames,
               });
-              playSound_noise();
+              playSound(Snd.Noise);
               --slot.burstClip;
               slot.burstTimer = 1;
             }
@@ -2338,7 +2278,7 @@ const updateWeapons = () => {
               visible: 0,
               gfx: CharItem.TailKick,
             });
-            playSound_noise();
+            playSound(Snd.ShootWind);
             --slot.burstClip;
             slot.burstTimer = 1;
             overlayParticles.push({
@@ -2356,7 +2296,7 @@ const updateWeapons = () => {
               damp: 2,
             });
           }
-        } else if (wpn === CharItem.Bible) {
+        } else if (wpn === CharItem.Sawblades) {
           if (slot.burstTimer < 0) {
             const bulletRadius = 4 * modDamageArea;
             const radius = 50 * modDamageArea;
@@ -2382,7 +2322,7 @@ const updateWeapons = () => {
                 damageRepeat: 999,
                 shadowSize: 1,
                 visible: 1,
-                gfx: CharItem.Bible,
+                gfx: CharItem.Sawblades,
                 followCat: {
                   radius: radius,
                   angle: a,
@@ -2458,5 +2398,111 @@ const handleCheats = () => {
         1
       );
     }
+  }
+};
+
+const drawDebugStats = () => {
+  if (__LOCAL_DEV_SERVER__) {
+    let px = 0;
+    let py = 80;
+    const dy = 10;
+    drawTextCenter(px, py, "max hp: " + getStat(StatKey.Hp), "#fff", 8, 0);
+    py += dy;
+    drawTextCenter(px, py, "+xp: " + getStat(StatKey.Xp), "#fff", 8, 0);
+    py += dy;
+    drawTextCenter(px, py, "Armor: " + getStat(StatKey.Armor), "#fff", 8, 0);
+    py += dy;
+    drawTextCenter(
+      px,
+      py,
+      "Area: " + getStat(StatKey.DamageRadius),
+      "#fff",
+      8,
+      0
+    );
+    py += dy;
+    drawTextCenter(
+      px,
+      py,
+      "Damage: " + getStat(StatKey.BaseDamage),
+      "#fff",
+      8,
+      0
+    );
+    py += dy;
+    drawTextCenter(
+      px,
+      py,
+      "Bullet speed: " + getStat(StatKey.BulletSpeed),
+      "#fff",
+      8,
+      0
+    );
+    py += dy;
+    drawTextCenter(
+      px,
+      py,
+      "Extra proj: " + getStat(StatKey.ExtraProjectiles),
+      "#fff",
+      8,
+      0
+    );
+    py += dy;
+    drawTextCenter(
+      px,
+      py,
+      "Regen " + getStat(StatKey.Regen) + " per second",
+      "#fff",
+      8,
+      0
+    );
+    py += dy;
+    drawTextCenter(
+      px,
+      py,
+      "Speed mod weapon " + getStat(StatKey.FireRate),
+      "#fff",
+      8,
+      0
+    );
+    py += dy;
+    drawTextCenter(px, py, "Luck " + getStat(StatKey.Luck), "#fff", 8, 0);
+    py += dy;
+    drawTextCenter(
+      px,
+      py,
+      "Magnet Radius " + getStat(StatKey.MagnetRadius),
+      "#fff",
+      8,
+      0
+    );
+    py += dy;
+    drawTextCenter(
+      px,
+      py,
+      "Passive Slots " + getStat(StatKey.PassiveSlots),
+      "#fff",
+      8,
+      0
+    );
+    py += dy;
+    drawTextCenter(
+      px,
+      py,
+      "Weapon Slots " + getStat(StatKey.WeaponSlots),
+      "#fff",
+      8,
+      0
+    );
+    py += dy;
+    drawTextCenter(
+      px,
+      py,
+      "Move Speeed " + getStat(StatKey.MoveSpeed),
+      "#fff",
+      8,
+      0
+    );
+    py += dy;
   }
 };

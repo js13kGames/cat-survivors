@@ -5,19 +5,19 @@ import { easeQuadOut } from "./utils";
 import { ParticleType, type Particle } from "./particle_types";
 import { drawIcon } from "./bubble";
 
-export const updateAndDrawParticles = (list: Particle[]) => {
+export const updateAndDrawParticles = (list: Particle[], deltaTime = dt) => {
   ctx.lineWidth = 1;
   for (let i = 0; i < list.length; ++i) {
     const p = list[i];
-    p.t += dt;
+    p.t += deltaTime;
     if (p.t >= p.maxTime) {
       list.splice(i--, 1);
     } else {
       const t = p.t / p.maxTime;
-      p.vx *= exp(-dt * p.damp);
-      p.vy *= exp(-dt * p.damp);
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
+      p.vx *= exp(-deltaTime * p.damp);
+      p.vy *= exp(-deltaTime * p.damp);
+      p.x += p.vx * deltaTime;
+      p.y += p.vy * deltaTime;
       if (testVisible(p.x, p.y, 10)) {
         ctx.save();
         ctx.translate(p.x, p.y);

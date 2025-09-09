@@ -1,9 +1,5 @@
 import { drawIcon, drawTextCenter } from "./bubble";
-import {
-  playSound_getXp,
-  playSound_levelup,
-  playSound_levelup2,
-} from "./sounds";
+import { playSound, Snd } from "./sounds";
 import {
   addLevelDebug,
   addStat,
@@ -41,20 +37,23 @@ import {
   type SlotInstance,
 } from "./upgrade_types";
 import { easeQuadOut, reach, shuffle } from "./utils";
-import { PI, round, sin } from "./math";
+import { random, round, sin, TAU } from "./math";
 import { setScreenDimming } from "./screen_dimming";
 import { shakeCamera } from "./camera";
 import { drawChest } from "./draw";
-import { cat } from "./entities";
+import { cat, uiParticles } from "./entities";
 import { startMusic, stopMusic } from "./music";
+import { ParticleType, type Particle } from "./particle_types";
+import { updateAndDrawParticles } from "./particles";
+import { doLevelUpParticles, resetLevelUpParticles } from "./levelup_particles";
 
 let rolledUpgrades: CharItem[] = [0, 1, 2];
 let cardPush: number[] = [0, 0, 0];
 let nextLevelUpEvent: number = 0;
 let levelUpEvents: number[] = [];
-let levelUpOpen = 0;
+export let levelUpOpen = 0;
 let newItem = 0;
-let levelUpActive = 0;
+export let levelUpActive = 0;
 let levelUpPaused = 0;
 let levelUpPausedTime = 0;
 let newItemSpinTime = 0;
@@ -100,8 +99,8 @@ const effectTexts = [
   "cross",
   //(Garlic = 18),
   "Damages nearby enemies",
-  // (Bible = 19),
-  "Orbits around the character",
+  // (Sawblades = 19),
+  "Orbit and slice",
   // (Lightning = 20),
   "Random area attack",
   // (SantaWater = 21),
@@ -199,13 +198,13 @@ const weaponUpgrades: number[][][] = [
     newWeaponUpgrade(WeaponStatKey.Damage, 0.3),
     newWeaponUpgrade(WeaponStatKey.DamageArea, 0.2),
   ],
-  // Bible = 19,
+  // Sawblades = 19,
   [
-    [1, 0.5, 1, 1, 1, 1],
+    [1, 1, 0.5, 1, 0.5, 1],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
+    newWeaponUpgrade(WeaponStatKey.Damage, 0.3),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.1),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.3),
   ],
   // Lightning = 20,
   [
@@ -217,7 +216,7 @@ const weaponUpgrades: number[][][] = [
   ],
   // SantaWater = 21,
   [
-    [1, 0.2, 1, 1, 20, 1],
+    [2, 0.5, 1, 1, 10, 1],
     newWeaponUpgrade(WeaponStatKey.DamageArea, 0.5),
     newWeaponUpgrade(WeaponStatKey.Damage, 0.3),
     newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.3),
@@ -336,7 +335,7 @@ const passiveEffectParams: [number, number, number][] = [
 
 const getEffectText = (type: number, level: number) => {
   const upgrade = getWeaponUpgradeStats(type, level);
-  if (upgrade.length && level > 0) {
+  if (upgrade?.length && level > 0) {
     for (let i = 0; i < upgrade.length; ++i) {
       const value = upgrade[i];
       if (value != null) {
@@ -427,7 +426,7 @@ const upgradeCard = (
 
 const pickLevelUp = () => {
   levelUpActive = 0;
-  playSound_levelup();
+  playSound(Snd.LevelUp1);
   levelUpPaused = 1;
   cardPush.fill(0);
 };
@@ -448,6 +447,7 @@ export const openLevelUpDelayed = (newItemType: number) =>
 
 export const openLevelUp = (newItemType: number) => {
   if (!levelUpPaused && !levelUpActive) {
+    resetLevelUpParticles();
     stopMusic();
     cardPush.fill(0);
     rolledUpgrades.length = 0;
@@ -474,9 +474,8 @@ export const openLevelUp = (newItemType: number) => {
           break;
         }
       }
-    } else {
-      playSound_levelup2();
     }
+    playSound(Snd.LevelUp2);
     setScreenDimming(1);
     shakeCamera(0);
   }
@@ -556,7 +555,7 @@ export const levelUpScreen = (): void => {
     drawTextCenter(
       0,
       -100 - (gameHeight / 2) * (1 - levelUpOpen) ** 3,
-      newItem ? "TREASURE BOX!" : "LEVEL UP!",
+      newItem ? "REWARDS:" : "NEW LEVEL!",
       "#ff0",
       20 + 2 * sin(rawTime * 8)
     );
@@ -626,7 +625,6 @@ export const pickCharItem = (charItem: CharItem) => {
 };
 
 export const addCatXp = (count: number) => {
-  playSound_getXp();
   if (addXp(count)) {
     openLevelUpDelayed(0);
   }

@@ -62,26 +62,18 @@ export const drawText = (
   text: string,
   color: string,
   size: number
-) => {
-  ctx.font = getFontStyle(size);
-  ctx.textAlign = "left";
-  ctx.lineWidth = 2 * (size / 10);
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = "#000";
-  ctx.fillStyle = color;
-  ctx.strokeText(text, x + 0.2, y + 0.2);
-  ctx.fillText(text, x, y);
-};
+) => drawTextCenter(x, y, text, color, size, 0);
 
 export const drawTextCenter = (
   x: number,
   y: number,
   text: string,
   color: string,
-  size: number
+  size: number,
+  al: number = 1
 ) => {
   ctx.font = getFontStyle(size);
-  ctx.textAlign = "center";
+  ctx.textAlign = ["left", "center", "right"][al] as "center";
   ctx.lineWidth = 2 * (size / 10);
   ctx.lineJoin = "round";
   ctx.strokeStyle = "#000";

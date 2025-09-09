@@ -1,6 +1,7 @@
 // realtime_drums_chords.ts
 import { audioContext } from "./zzfx";
 import { random, min, max } from "./math";
+import { makeArray } from "./utils";
 
 /* =========================
    AUDIO NODES
@@ -164,14 +165,14 @@ const playChordAt = (t: number, chordSemis: number[], durBeats = 4) => {
 let drumPattern = 0;
 
 const kickPattern = [
-  [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0],
-  [1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 1],
+  [1, , , , 1, , , , 1, , , 1, , 1, ,],
+  [1, , , 1, , , 1, , 1, , , 1, , , 1, 1],
 ];
 const snarePattern = [
-  [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1],
-  [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
+  [, , 1, , , , 1, , , , 1, , , , 1, 1],
+  [, , 1, , , , 1, , , , 1, , , , 1],
 ];
-const hihatPattern = [Array(16).fill(1), Array(16).fill(1)]; // constant 16th hi-hats
+const hihatPattern = [makeArray(16, 1), makeArray(16, 1)]; // constant 16th hi-hats
 
 function generateProgression() {
   const chordTransitions: { [key: number]: number[] } = [
