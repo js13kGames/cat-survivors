@@ -2,7 +2,6 @@ import {
   addTextParticle,
   drawIcon,
   drawText,
-  drawTextCenter,
   drawTextParticles,
 } from "./bubble";
 import {
@@ -45,6 +44,7 @@ import {
   addPlayTime,
   frags,
   getNextLevelXp,
+  getSlotWithItem,
   getStat,
   level,
   playTime,
@@ -459,14 +459,11 @@ const updateCat = (cat: Cat) => {
       }
     }
 
-    const moveVelocity = getStat(StatKey.MoveSpeed) * cat.moveSpeed;
-
     if (cat.hp > 0) {
       if (!winActive) {
-        const moveX = cos(cat.moveDirection) * moveVelocity;
-        const moveY = sin(cat.moveDirection) * moveVelocity;
-        cat.vx = 20 * moveX;
-        cat.vy = 20 * moveY;
+        const moveVelocity = getStat(StatKey.MoveSpeed) * cat.moveSpeed;
+        cat.vx = moveVelocity * cos(cat.moveDirection);
+        cat.vy = moveVelocity * sin(cat.moveDirection);
       } else {
         cat.moveDirection = atan2(
           winTargetY - cat.y0,
@@ -601,7 +598,7 @@ const updateDropsForCat = (cat: Cat) => {
 
           if (!winActive) {
             if (drop.item === DropItem.Xp) {
-              addCatXp(drop.count);
+              addCatXp(drop.count * getStat(StatKey.Xp));
             } else if (drop.item === DropItem.Hp) {
               const dhp = 5 * level * drop.count;
               cat.hp = min(cat.hpMax, cat.hp + dhp);
@@ -732,7 +729,7 @@ const drawCat = (cat: Cat) => {
   const deadState = clamp(1.5 * (cat.deadTime - 1), 0, 1);
   const z = -40 * abs(sin(deadState * TAU)) * (1 - deadState) + deadState * 5;
   const move = -cos(cat.moveDirection);
-  const moveVelocity = getStat(StatKey.MoveSpeed) * cat.moveSpeed;
+  const moveVelocity = (getStat(StatKey.MoveSpeed) * cat.moveSpeed) / 30;
   const moveX = cos(cat.moveDirection) * moveVelocity;
   const moveY = sin(cat.moveDirection) * moveVelocity;
   const tailX = cat.x1 - cat.x0;
@@ -968,7 +965,7 @@ let update = (_T: number) => {
       proj.y = proj.followCat.radius * sin(proj.followCat.angle) + cat1.y;
       proj.vx = cat1.vx;
       proj.vy = cat1.vy;
-    } else if (proj.gfx === CharItem.Cross) {
+    } else if (proj.gfx === CharItem.Boomerang) {
       const dx = cat1.x - proj.x;
       const dy = cat1.y - proj.y;
       const l = hypot(dx, dy);
@@ -1122,6 +1119,34 @@ let update = (_T: number) => {
       ctx.stroke();
     }
   }
+
+  {
+    const slot = getSlotWithItem(CharItem.Furricane);
+    if (slot) {
+      const radius =
+        sin(time * 16) / 2 +
+        (20 *
+          (slot.stats[WeaponStatKey.DamageArea] +
+            getStat(StatKey.DamageRadius))) /
+          10;
+      ctx.save();
+      ctx.translate(cat1.x, cat1.y * WORLD_SCALE_Y);
+      ctx.scale(radius, radius * WORLD_SCALE_Y);
+      ctx.strokeStyle = "#c96";
+      ctx.lineWidth = 1 / radius;
+
+      ctx.beginPath();
+      ctx.arc(0, 0, 1, 0, TAU);
+      ctx.stroke();
+      // ctx.beginPath();
+      // ctx.arc(0, 0, 3 / 4, time * 4, time * 4 + PI);
+      // ctx.stroke();
+      // ctx.beginPath();
+      // ctx.arc(0, 0, 1 / 2, -time * 12, PI - time * 12);
+      // ctx.stroke();
+      ctx.restore();
+    }
+  }
   // ctx.globalAlpha = 1;
   updateAndDrawParticles(groundParticles);
   const drawers = [drawCat, drawEnemy, drawDrop, drawProjectile];
@@ -1162,10 +1187,10 @@ let update = (_T: number) => {
     ctx.save();
     ctx.translate(gameWidth / 2, (st * gameHeight) / 2 - 120);
     // ctx.rotate(sin(time * 9) * 0.1);
-    drawTextCenter(0, 0, "Cat Survivors", "#fff", 24 + 2 * sin(time * 8));
+    drawText(0, 0, "Cat Survivors", "#fff", 24 + 2 * sin(time * 8));
     ctx.restore();
     if (sin(time * 8) >= 0) {
-      drawTextCenter(
+      drawText(
         gameWidth / 2,
         gameHeight / 2 + 100 + ((1 - st) * gameHeight) / 2,
         "TAP TO START",
@@ -1201,13 +1226,7 @@ const drawStats = (scale: number, x = 0, y = 40, t = time) =>
     "KILLS: " + frags,
     "LEVEL: " + (level + 1),
   ].map((text) =>
-    drawTextCenter(
-      x,
-      (y += 20),
-      text,
-      "#ddd",
-      scale * (10 + Math.sin((t += 1) * 8))
-    )
+    drawText(x, (y += 20), text, "#ddd", scale * (10 + Math.sin((t += 1) * 8)))
   );
 
 const drawEndScreen = (
@@ -1218,11 +1237,11 @@ const drawEndScreen = (
   hst = (gameHeight * (1 - st)) / 2
 ) => {
   if (t > 0) {
-    drawTextCenter(0, -80 - hst, msg, msgColor, 26 + 2 * sin(time * 8));
+    drawText(0, -80 - hst, msg, msgColor, 26 + 2 * sin(time * 8));
     ctx.fillStyle = "#888";
     ctx.fillStyle = css_rgba(COLORS[ColorId.White], 0.2);
     ctx.fillRect(-80, 130 + hst - 20, 160, 30);
-    drawTextCenter(0, 130 + hst, "TAP TO CONTINUE", "#fff", 16 + sin(time * 4));
+    drawText(0, 130 + hst, "TAP TO CONTINUE", "#fff", 16 + sin(time * 4));
     drawStats(st);
     if (t >= 1 && isAnyKeyDown()) {
       resetLevel();
@@ -1234,7 +1253,7 @@ const drawProjectile = (proj: Projectile) => {
   const startScale =
     (min(1, proj.time * 8) * min(1, (proj.timeMax - proj.time) * 8)) ** 2;
   ctx.save();
-  if (proj.gfx === CharItem.Cross) {
+  if (proj.gfx === CharItem.Boomerang) {
     ctx.translate(proj.x, proj.y * WORLD_SCALE_Y - 8);
     ctx.scale(
       startScale * (1 + sin(proj.time * 13) / 8),
@@ -1737,9 +1756,9 @@ const drawXpBar = () => {
     ctx.stroke();
   }
 
-  drawTextCenter(w / 2, 3, "LVL " + (level + 1), "#fff", 8, 1);
-  drawTextCenter(w, 16, "☠️" + frags, "#fff", 8, 2);
-  drawTextCenter(w / 2, 16, formatMMSS(playTime), "#fff", 10);
+  drawText(w / 2, 3, "LVL " + (level + 1), "#fff", 8, 1);
+  drawText(w, 16, "☠️" + frags, "#fff", 8, 2);
+  drawText(w / 2, 16, formatMMSS(playTime), "#fff", 10);
   drawSlotArray(
     8,
     20,
@@ -1775,29 +1794,31 @@ const drawSlotArray = (
       ctx.fillRect(-sz / 2, -sz / 2, sz, sz);
       ctx.globalAlpha = 1;
       drawIcon(0, 0, CharItem_Icons[slot.type], 15);
-      drawText(4, -4, "" + (slot.level + 1), "#fff", 8);
+      drawText(8, -4, "" + (slot.level + 1), "#fff", 8);
       ctx.restore();
     }
   }
 };
 
-const hitCat = (damage: number) => {
+const hitCat = (damage: number, cat: Cat = cat1) => {
   damage = max(0, damage - getStat(StatKey.Armor));
   if (damage > 0) {
-    if (random() < getStat(StatKey.Luck)) {
-      addTextParticle(cat1.x, cat1.y, "DODGE", "#ccF");
-    } else if (random() < getStat(StatKey.Luck)) {
-      addTextParticle(cat1.x, cat1.y, "MISS", "#ccc");
+    if (chance(getStat(StatKey.Luck) / 100)) {
+      if (chance()) {
+        addTextParticle(cat.x, cat.y, "DODGE", "#ccF");
+      } else {
+        addTextParticle(cat.x, cat.y, "MISS", "#ccc");
+      }
     } else {
-      cat1.hp = max(0, cat1.hp - damage);
-      cat1.hit = 1;
+      cat.hp = max(0, cat.hp - damage);
+      cat.hit = 1;
       shakeCamera(1);
       addCatHitParticles(30);
-      addTextParticle(cat1.x0, cat1.y0, "-" + damage, "#F33");
+      addTextParticle(cat.x0, cat.y0, -damage, "#F33");
       // playSound_hit();
       playSound(Snd.CatOuch);
       sleepGame(0.1);
-      if (!cat1.hp) {
+      if (!cat.hp) {
         stopMusic();
         playSound(Snd.Noise);
         sleepGame(1);
@@ -1918,13 +1939,18 @@ const updateWeapons = () => {
       const wpn = slot.type;
       if (!getCharItemPassive(wpn)) {
         const fireSpeed =
-          slot.stats[WeaponStatKey.FireSpeed] * getStat(StatKey.FireRate);
+          (slot.stats[WeaponStatKey.FireSpeed] + getStat(StatKey.FireRate)) /
+          100;
         const damage =
-          slot.stats[WeaponStatKey.Damage] * getStat(StatKey.BaseDamage);
+          slot.stats[WeaponStatKey.Damage] + getStat(StatKey.BaseDamage);
         const modDamageArea =
-          slot.stats[WeaponStatKey.DamageArea] * getStat(StatKey.DamageRadius);
+          (slot.stats[WeaponStatKey.DamageArea] +
+            getStat(StatKey.DamageRadius)) /
+          10;
         const bulletSpeed =
-          slot.stats[WeaponStatKey.BulletSpeed] * getStat(StatKey.BulletSpeed);
+          (slot.stats[WeaponStatKey.BulletSpeed] +
+            getStat(StatKey.BulletSpeed)) /
+          10;
         const projectilesCount =
           getStat(StatKey.ExtraProjectiles) +
           slot.stats[WeaponStatKey.Projectile];
@@ -1934,7 +1960,7 @@ const updateWeapons = () => {
           slot.attackTimer = 1;
         }
         slot.animation += dt;
-        slot.burstTimer -= 4 * dt * slot.stats[WeaponStatKey.BurstSpeed];
+        slot.burstTimer -= dt * slot.stats[WeaponStatKey.BurstSpeed];
         if (wpn === CharItem.Claws) {
           const enemy =
             nearestEnemies[max(0, nearestEnemies.length - slot.burstClip)];
@@ -1960,7 +1986,7 @@ const updateWeapons = () => {
               slot.burstTimer = 1;
             }
           }
-        } else if (wpn === CharItem.Cross) {
+        } else if (wpn === CharItem.Boomerang) {
           if (slot.burstTimer < 0 && slot.burstClip) {
             const radius = 5 * modDamageArea;
             const a = random() * TAU;
@@ -1981,7 +2007,7 @@ const updateWeapons = () => {
               damageRepeat: 100,
               shadowSize: 1,
               visible: 1,
-              gfx: CharItem.Cross,
+              gfx: CharItem.Boomerang,
             });
             playSound(Snd.ShootWind);
             --slot.burstClip;
@@ -2014,7 +2040,7 @@ const updateWeapons = () => {
             --slot.burstClip;
             slot.burstTimer = 1;
           }
-        } else if (wpn === CharItem.Garlic) {
+        } else if (wpn === CharItem.Furricane) {
           const radius = 20 * modDamageArea;
           if (slot.animation > 0.01) {
             slot.animation = 0;
@@ -2057,7 +2083,7 @@ const updateWeapons = () => {
               damageRepeat: 1,
               shadowSize: 1,
               visible: 0,
-              gfx: CharItem.Garlic,
+              gfx: CharItem.Furricane,
               followCat: {
                 radius: 0,
                 angle: 0,
@@ -2420,31 +2446,17 @@ const drawDebugStats = () => {
     let px = 0;
     let py = 80;
     const dy = 10;
-    drawTextCenter(px, py, "max hp: " + getStat(StatKey.Hp), "#fff", 8, 0);
+    drawText(px, py, "max hp: " + getStat(StatKey.Hp), "#fff", 8, 0);
     py += dy;
-    drawTextCenter(px, py, "+xp: " + getStat(StatKey.Xp), "#fff", 8, 0);
+    drawText(px, py, "+xp: " + getStat(StatKey.Xp), "#fff", 8, 0);
     py += dy;
-    drawTextCenter(px, py, "Armor: " + getStat(StatKey.Armor), "#fff", 8, 0);
+    drawText(px, py, "Armor: " + getStat(StatKey.Armor), "#fff", 8, 0);
     py += dy;
-    drawTextCenter(
-      px,
-      py,
-      "Area: " + getStat(StatKey.DamageRadius),
-      "#fff",
-      8,
-      0
-    );
+    drawText(px, py, "Area: " + getStat(StatKey.DamageRadius), "#fff", 8, 0);
     py += dy;
-    drawTextCenter(
-      px,
-      py,
-      "Damage: " + getStat(StatKey.BaseDamage),
-      "#fff",
-      8,
-      0
-    );
+    drawText(px, py, "Damage: " + getStat(StatKey.BaseDamage), "#fff", 8, 0);
     py += dy;
-    drawTextCenter(
+    drawText(
       px,
       py,
       "Bullet speed: " + getStat(StatKey.BulletSpeed),
@@ -2453,7 +2465,7 @@ const drawDebugStats = () => {
       0
     );
     py += dy;
-    drawTextCenter(
+    drawText(
       px,
       py,
       "Extra proj: " + getStat(StatKey.ExtraProjectiles),
@@ -2462,7 +2474,7 @@ const drawDebugStats = () => {
       0
     );
     py += dy;
-    drawTextCenter(
+    drawText(
       px,
       py,
       "Regen " + getStat(StatKey.Regen) + " per second",
@@ -2471,7 +2483,7 @@ const drawDebugStats = () => {
       0
     );
     py += dy;
-    drawTextCenter(
+    drawText(
       px,
       py,
       "Speed mod weapon " + getStat(StatKey.FireRate),
@@ -2480,9 +2492,9 @@ const drawDebugStats = () => {
       0
     );
     py += dy;
-    drawTextCenter(px, py, "Luck " + getStat(StatKey.Luck), "#fff", 8, 0);
+    drawText(px, py, "Luck " + getStat(StatKey.Luck), "#fff", 8, 0);
     py += dy;
-    drawTextCenter(
+    drawText(
       px,
       py,
       "Magnet Radius " + getStat(StatKey.MagnetRadius),
@@ -2491,7 +2503,7 @@ const drawDebugStats = () => {
       0
     );
     py += dy;
-    drawTextCenter(
+    drawText(
       px,
       py,
       "Passive Slots " + getStat(StatKey.PassiveSlots),
@@ -2500,7 +2512,7 @@ const drawDebugStats = () => {
       0
     );
     py += dy;
-    drawTextCenter(
+    drawText(
       px,
       py,
       "Weapon Slots " + getStat(StatKey.WeaponSlots),
@@ -2509,14 +2521,7 @@ const drawDebugStats = () => {
       0
     );
     py += dy;
-    drawTextCenter(
-      px,
-      py,
-      "Move Speeed " + getStat(StatKey.MoveSpeed),
-      "#fff",
-      8,
-      0
-    );
+    drawText(px, py, "Move Speeed " + getStat(StatKey.MoveSpeed), "#fff", 8, 0);
     py += dy;
   }
 };

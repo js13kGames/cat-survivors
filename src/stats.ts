@@ -1,5 +1,4 @@
 import { min } from "./math";
-import { dt } from "./system";
 import {
   getCharItemPassive,
   StatKey,
@@ -12,6 +11,7 @@ export let xp: number;
 export let frags: number;
 export let playTime: number;
 
+export const XP_MOD = 5;
 export const baseStats: number[] = [
   // hp
   100,
@@ -20,23 +20,23 @@ export const baseStats: number[] = [
   // regen
   0,
   // move speed
-  3,
+  60,
   // magnet radius
   30,
   // xp
-  1,
+  XP_MOD,
   // luck
-  0,
+  1,
   // attack speed mod
-  0.5,
+  0,
   // ExtraProjectiles
   0,
   // Armor
   0,
   // Area
-  1,
+  0,
   // BulletSpeed
-  1,
+  0,
   // WeaponSlots
   6,
   // PassiveSlots
@@ -62,7 +62,7 @@ export const getWeaponOrPassiveCount = (passive: number) =>
   slots.filter((s) => passive == getCharItemPassive(s.type)).length;
 
 // export const getNextLevelXp = () => (5 * (level + 1) ** 0.9) | 0;
-export const getNextLevelXp = () => (5 + 5 * level ** 0.9) | 0;
+export const getNextLevelXp = () => (5 * XP_MOD * (1 + level ** 0.9)) | 0;
 
 export const addPlayTime = (v: number, dur: number) => {
   playTime = min(dur, playTime + v);
@@ -70,7 +70,7 @@ export const addPlayTime = (v: number, dur: number) => {
 };
 
 export const addXp = (count: number) => {
-  xp += count * getStat(StatKey.Xp);
+  xp += count;
   const nextLevelXp = getNextLevelXp();
   if (xp >= nextLevelXp) {
     xp -= nextLevelXp;

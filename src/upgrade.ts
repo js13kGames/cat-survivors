@@ -1,4 +1,4 @@
-import { drawIcon, drawTextCenter } from "./bubble";
+import { drawIcon, drawText } from "./bubble";
 import { playSound, Snd } from "./sounds";
 import {
   addLevelDebug,
@@ -66,49 +66,49 @@ const effectTexts = [
   // Armor = 1,
   "Armor",
   // Candle = 2,
-  "Damage area",
+  "Damage Area",
   // Bracer = 3,
-  "Bullet speed",
+  "Bullet Speed",
   // EmptyTome = 4,
-  "Fire rate",
+  "Rate of Fire",
   // Duplicator = 5,
-  "Extra bullet",
+  "Extra Bullet",
   // Wings = 6,
-  "Move speed",
+  "Moving Speed",
   // Clover = 7,
-  "Luck",
+  "Lucky Dodger",
   // Hp = 8,
   "Max HP",
   // Regen = 9,
   "Recover HP",
   // Magnet = 10,
-  "Pick radius",
+  "Pickup Range",
   // Education = 11,
-  "XP gain",
+  "Earn XP",
 
   // weapons
   // (MagicWand = 12),
-  "Milk bullets",
+  "Target Closest Enemy",
   // (FireWand = 13),
-  "Fireballs",
+  "Random Direction",
   // (Axe = 14),
-  "Throw Axe up",
+  "Throws Axes up",
   // (Knife = 15),
-  "Throw Knife in front",
+  "Move to Aim",
   // (Whip = 16),
-  "Area damage in front",
+  "Side-Swiping Attack",
   // (Cross = 17),
-  "Boomerang",
+  "Come Back",
   //(Garlic = 18),
-  "Damage aura",
+  "Damage Aura",
   // (Sawblades = 19),
   "Orbit and slice",
   // (Lightning = 20),
-  "Damage random area",
+  "Random Area",
   // (SantaWater = 21),
-  "Generates damaging zones",
+  "Trace of Damage",
   // (Claws = 22),
-  "Attacks around you",
+  "Scratching Around",
   // Super
   // (BloodyTear = 23),
   // "Drops blood",
@@ -143,94 +143,95 @@ const getWeaponUpgradeStats = (type: CharItem, level: number): number[] => {
   return [];
 };
 
+//[projectiles, Damage, BulletSpeed, DamageArea, FireSpeed, BurstSpeed];
 const weaponUpgrades: number[][][] = [
-  // MagicWand = 12,
+  // VoidBeam = 12,
   [
-    [1, 1, 1, 1, 1, 1],
+    [1, 5, 10, 10, 50, 4],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 1),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 50),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.Damage, 1),
+    newWeaponUpgrade(WeaponStatKey.Damage, 10),
   ],
   // FireWand = 13,
   [
-    [1, 1, 1, 1, 1, 1],
+    [1, 5, 10, 10, 50, 4],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.Damage, 0.5),
+    newWeaponUpgrade(WeaponStatKey.Damage, 5),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.2),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 20),
   ],
   //Axe = 14,
   [
-    [1, 0.5, 1, 1, 1, 1],
+    [1, 1, 10, 10, 50, 4],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.Damage, 0.5),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.2),
+    newWeaponUpgrade(WeaponStatKey.Damage, 5),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 20),
   ],
   // Knife = 15,
   [
-    [1, 0.3, 1, 1, 1, 1],
+    [1, 1, 10, 10, 50, 4],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.Damage, 0.5),
+    newWeaponUpgrade(WeaponStatKey.Damage, 5),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.3),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 30),
   ],
   // Whip = 16,
   [
-    [1, 1, 1, 1, 1, 1],
+    [1, 5, 10, 10, 50, 4],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.Damage, 0.3),
+    newWeaponUpgrade(WeaponStatKey.Damage, 5),
     newWeaponUpgrade(WeaponStatKey.DamageArea, 1),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.5),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 50),
   ],
   // Cross = 17,
   [
-    [1, 0.5, 1, 1, 1, 1],
+    [1, 1, 10, 10, 50, 4],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.Damage, 0.4),
+    newWeaponUpgrade(WeaponStatKey.Damage, 4),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.2),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 20),
   ],
   // Garlic = 18,
   [
-    [1, 0.2, 1, 1, 5, 1],
-    newWeaponUpgrade(WeaponStatKey.DamageArea, 0.2),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.5),
-    newWeaponUpgrade(WeaponStatKey.Damage, 0.3),
-    newWeaponUpgrade(WeaponStatKey.DamageArea, 0.2),
+    [1, 3, 10, 10, 250, 4],
+    newWeaponUpgrade(WeaponStatKey.DamageArea, 2),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 50),
+    newWeaponUpgrade(WeaponStatKey.Damage, 5),
+    newWeaponUpgrade(WeaponStatKey.DamageArea, 2),
   ],
   // Sawblades = 19,
   [
-    [1, 1, 0.5, 1, 0.5, 1],
+    [1, 5, 5, 10, 25, 4],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.Damage, 0.3),
+    newWeaponUpgrade(WeaponStatKey.Damage, 5),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.3),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 30),
   ],
   // Lightning = 20,
   [
-    [1, 1, 1, 1, 1, 1],
+    [1, 5, 10, 10, 50, 4],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.Damage, 0.1),
+    newWeaponUpgrade(WeaponStatKey.Damage, 5),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.1),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 50),
   ],
   // SantaWater = 21,
   [
-    [2, 0.5, 1, 1, 10, 1],
-    newWeaponUpgrade(WeaponStatKey.DamageArea, 0.5),
-    newWeaponUpgrade(WeaponStatKey.Damage, 0.3),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.3),
-    newWeaponUpgrade(WeaponStatKey.Damage, 1),
+    [2, 3, 10, 10, 200, 4],
+    newWeaponUpgrade(WeaponStatKey.DamageArea, 5),
+    newWeaponUpgrade(WeaponStatKey.Damage, 3),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 30),
+    newWeaponUpgrade(WeaponStatKey.Damage, 3),
   ],
   // Claws = 22,
   [
-    [1, 1, 1, 1, 1, 1],
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.2),
-    newWeaponUpgrade(WeaponStatKey.Damage, 0.2),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 0.2),
-    newWeaponUpgrade(WeaponStatKey.Damage, 0.2),
+    [1, 5, 10, 10, 100, 4],
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 20),
+    newWeaponUpgrade(WeaponStatKey.Damage, 2),
+    newWeaponUpgrade(WeaponStatKey.FireSpeed, 20),
+    newWeaponUpgrade(WeaponStatKey.Damage, 2),
   ],
 ];
 
@@ -250,29 +251,29 @@ const passiveEffectMod = (key: StatKey, mod: number): [number, number] => [
 
 const passiveEffectParams: [number, number][] = [
   // Might = 0,
-  passiveEffectMod(StatKey.BaseDamage, 0.1),
+  [StatKey.BaseDamage, 2],
   // Armor = 1,
   [StatKey.Armor, 1],
   // Candle = 2,
-  passiveEffectMod(StatKey.DamageRadius, 0.1),
+  [StatKey.DamageRadius, 1],
   // Bracer = 3,
-  passiveEffectMod(StatKey.BulletSpeed, 0.1),
+  [StatKey.BulletSpeed, 1],
   // EmptyTome = 4,
-  passiveEffectMod(StatKey.FireRate, 0.08),
+  [StatKey.FireRate, 8],
   // Duplicator = 5,
   [StatKey.ExtraProjectiles, 1],
   // Wings = 6,
-  passiveEffectMod(StatKey.MoveSpeed, 0.1),
+  [StatKey.MoveSpeed, 5],
   // Clover = 7,
-  [StatKey.Luck, 0.02],
+  [StatKey.Luck, 4],
   // Hp = 8,
   [StatKey.Hp, 10],
   // Regen = 9,
   [StatKey.Regen, 1],
   // Magnet = 10,
-  passiveEffectMod(StatKey.MagnetRadius, 0.2),
+  [StatKey.MagnetRadius, 10],
   // Education = 11,
-  passiveEffectMod(StatKey.Xp, 0.2),
+  [StatKey.Xp, 1],
 ];
 // const effectFunc = [
 //   // Might = 0,
@@ -354,7 +355,8 @@ const getEffectText = (
           "Damage",
           "Bullet Speed",
           "Damage Area",
-          "Burst Speed",
+          "Rate of Fire",
+          "Burst Frequency",
         ][i];
       }
     }
@@ -362,31 +364,39 @@ const getEffectText = (
   return effectTexts[type];
 };
 
-const getStatIncreaseText = (a: number, b: number) => a + " → " + (a + b);
-const getEffectChangeText = (
+const applyItem = (
+  slot: SlotInstance,
+  _params: [number, number] | undefined = passiveEffectParams[slot.type]
+) => _params && addStat(..._params);
+
+const drawStatsChange = (
   type: number,
   level: number,
   passiveEffect = passiveEffectParams[type],
   upgrade = getWeaponUpgradeStats(type, level)
 ) => {
+  let baseValue: any;
+  let delta: any;
   if (upgrade?.length && level > 0) {
     for (let i = 0; i < upgrade.length; ++i) {
       const value = upgrade[i];
       if (value != null) {
-        return getStatIncreaseText(getSlotWithItem(type)!.stats[i], value);
+        baseValue = getSlotWithItem(type)!.stats[i];
+        delta = value;
+        break;
       }
     }
   }
   if (passiveEffect) {
-    return getStatIncreaseText(...passiveEffect);
+    baseValue = getStat(passiveEffect[0]);
+    delta = passiveEffect[1];
   }
-  return "";
+  if (delta) {
+    drawText(-10, 60, baseValue, "#ccc", 8, 2);
+    drawText(-2, 60, "→", "#fff", 10);
+    drawText(6, 60, baseValue + delta, "#3f3", 10, 0);
+  }
 };
-
-const applyItem = (
-  slot: SlotInstance,
-  _params: [number, number] | undefined = passiveEffectParams[slot.type]
-) => _params && addStat(..._params);
 
 const upgradeCard = (
   x: number,
@@ -429,17 +439,17 @@ const upgradeCard = (
   const slot = getSlotWithItem(upgrade);
   const nextLevel = slot ? slot.level + 1 : 0;
   const nextLvl = nextLevel + levelUpActive;
-  drawTextCenter(
+  drawText(
     0,
     -h / 2 + 30,
     nextLevel ? "Lvl " + nextLvl : "New!",
     nextLevel ? "#fff" : "#FF0",
     10
   );
-  drawTextCenter(0, -h / 2 + 15, CharItem_Names[upgrade], "#fff", 10);
+  drawText(0, -h / 2 + 15, CharItem_Names[upgrade], "#fff", 10);
   drawIcon(0, 0, CharItem_Icons[upgrade], 40 + sin(rawTime * 8));
-  drawTextCenter(0, 48, getEffectText(upgrade, nextLevel), "#fff", 8);
-  drawTextCenter(0, 60, getEffectChangeText(upgrade, nextLevel), "#0f0", 8);
+  drawText(0, 48, getEffectText(upgrade, nextLevel), "#fff", 8);
+  drawStatsChange(upgrade, nextLevel);
 
   ctx.restore();
 
@@ -567,23 +577,11 @@ export const levelUpScreen = (): void => {
   ctx.translate(gameWidth / 2, gameHeight / 2);
   if (levelUpPausedTime > 0) {
     const s = ((1 - levelUpOpen) * levelUpPausedTime) ** 2;
-    drawTextCenter(
-      0,
-      -70,
-      "GET READY",
-      "#fff",
-      (20 + 2 * sin(rawTime * 8)) * s
-    );
-    drawTextCenter(
-      0,
-      70,
-      "TAP TO CONTINUE",
-      "#fff",
-      (13 + sin(rawTime * 4)) * s
-    );
+    drawText(0, -70, "GET READY", "#fff", (20 + 2 * sin(rawTime * 8)) * s);
+    drawText(0, 70, "TAP TO CONTINUE", "#fff", (13 + sin(rawTime * 4)) * s);
   }
   if (levelUpOpen > 0) {
-    drawTextCenter(
+    drawText(
       0,
       -100 - (gameHeight / 2) * (1 - levelUpOpen) ** 3,
       newItem ? "REWARDS:" : "NEW LEVEL!",
@@ -623,7 +621,7 @@ export const levelUpScreen = (): void => {
       ctx.restore();
 
       if (newItemSpinTime >= 1) {
-        drawTextCenter(0, 100, "TAP TO COLLECT", "#0F0", 13 + sin(rawTime * 4));
+        drawText(0, 100, "TAP TO COLLECT", "#0F0", 13 + sin(rawTime * 4));
         if (isAnyKeyDown()) {
           pickCharItem(rolledUpgrades[i % rolledUpgrades.length]);
           if (newItem - 1) {

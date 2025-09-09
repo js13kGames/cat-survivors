@@ -51,7 +51,7 @@ export const beginFrame = (_t: number) => {
   // if (_t - rawTime < 1 / 60) return 1;
   prevTime = rawTime;
   rawTime = _t;
-  rawDeltaTime = rawTime - prevTime;
+  rawDeltaTime = min(1 / 30, rawTime - prevTime);
   dt = gameSleepTimer > 0 ? 0.0005 : rawDeltaTime * timeScale;
   time += dt;
   ++frameIndex;

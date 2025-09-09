@@ -9,13 +9,13 @@ const getFontStyle = (sz: number) => "bold " + sz + "px sans-serif";
 export const addTextParticle = (
   x: number,
   y: number,
-  text: string,
+  text: any,
   color: string
 ) => {
   textParticles.push({
     x,
     y,
-    text,
+    text: "" + text,
     dx: (random() - 0.5) * 10,
     dy: -10 * random(),
     r: random() - 0.5,
@@ -59,28 +59,22 @@ export const drawTextParticles = () => {
 export const drawText = (
   x: number,
   y: number,
-  text: string,
-  color: string,
-  size: number
-) => drawTextCenter(x, y, text, color, size, 0);
-
-export const drawTextCenter = (
-  x: number,
-  y: number,
-  text: string,
+  text: any,
   color: string,
   size: number,
-  al: number = 1
+  al: number = 1,
+  str = "" + text,
+  off = (0.2 * size) / 10
 ) => {
   ctx.font = getFontStyle(size);
   ctx.textAlign = ["left", "center", "right"][al] as "center";
   ctx.lineWidth = 2 * (size / 10);
   ctx.lineJoin = "round";
+  ctx.lineCap = "round";
   ctx.strokeStyle = "#000";
   ctx.fillStyle = color;
-  const off = (0.2 * size) / 10;
-  ctx.strokeText(text, x + off, y + off);
-  ctx.fillText(text, x, y);
+  ctx.strokeText(str, x + off, y + off);
+  ctx.fillText(str, x, y);
 };
 
 const images: Record<string, HTMLCanvasElement> = {};
