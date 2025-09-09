@@ -3,15 +3,15 @@ import { DEBUG_CAMERA } from "./const";
 import { nextFloat, nextInt, setSeed } from "./rnd";
 import { ctx } from "./system";
 import { cos, sin, TAU } from "./math";
-import { color_ground_dark } from "./colors";
+import { color_ground_dark, ColorId, COLORS } from "./colors";
 import { css_rgba, lerp_rgb } from "./utils";
 
-export const drawGround = () => {
-  let x0 = visibleX0 >> 4;
-  let y0 = visibleY0 >> 4;
-  let x1 = visibleX1 >> 4;
-  let y1 = visibleY1 >> 4;
-
+export const drawGround = (
+  x0 = visibleX0 >> 4,
+  y0 = visibleY0 >> 4,
+  x1 = visibleX1 >> 4,
+  y1 = visibleY1 >> 4
+) => {
   for (let cy = y0; cy <= y1; ++cy) {
     for (let cx = x0; cx <= x1; ++cx) {
       const x = cx << 4;
@@ -20,19 +20,23 @@ export const drawGround = () => {
       if (nextInt() & 1) {
         drawBlock(x, y);
       }
-    }
-  }
-
-  for (let cy = y0; cy <= y1; ++cy) {
-    for (let cx = x0; cx <= x1; ++cx) {
-      const x = cx << 4;
-      const y = cy << 4;
       setSeed((x + (y << 8)) >>> 0);
       if (!(nextInt() & 3)) {
         drawFlower(x, y);
       }
     }
   }
+
+  // for (let cy = y0; cy <= y1; ++cy) {
+  //   for (let cx = x0; cx <= x1; ++cx) {
+  //     const x = cx << 4;
+  //     const y = cy << 4;
+  //     setSeed((x + (y << 8)) >>> 0);
+  //     if (!(nextInt() & 3)) {
+  //       drawFlower(x, y);
+  //     }
+  //   }
+  // }
 
   if (DEBUG_CAMERA) {
     ctx.strokeStyle = "rgba(0,0,0,0.5)";
@@ -51,7 +55,7 @@ const drawFlower = (x: number, y: number) => {
   ctx.rotate((nextFloat() - 0.5) / 2);
   const s = 1 + nextFloat() / 2;
   ctx.scale(s, s * 0.6);
-  ctx.fillStyle = css_rgba(lerp_rgb(0xffffff, 0x667722, 0.5));
+  ctx.fillStyle = css_rgba(lerp_rgb(COLORS[ColorId.White], 0x667722, 0.5));
   for (let i = 0; i < 6; ++i) {
     ctx.beginPath();
     ctx.ellipse(

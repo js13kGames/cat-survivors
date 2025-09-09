@@ -21,6 +21,7 @@ export interface AdvzipOptions {
 
 export const defaultAdvzipOptions: AdvzipOptions = {
   shrinkLevel: "insane",
+  pedantic: true,
 };
 
 /**

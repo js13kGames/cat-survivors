@@ -64,6 +64,8 @@ export interface EctOptions {
 export const defaultEctOptions: EctOptions = {
   level: 10009,
   strip: true,
+  keep: false,
+  strict: false,
 };
 
 /**
@@ -100,6 +102,7 @@ export function ectPlugin(options: EctOptions = defaultEctOptions): Plugin {
           args.push("-strict");
         }
         args.push("-zip");
+        console.info(...files);
         args.push(...files);
         const result = execFileSync(ect, args);
         console.log("ECT result", result.toString().trim());

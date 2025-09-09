@@ -1,5 +1,5 @@
-declare let c: HTMLCanvasElement;
-declare let b: HTMLBodyElement;
+// declare let c: HTMLCanvasElement;
+// declare let b: HTMLBodyElement;
 declare let __DEBUG_MODE__: boolean;
 declare let __BUILD_FOR_DEV__: boolean;
 declare let __BUILD_FOR_PROD__: boolean;

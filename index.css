@@ -7,10 +7,10 @@
   -webkit-user-select: none;
 }
 
-#b {
+body {
   height: 100vh;
 }
 
-#c {
+canvas {
   image-rendering: pixelated;
 }

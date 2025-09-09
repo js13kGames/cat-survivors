@@ -1,14 +1,12 @@
 import { WORLD_SCALE_Y } from "./const";
 import { ctx, time } from "./system";
 import { sin, TAU } from "./math";
-import { bwColor, COLORS } from "./colors";
-import { css_rgba } from "./utils";
+import { bwColor } from "./colors";
 
-export const setFillColor = (id: number, alpha?: number) =>
-  (ctx.fillStyle = css_rgba(COLORS[id], alpha));
-
-export const drawChest = (timeOffset: number) => {
-  const j = sin(time * 8 + timeOffset);
+export const drawChest = (
+  timeOffset: number,
+  j = sin(time * 8 + timeOffset)
+) => {
   ctx.save();
   ctx.scale(1 + 0.1 * j, 1 - 0.3 * j);
   ctx.translate(0, 4 - 2 * (1 - j));
@@ -23,26 +21,27 @@ export const drawChest = (timeOffset: number) => {
   ctx.ellipse(0, -3, 4, 2, 0, 0, TAU);
   ctx.fill();
 
-  {
-    ctx.fillStyle = "#cde";
-    ctx.save();
-    ctx.translate(-4, -3 + 0.4);
-    ctx.rotate(-0.4 + 0.4 * j * sin(time * 4));
+  // BEGIN FISH
+  ctx.fillStyle = "#cde";
+  ctx.save();
+  ctx.translate(-4, -3 + 0.4);
+  ctx.rotate(-0.4 + 0.4 * j * sin(time * 4));
 
-    ctx.beginPath();
-    ctx.ellipse(4, 0, 4.2, 2.2, 0, 0, TAU);
-    ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(4, 0, 4.2, 2.2, 0, 0, TAU);
+  ctx.fill();
 
-    ctx.fillStyle = "#a9a";
-    ctx.beginPath();
-    ctx.moveTo(3, 0);
-    ctx.quadraticCurveTo(3 + 2, -2, 3 + 4, 0);
-    ctx.quadraticCurveTo(3 + 2, 2, 3 + 0, 0);
-    ctx.lineTo(3 - 2, -1);
-    ctx.lineTo(3 - 2, 1);
-    ctx.fill();
-    ctx.restore();
-  }
+  ctx.fillStyle = "#a9a";
+  ctx.beginPath();
+  ctx.moveTo(3, 0);
+  ctx.quadraticCurveTo(3 + 2, -2, 3 + 4, 0);
+  ctx.quadraticCurveTo(3 + 2, 2, 3 + 0, 0);
+  ctx.lineTo(3 - 2, -1);
+  ctx.lineTo(3 - 2, 1);
+  ctx.fill();
+  ctx.restore();
+  // END FISH
+
   ctx.restore();
 };
 

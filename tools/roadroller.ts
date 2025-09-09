@@ -6,6 +6,7 @@ import {
   InputType,
   Packer,
   PackerOptions,
+  defaultSparseSelectors,
 } from "roadroller";
 import { OutputAsset, OutputChunk } from "rollup";
 import { IndexHtmlTransformContext, Plugin } from "vite";
@@ -14,7 +15,14 @@ import { writeFileSync } from "node:fs";
 
 export type RoadrollerOptions = PackerOptions;
 
-export const defaultRoadrollerOptions: RoadrollerOptions = {};
+const OPTIMIZE = 3;
+export const defaultRoadrollerOptions: RoadrollerOptions = {
+  allowFreeVars: true,
+  dynamicModels: 1,
+  precision: 16,
+  maxMemoryMB: 512,
+  sparseSelectors: defaultSparseSelectors(20),
+};
 
 export type { HtmlMinifyOptions };
 
@@ -118,7 +126,11 @@ async function embedJs(
   ];
   console.info(inputs);
   const packer = new Packer(inputs, options);
-  await packer.optimize(2);
+  await packer.optimize(OPTIMIZE, (p) => {
+    if (p.bestUpdated) {
+      console.info(p.bestSize);
+    }
+  });
   const { firstLine, secondLine } = packer.makeDecoder();
   return `<script>\n${firstLine}\n${secondLine}\n</script>`;
 }

@@ -20,6 +20,8 @@ import {
   color_ground,
   color_shadows,
   color_stroke_black,
+  ColorId,
+  COLORS,
 } from "./colors";
 import { DEBUG_RADIUS, WORLD_SCALE_Y } from "./const";
 import { fillCircle, fillWorldCircle } from "./draw";
@@ -724,7 +726,9 @@ const checkCatsCollision = (a: Cat, b: Cat) => {
 };
 
 const drawCat = (cat: Cat) => {
-  const color = css_rgba(lerp_rgb(cat.color, 0xffffff, easeQuadOut(cat.hit)));
+  const color = css_rgba(
+    lerp_rgb(cat.color, COLORS[ColorId.White], easeQuadOut(cat.hit))
+  );
   const deadState = clamp(1.5 * (cat.deadTime - 1), 0, 1);
   const z = -40 * abs(sin(deadState * TAU)) * (1 - deadState) + deadState * 5;
   const move = -cos(cat.moveDirection);
@@ -1216,7 +1220,7 @@ const drawEndScreen = (
   if (t > 0) {
     drawTextCenter(0, -80 - hst, msg, msgColor, 26 + 2 * sin(time * 8));
     ctx.fillStyle = "#888";
-    ctx.fillStyle = css_rgba(0xffffff, 0.2);
+    ctx.fillStyle = css_rgba(COLORS[ColorId.White], 0.2);
     ctx.fillRect(-80, 130 + hst - 20, 160, 30);
     drawTextCenter(0, 130 + hst, "TAP TO CONTINUE", "#fff", 16 + sin(time * 4));
     drawStats(st);
@@ -1378,14 +1382,10 @@ const drawProjectile = (proj: Projectile) => {
     ctx.stroke();
   } else if (proj.gfx === CharItem.Sawblades) {
     ctx.translate(proj.x, proj.y * WORLD_SCALE_Y - proj.radius * 2);
-    // ctx.scale(
-    //   startScale * (1 + cos(proj.time * 19) / 8),
-    //   startScale * (1 + sin(proj.time * 13) / 8)
-    // );
     ctx.scale(startScale, startScale);
     ctx.rotate(-proj.time * 8);
-    const r = proj.radius * 0.8;
     ctx.fillStyle = "#ccc";
+    const r = proj.radius * 0.8;
     ctx.fillRect(-r, -r, r * 2, r * 2);
     ctx.rotate(PI / 8);
     ctx.fillRect(-r, -r, r * 2, r * 2);
@@ -1398,12 +1398,22 @@ const drawProjectile = (proj: Projectile) => {
   ctx.restore();
 };
 
+const repeatCall = (fn: any, n: number) => {
+  while (n--) fn();
+};
+
 const calcBaseColor = (
   rgb: number,
   add_white: number = 0,
   light: number = 1
 ): string =>
-  css_rgba(lerp_rgb(lerp_rgb(0, rgb, light), 0xffffff, easeQuadOut(add_white)));
+  css_rgba(
+    lerp_rgb(
+      lerp_rgb(0, rgb, light),
+      COLORS[ColorId.White],
+      easeQuadOut(add_white)
+    )
+  );
 
 const drawDeadEnemy = (enemy: Enemy) => {
   const scale = enemy.radius;
@@ -1721,7 +1731,7 @@ const drawXpBar = () => {
 
     ctx.beginPath();
     ctx.lineWidth = h / 3;
-    ctx.strokeStyle = css_rgba(0xffffff, 0.3);
+    ctx.strokeStyle = css_rgba(COLORS[ColorId.White], 0.3);
     ctx.moveTo(0, -h / 3);
     ctx.lineTo(w2, -h / 3);
     ctx.stroke();

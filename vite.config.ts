@@ -31,6 +31,7 @@ const getTerserOptions = (command: string): Terser.MinifyOptions => {
       format: {
         comments: false,
         shebang: false,
+        ascii_only: true,
         // keep_numbers: true,
       },
       compress: {

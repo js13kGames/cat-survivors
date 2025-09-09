@@ -66,9 +66,9 @@ export const addDropItem = (
   x: number,
   y: number,
   item: DropItem,
-  amount: number
-) => {
-  const radius = item === DropItem.Chest ? 5 : amount;
+  amount: number,
+  radius = item === DropItem.Chest ? 5 : amount
+) =>
   drops.push({
     x,
     y: y + 1,
@@ -83,4 +83,3 @@ export const addDropItem = (
     captureTime: 0,
     anim0: random() * 10,
   });
-};
