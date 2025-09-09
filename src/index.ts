@@ -1387,9 +1387,13 @@ const drawProjectile = (proj: Projectile) => {
     const r = proj.radius * 0.8;
     ctx.fillStyle = "#ccc";
     ctx.fillRect(-r, -r, r * 2, r * 2);
-    ctx.rotate(PI / 4);
+    ctx.rotate(PI / 8);
     ctx.fillRect(-r, -r, r * 2, r * 2);
-    fillCircle(0, 0, r, "#779");
+    ctx.rotate(PI / 8);
+    ctx.fillRect(-r, -r, r * 2, r * 2);
+    ctx.rotate(PI / 8);
+    ctx.fillRect(-r, -r, r * 2, r * 2);
+    fillCircle(0, 0, r, "#88a");
   }
   ctx.restore();
 };
