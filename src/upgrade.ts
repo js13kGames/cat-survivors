@@ -36,7 +36,7 @@ import {
   WeaponStatKey,
   type SlotInstance,
 } from "./upgrade_types";
-import { easeQuadOut, reach, shuffle } from "./utils";
+import { easeQuadOut, lerp, reach, shuffle } from "./utils";
 import { random, round, sin, TAU } from "./math";
 import { setScreenDimming } from "./screen_dimming";
 import { shakeCamera } from "./camera";
@@ -45,7 +45,11 @@ import { cat, uiParticles } from "./entities";
 import { startMusic, stopMusic } from "./music";
 import { ParticleType, type Particle } from "./particle_types";
 import { updateAndDrawParticles } from "./particles";
-import { doLevelUpParticles, resetLevelUpParticles } from "./levelup_particles";
+import {
+  doLevelUpParticles,
+  generateLevelUpParticles,
+  resetLevelUpParticles,
+} from "./levelup_particles";
 
 let rolledUpgrades: CharItem[] = [0, 1, 2];
 let cardPush: number[] = [0, 0, 0];
@@ -560,6 +564,7 @@ export const levelUpScreen = (): void => {
       20 + 2 * sin(rawTime * 8)
     );
     if (newItem) {
+      generateLevelUpParticles(lerp(1, 0, newItemSpinTime ** 5));
       const r = 200 * (1 - (1 - (1 - newItemSpinTime) ** 5));
       const i = round(r);
       const rr = 1 - (1 - newItemSpinTime) ** 2;
@@ -602,6 +607,7 @@ export const levelUpScreen = (): void => {
         }
       }
     } else {
+      generateLevelUpParticles(0);
       upgradeCard(-110, 0, 0, rolledUpgrades[0], 1, 1);
       upgradeCard(0, 0, 1, rolledUpgrades[1], 1, 1);
       upgradeCard(110, 0, 2, rolledUpgrades[2], 1, 1);

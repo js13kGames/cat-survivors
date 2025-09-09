@@ -1,18 +1,20 @@
 import { fillCircle } from "./draw";
 import { exp, PI, random, sin } from "./math";
 import { type Particle } from "./particle_types";
-import { gameHeight, gameWidth, rawDeltaTime } from "./system";
+import { ctx, gameHeight, gameWidth, rawDeltaTime } from "./system";
 
 let gen = 0;
+let lines = 0;
 let list: Particle[] = [];
 
 export const resetLevelUpParticles = () => {
   gen = 0;
+  lines = 0;
   list = [];
 };
 
-export const doLevelUpParticles = () => {
-  gen += rawDeltaTime * 300;
+export const generateLevelUpParticles = (newItemPerc: number) => {
+  gen += newItemPerc <= 0 ? rawDeltaTime * 300 : 0;
   while (gen > 0) {
     list.push({
       x: random() * gameWidth,
@@ -28,10 +30,29 @@ export const doLevelUpParticles = () => {
       vy: 100 + random() * 100,
       scale: random() * 4,
     });
-
     --gen;
   }
+  lines += newItemPerc * rawDeltaTime * 300;
+  while (lines-- > 0) {
+    list.push({
+      x: random() * gameWidth,
+      y: -50,
+      r: 0,
+      damp: 0,
+      t: 0,
+      va: 0,
+      maxTime: 1 + random(),
+      color: "rgba(255,255," + random() * 255 + "," + random() / 4 + ")",
+      type: 1,
+      vx: 5 * (random() - 0.5),
+      vy: 0,
+      scale: 10,
+    });
+    --lines;
+  }
+};
 
+export const doLevelUpParticles = () => {
   for (let i = 0; i < list.length; ++i) {
     const p = list[i];
     p.t += rawDeltaTime;
@@ -43,12 +64,18 @@ export const doLevelUpParticles = () => {
       p.vy *= exp(-rawDeltaTime * p.damp);
       p.x += p.vx * rawDeltaTime;
       p.y += p.vy * rawDeltaTime;
-      fillCircle(
-        p.x,
-        p.y,
-        0.001 + p.scale! * sin(t * PI) * (0.7 + 0.3 * sin(t * 32)),
-        p.color
-      );
+      if (p.type) {
+        ctx.fillStyle = p.color;
+        const w = 1 + p.scale! * sin(t * t * PI);
+        ctx.fillRect(p.x - w / 2, p.y, w, gameHeight * 2);
+      } else {
+        fillCircle(
+          p.x,
+          p.y,
+          0.001 + p.scale! * sin(t * PI) * (0.7 + 0.3 * sin(t * 32)),
+          p.color
+        );
+      }
     }
   }
 };
