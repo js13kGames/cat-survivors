@@ -4,6 +4,7 @@ import {
   addLevelDebug,
   addStat,
   addXp,
+  baseStats,
   getSlotWithItem,
   getStat,
   getWeaponOrPassiveCount,
@@ -37,16 +38,13 @@ import {
   type SlotInstance,
 } from "./upgrade_types";
 import { easeQuadOut, lerp, reach, shuffle } from "./utils";
-import { random, round, sin, TAU } from "./math";
+import { round, sin } from "./math";
 import { setScreenDimming } from "./screen_dimming";
 import { shakeCamera } from "./camera";
 import { drawChest } from "./draw";
-import { cat, uiParticles } from "./entities";
+import { cat } from "./entities";
 import { startMusic, stopMusic } from "./music";
-import { ParticleType, type Particle } from "./particle_types";
-import { updateAndDrawParticles } from "./particles";
 import {
-  doLevelUpParticles,
   generateLevelUpParticles,
   resetLevelUpParticles,
 } from "./levelup_particles";
@@ -64,27 +62,27 @@ let newItemSpinTime = 0;
 
 const effectTexts = [
   // Might = 0,
-  "+10% base damage",
+  "All damage +10%",
   // Armor = 1,
-  "+1 armor",
+  "Armor +1",
   // Candle = 2,
-  `+10% damage area`,
+  `Damage area +10%`,
   // Bracer = 3,
-  "+10% bullet speed",
+  "Bullet speed +10%",
   // EmptyTome = 4,
-  `+8% fire rate`,
+  `Fire rate +8%`,
   // Duplicator = 5,
-  `+1 extra projectile`,
+  `Extra bullets +1`,
   // Wings = 6,
-  `+10% move speed`,
+  `Move speed +10%`,
   // Clover = 7,
   "Luck +2%",
   // Hp = 8,
-  "+10 Max HP",
+  "Max HP +10",
   // Regen = 9,
-  `+1 hp per sec.`,
+  `+1 HP per second`,
   // Magnet = 10,
-  `+20% pick radius`,
+  `Pick radius +20%`,
   // Education = 11,
   `+10% more XP`,
 
@@ -94,38 +92,38 @@ const effectTexts = [
   // (FireWand = 13),
   "Fires at a random direction",
   // (Axe = 14),
-  "+1 axe",
+  "Throw Axe up",
   // (Knife = 15),
-  "+1 knife",
+  "Throw Knife in front",
   // (Whip = 16),
-  "whip",
+  "Area damage in front",
   // (Cross = 17),
-  "cross",
+  "Boomerang",
   //(Garlic = 18),
-  "Damages nearby enemies",
+  "Damage aura",
   // (Sawblades = 19),
   "Orbit and slice",
   // (Lightning = 20),
-  "Random area attack",
+  "Damage random area",
   // (SantaWater = 21),
   "Generates damaging zones",
   // (Claws = 22),
-  "Attacks enemy",
+  "Attacks around you",
   // Super
   // (BloodyTear = 23),
-  "Drops blood",
-  // (HolyWand = 24),
-  "Fires holy light",
-  // (ThousandEdge = 25),
-  "xfire",
-  // (DeathSpiral = 26),
-  "random spirals",
-  // (HeavenSword = 27),
-  "big area sword",
-  // (Hellfire = 28),
-  "random fire spots",
-  // (ThunderLoop = 29),
-  "many lightnings",
+  // "Drops blood",
+  // // (HolyWand = 24),
+  // "Fires holy light",
+  // // (ThousandEdge = 25),
+  // "xfire",
+  // // (DeathSpiral = 26),
+  // "random spirals",
+  // // (HeavenSword = 27),
+  // "big area sword",
+  // // (Hellfire = 28),
+  // "random fire spots",
+  // // (ThunderLoop = 29),
+  // "many lightnings",
 ];
 
 const newWeaponUpgrade = (
@@ -245,31 +243,36 @@ const applySlotStats = (slot: SlotInstance) => {
   }
 };
 
-const passiveEffectParams: [number, number, number][] = [
+const passiveEffectMod = (key: StatKey, mod: number): [number, number] => [
+  key,
+  baseStats[key] * mod,
+];
+
+const passiveEffectParams: [number, number][] = [
   // Might = 0,
-  [StatKey.BaseDamage, 0.1, 0],
+  passiveEffectMod(StatKey.BaseDamage, 0.1),
   // Armor = 1,
-  [StatKey.Armor, 0, 1],
+  [StatKey.Armor, 1],
   // Candle = 2,
-  [StatKey.DamageRadius, 0.1, 0],
+  passiveEffectMod(StatKey.DamageRadius, 0.1),
   // Bracer = 3,
-  [StatKey.BulletSpeed, 0.1, 0],
+  passiveEffectMod(StatKey.BulletSpeed, 0.1),
   // EmptyTome = 4,
-  [StatKey.FireRate, 0.08, 0],
+  passiveEffectMod(StatKey.FireRate, 0.08),
   // Duplicator = 5,
-  [StatKey.ExtraProjectiles, 0, 1],
+  [StatKey.ExtraProjectiles, 1],
   // Wings = 6,
-  [StatKey.MoveSpeed, 0.1, 0],
+  passiveEffectMod(StatKey.MoveSpeed, 0.1),
   // Clover = 7,
-  [StatKey.Luck, 0, 0.02],
+  [StatKey.Luck, 0.02],
   // Hp = 8,
-  [StatKey.Hp, 0, 10],
+  [StatKey.Hp, 10],
   // Regen = 9,
-  [StatKey.Regen, 0, 1],
+  [StatKey.Regen, 1],
   // Magnet = 10,
-  [StatKey.MagnetRadius, 0.2, 0],
+  passiveEffectMod(StatKey.MagnetRadius, 0.2),
   // Education = 11,
-  [StatKey.Xp, 0.1, 0],
+  passiveEffectMod(StatKey.Xp, 0.2),
 ];
 // const effectFunc = [
 //   // Might = 0,
@@ -337,29 +340,32 @@ const passiveEffectParams: [number, number, number][] = [
 //   // (ThunderLoop = 29),
 // ];
 
-const getEffectText = (type: number, level: number) => {
-  const upgrade = getWeaponUpgradeStats(type, level);
+const getEffectText = (
+  type: number,
+  level: number,
+  upgrade = getWeaponUpgradeStats(type, level)
+) => {
   if (upgrade?.length && level > 0) {
     for (let i = 0; i < upgrade.length; ++i) {
       const value = upgrade[i];
       if (value != null) {
-        return [
-          "+" + value + " Projectile",
-          "+" + value * 100 + "% Damage",
-          "+" + value * 100 + "% Bullet Speed",
-          "+" + value * 100 + "% Damage Area",
-          "+" + value * 100 + "% Fire Speed",
-        ][i];
+        return (
+          ["Bullets", "Damage", "Bullet Speed", "Damage Area", "Burst Speed"][
+            i
+          ] + ` +${value * 100}%`
+        );
       }
     }
   }
-
+  if (passiveEffectParams[type]) {
+    return effectTexts[type] + " +" + passiveEffectParams[type];
+  }
   return effectTexts[type];
 };
 
 const applyItem = (
   slot: SlotInstance,
-  _params: [number, number, number] | undefined = passiveEffectParams[slot.type]
+  _params: [number, number] | undefined = passiveEffectParams[slot.type]
 ) => _params && addStat(..._params);
 
 const upgradeCard = (
