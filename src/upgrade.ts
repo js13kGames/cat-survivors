@@ -62,35 +62,35 @@ let newItemSpinTime = 0;
 
 const effectTexts = [
   // Might = 0,
-  "All damage +10%",
+  "Base damage",
   // Armor = 1,
-  "Armor +1",
+  "Armor",
   // Candle = 2,
-  `Damage area +10%`,
+  "Damage area",
   // Bracer = 3,
-  "Bullet speed +10%",
+  "Bullet speed",
   // EmptyTome = 4,
-  `Fire rate +8%`,
+  "Fire rate",
   // Duplicator = 5,
-  `Extra bullets +1`,
+  "Extra bullet",
   // Wings = 6,
-  `Move speed +10%`,
+  "Move speed",
   // Clover = 7,
-  "Luck +2%",
+  "Luck",
   // Hp = 8,
-  "Max HP +10",
+  "Max HP",
   // Regen = 9,
-  `+1 HP per second`,
+  "Recover HP",
   // Magnet = 10,
-  `Pick radius +20%`,
+  "Pick radius",
   // Education = 11,
-  `+10% more XP`,
+  "XP gain",
 
   // weapons
   // (MagicWand = 12),
-  "Fires at the nearest enemy",
+  "Milk bullets",
   // (FireWand = 13),
-  "Fires at a random direction",
+  "Fireballs",
   // (Axe = 14),
   "Throw Axe up",
   // (Knife = 15),
@@ -349,18 +349,38 @@ const getEffectText = (
     for (let i = 0; i < upgrade.length; ++i) {
       const value = upgrade[i];
       if (value != null) {
-        return (
-          ["Bullets", "Damage", "Bullet Speed", "Damage Area", "Burst Speed"][
-            i
-          ] + ` +${value * 100}%`
-        );
+        return [
+          "Bullets",
+          "Damage",
+          "Bullet Speed",
+          "Damage Area",
+          "Burst Speed",
+        ][i];
       }
     }
   }
-  if (passiveEffectParams[type]) {
-    return effectTexts[type] + " +" + passiveEffectParams[type];
-  }
   return effectTexts[type];
+};
+
+const getStatIncreaseText = (a: number, b: number) => a + " → " + (a + b);
+const getEffectChangeText = (
+  type: number,
+  level: number,
+  passiveEffect = passiveEffectParams[type],
+  upgrade = getWeaponUpgradeStats(type, level)
+) => {
+  if (upgrade?.length && level > 0) {
+    for (let i = 0; i < upgrade.length; ++i) {
+      const value = upgrade[i];
+      if (value != null) {
+        return getStatIncreaseText(getSlotWithItem(type)!.stats[i], value);
+      }
+    }
+  }
+  if (passiveEffect) {
+    return getStatIncreaseText(...passiveEffect);
+  }
+  return "";
 };
 
 const applyItem = (
@@ -419,6 +439,7 @@ const upgradeCard = (
   drawTextCenter(0, -h / 2 + 15, CharItem_Names[upgrade], "#fff", 10);
   drawIcon(0, 0, CharItem_Icons[upgrade], 40 + sin(rawTime * 8));
   drawTextCenter(0, 48, getEffectText(upgrade, nextLevel), "#fff", 8);
+  drawTextCenter(0, 60, getEffectChangeText(upgrade, nextLevel), "#0f0", 8);
 
   ctx.restore();
 
