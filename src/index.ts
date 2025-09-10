@@ -129,12 +129,6 @@ import { drawScreenDimming } from "./screen_dimming";
 import { doLevelUpParticles } from "./levelup_particles";
 import { updateWeatherColors, updateWeatherParticles } from "./weather";
 
-// const svgText =
-//   '<svg xmlns="http://www.w3.org/2000/svg" width="47.4" height="40.65" viewBox="21 18.5 158 135.5"><path d="M25,50 l150,0 0,100 -150,0 z" stroke-width="4" stroke="black" fill="rgb(128,224,255)" fill-opacity="1" ></path><path shape-rendering="crispEdges" d="M25,50 L175,150 M25,150 L175,50" stroke-width="4" stroke="black" fill="black" ></path><g transform="translate(0,0)" stroke-width="4" stroke="black" fill="none" ><circle cx="100" cy="30" r="7.5" fill="black" ></circle><circle cx="70" cy="30" r="7.5" fill="black" ></circle><circle cx="130" cy="30" r="7.5" fill="black" ></circle></g></svg>';
-// const svgDataUri = `data:image/svg+xml;utf8,${encodeURIComponent(svgText)}`;
-// const imgElement = new Image();
-// imgElement.src = svgDataUri;
-
 let mainMenuActive = 1;
 let mainMenuTime = 0;
 let mainMenuIntroTime = 0;
@@ -144,131 +138,106 @@ let winTargetX = 0;
 let winTargetY = 0;
 let winParticles = 0;
 
-const spawnBox = (x: number, y: number) => {
-  enemies.push({
-    ...createEnemyObject(x, y, 10, EnemyType.Box),
-    maxVelocity: 0,
-    damage: 0,
-    deadTimeMax: 0.01,
-    color: 0xccaa66,
-  });
-};
+const spawnBox = (x: number, y: number) => addEnemyObject(x, y, ENEMY_BOX);
 
-const getEnemyHpLevel = (diff: number) => {
-  const p = (diff + 1) ** 2; // 1, 4, 9, 16
-  return 5 * p * (1 + level / 5);
-};
-
-const createEnemyObject = (
-  x: number,
-  y: number,
-  hp: number,
-  type: EnemyType
-): Enemy => ({
-  type: EntityType.Enemy,
-  x,
-  y,
-  hp: hp,
-  hpMax: hp,
-  moveTime: 10 * random(),
-  shadowSize: 1,
-  radius: 5,
-  hit: 0,
-  attackTimer: 0,
-  vx: 0,
-  vy: 0,
-  dropXp: (1 + playTime / 200) | 0,
-  deadTime: 0,
-  deadTimeMax: 0.5,
-  maxVelocity: 20,
-  enemyType: type,
-  damage: 5,
-  distanceToPlayer: 100,
-  color: 0x777777,
-  variation: 0,
-  kickBack: 0,
+const describeBaseEnemy = (
+  enemyType: EnemyType,
+  hpMax: number,
+  attrs: Partial<Enemy>
+) => ({
+  enemyType,
+  hpMax,
+  ...attrs,
 });
 
-const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
-  const hp = getEnemyHpLevel(isBoss ? 2 : 0);
-  const modVelocity = 1 + level / 100;
-  if (type === 0) {
-    const variation = (random() * 3) | 0;
-    if (isBoss) {
-      enemies.push({
-        ...createEnemyObject(x, y, hp, type),
-        dropXp: -1,
-        maxVelocity: 20 * modVelocity,
-        damage: 20,
-        radius: 10,
-        deadTimeMax: 3,
-        color: 0x0c663f,
-        variation,
-      });
-    } else {
-      enemies.push({
-        ...createEnemyObject(x, y, hp, type),
-        maxVelocity: 20 * modVelocity,
-        deadTimeMax: 3,
-        color: 0x0c663f,
-        variation,
-      });
-    }
-  } else if (type === 1) {
-    if (isBoss) {
-      enemies.push({
-        ...createEnemyObject(x, y, hp, type),
-        dropXp: -1,
-        maxVelocity: 20 * modVelocity,
-        damage: 20,
-        radius: 10,
-        deadTimeMax: 3,
-        color: 0xffeedd,
-      });
-    } else {
-      enemies.push({
-        ...createEnemyObject(x, y, hp, type),
-        maxVelocity: 20 * modVelocity,
-        deadTimeMax: 3,
-        color: 0xffeedd,
-      });
-    }
-  } else if (type === EnemyType.Fly) {
-    if (isBoss) {
-      enemies.push({
-        ...createEnemyObject(x, y, hp, type),
-        dropXp: -1,
-        maxVelocity: 25 * modVelocity,
-        damage: 20,
-        radius: 10,
-        color: 0xff9999,
-      });
-    } else {
-      enemies.push({
-        ...createEnemyObject(x, y, hp, type),
-        maxVelocity: 25 * modVelocity,
-        color: 0xcc99cc,
-      });
-    }
-  } else if (type === EnemyType.Snake) {
-    if (isBoss) {
-      enemies.push({
-        ...createEnemyObject(x, y, hp, type),
-        dropXp: -1,
-        maxVelocity: 30 * modVelocity,
-        damage: 20,
-        radius: 10,
-        color: 0xff0000,
-      });
-    } else {
-      enemies.push({
-        ...createEnemyObject(x, y, hp, type),
-        maxVelocity: 30 * modVelocity,
-        color: 0xffff00,
-      });
-    }
-  }
-};
+const describeBossBig = (base: Partial<Enemy>) => ({
+  ...base,
+  hpMax: base.hpMax! * 10,
+  radius: base.radius! * 2,
+  damage: base.damage! * 5,
+  dropXp: -1,
+});
+
+const ENEMY_BOX: Partial<Enemy> = describeBaseEnemy(EnemyType.Box, 10, {
+  maxVelocity: 0,
+  damage: 0,
+  deadTimeMax: 0.01,
+  color: 0xccaa66,
+});
+
+const ENEMY_FROG: Partial<Enemy> = describeBaseEnemy(EnemyType.Frog, 5, {
+  maxVelocity: 20,
+  deadTimeMax: 3,
+  color: 0x0c663f,
+});
+
+const ENEMY_MICE: Partial<Enemy> = describeBaseEnemy(EnemyType.Mice, 5, {
+  maxVelocity: 20,
+  deadTimeMax: 3,
+  color: 0xffeedd,
+});
+
+const ENEMY_FLY: Partial<Enemy> = describeBaseEnemy(EnemyType.Fly, 5, {
+  maxVelocity: 25,
+  color: 0xcc99cc,
+});
+
+const ENEMY_SNAKE: Partial<Enemy> = describeBaseEnemy(EnemyType.Snake, 5, {
+  maxVelocity: 30,
+  color: 0xffff00,
+});
+
+const ENEMY_PROTOS: Partial<Enemy>[] = [
+  ENEMY_FROG,
+  ENEMY_MICE,
+  ENEMY_FLY,
+  ENEMY_SNAKE,
+];
+
+const ENEMY_BOSSES: Partial<Enemy>[] = [
+  describeBossBig(ENEMY_FROG),
+  describeBossBig(ENEMY_MICE),
+  describeBossBig(ENEMY_FLY),
+  { ...describeBossBig(ENEMY_SNAKE), color: 0xff0000 },
+];
+
+const addEnemyObject = (
+  x: number,
+  y: number,
+  attrs: Partial<Enemy>,
+  _hp = (attrs.hpMax! * (1 + level / 5)) | 0
+) =>
+  enemies.push({
+    type: EntityType.Enemy,
+    x,
+    y,
+    moveTime: 10 * random(),
+    shadowSize: 1,
+    radius: 5,
+    hit: 0,
+    attackTimer: 0,
+    vx: 0,
+    vy: 0,
+    dropXp: (1 + playTime / 200) | 0,
+    deadTime: 0,
+    deadTimeMax: 0.5,
+    damage: 5,
+    distanceToPlayer: 100,
+    color: 0x777777,
+    variation: (random() * 3) | 0,
+    kickBack: 0,
+    ...attrs,
+    hpMax: _hp,
+    hp: _hp,
+    maxVelocity: attrs.maxVelocity! * (1 + level / 100),
+  } as Enemy);
+
+const spawnEnemy = (
+  x: number,
+  y: number,
+  type: number,
+  collection: Partial<Enemy>[] = ENEMY_PROTOS
+) => addEnemyObject(x, y, collection[type]);
 
 const resetLevel = () => {
   winActive = 0;
@@ -290,7 +259,7 @@ const startLevel = () => {
   for (let i = 0; i < 16; ++i) {
     const a = random() * TAU;
     const d = 50 + i * 32;
-    spawnEnemy(cat1.x + d * cos(a), cat1.y + d * sin(a), 1, 0);
+    spawnEnemy(cat1.x + d * cos(a), cat1.y + d * sin(a), 1, ENEMY_PROTOS);
   }
   {
     const a = random() * TAU;
@@ -322,12 +291,12 @@ const updateLevelProgress = () => {
     for (let i = 0; i < 20 + level * 2; ++i) {
       const a = random() * TAU;
       const d = visibleDist + random() * 100;
-      spawnEnemy(cat1.x + d * cos(a), cat1.y + d * sin(a), type, 0);
+      spawnEnemy(cat1.x + d * cos(a), cat1.y + d * sin(a), type);
     }
     {
       const a = random() * TAU;
       const d = visibleDist + random() * 100;
-      spawnEnemy(cat1.x + d * cos(a), cat1.y + d * sin(a), type, 1);
+      spawnEnemy(cat1.x + d * cos(a), cat1.y + d * sin(a), type, ENEMY_BOSSES);
     }
 
     timeToNextBoss = 120 - (60 * level) / 100;
@@ -356,16 +325,14 @@ const updateLevelProgress = () => {
       spawnEnemy(
         cat1.x + d * cos(a),
         cat1.y + d * sin(a),
-        (random() * ENEMY_TYPE_COUNT) | 0,
-        0
+        (random() * ENEMY_TYPE_COUNT) | 0
       );
       timeGenerateEnemy = 0.3;
     } else {
       spawnEnemy(
         cat1.x + d * cos(a),
         cat1.y + d * sin(a),
-        ((playTime / 60) | 0) % ENEMY_TYPE_COUNT,
-        0
+        ((playTime / 60) | 0) % ENEMY_TYPE_COUNT
       );
       timeGenerateEnemy = 1;
     }
@@ -2424,8 +2391,7 @@ const handleCheats = () => {
       spawnEnemy(
         cat1.x + d * cos(a),
         cat1.y + d * sin(a),
-        (random() * ENEMY_TYPE_COUNT) | 0,
-        0
+        (random() * ENEMY_TYPE_COUNT) | 0
       );
     }
     {
@@ -2435,7 +2401,7 @@ const handleCheats = () => {
         cat1.x + d * cos(a),
         cat1.y + d * sin(a),
         (random() * ENEMY_TYPE_COUNT) | 0,
-        1
+        ENEMY_BOSSES
       );
     }
   }
