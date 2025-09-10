@@ -1,18 +1,15 @@
-import { playTime } from "./stats";
 import { css_rgba, easeQuadOut, lerp_rgb } from "./utils";
 
 export const color_debug_red = "#F00";
 
 export const enum ColorId {
-  Black = 0,
-  White = 1,
-  Ground = 2,
+  White = 0,
+  Ground = 1,
 }
 
 const MAP_BASE_COLORS = [0x667722, 0x224466, 0xccddff];
 export const COLORS = [
-  0, 0xffffff,
-
+  0xffffff,
   //color_ground
   0,
 ];

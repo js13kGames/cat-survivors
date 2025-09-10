@@ -43,7 +43,13 @@ const getTerserOptions = (command: string): Terser.MinifyOptions => {
         pure_new: true,
         pure_getters: true,
         // unsafe: true,
+        unsafe_arrows: true,
+        unsafe_comps: true,
         unsafe_math: true,
+        expression: true,
+        hoist_funs: true,
+        toplevel: true,
+        hoist_vars: false,
       },
       mangle: {
         properties: {

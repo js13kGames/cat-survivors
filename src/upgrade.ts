@@ -28,8 +28,6 @@ import {
 } from "./system";
 import {
   CharItem,
-  CharItem_Icons,
-  CharItem_Names,
   createSlotInstance,
   getCharItemMaxLevel,
   getCharItemPassive,
@@ -48,6 +46,7 @@ import {
   generateLevelUpParticles,
   resetLevelUpParticles,
 } from "./levelup_particles";
+import { TEXT_DATA } from "./strings";
 
 let rolledUpgrades: CharItem[] = [0, 1, 2];
 let cardPush: number[] = [0, 0, 0];
@@ -59,72 +58,6 @@ export let levelUpActive = 0;
 let levelUpPaused = 0;
 let levelUpPausedTime = 0;
 let newItemSpinTime = 0;
-
-const effectTexts = [
-  // Might = 0,
-  "Base damage",
-  // Armor = 1,
-  "Armor",
-  // Candle = 2,
-  "Damage Area",
-  // Bracer = 3,
-  "Bullet Speed",
-  // EmptyTome = 4,
-  "Rate of Fire",
-  // Duplicator = 5,
-  "Extra Bullet",
-  // Wings = 6,
-  "Moving Speed",
-  // Clover = 7,
-  "Lucky Dodger",
-  // Hp = 8,
-  "Max HP",
-  // Regen = 9,
-  "Recover HP",
-  // Magnet = 10,
-  "Pickup Range",
-  // Education = 11,
-  "Earn XP",
-
-  // weapons
-  // (MagicWand = 12),
-  "Target Closest Enemy",
-  // (FireWand = 13),
-  "Random Direction",
-  // (Axe = 14),
-  "Throws Axes up",
-  // (Knife = 15),
-  "Move to Aim",
-  // (Whip = 16),
-  "Side-Swiping Attack",
-  // (Cross = 17),
-  "Come Back",
-  //(Garlic = 18),
-  "Damage Aura",
-  // (Sawblades = 19),
-  "Orbit and slice",
-  // (Lightning = 20),
-  "Random Area",
-  // (SantaWater = 21),
-  "Trace of Damage",
-  // (Claws = 22),
-  "Scratching Around",
-  // Super
-  // (BloodyTear = 23),
-  // "Drops blood",
-  // // (HolyWand = 24),
-  // "Fires holy light",
-  // // (ThousandEdge = 25),
-  // "xfire",
-  // // (DeathSpiral = 26),
-  // "random spirals",
-  // // (HeavenSword = 27),
-  // "big area sword",
-  // // (Hellfire = 28),
-  // "random fire spots",
-  // // (ThunderLoop = 29),
-  // "many lightnings",
-];
 
 const newWeaponUpgrade = (
   key: WeaponStatKey,
@@ -280,18 +213,11 @@ const getEffectText = (
     for (let i = 0; i < upgrade.length; ++i) {
       const value = upgrade[i];
       if (value != null) {
-        return [
-          "Bullets",
-          "Damage",
-          "Bullet Speed",
-          "Damage Area",
-          "Rate of Fire",
-          "Burst Frequency",
-        ][i];
+        return TEXT_DATA[3][i];
       }
     }
   }
-  return effectTexts[type];
+  return TEXT_DATA[2][type];
 };
 
 const applyItem = (
@@ -381,8 +307,8 @@ const upgradeCard = (
       nextLevel ? "#fff" : "#FF0",
       10
     );
-    drawText(0, -h / 2 + 15, CharItem_Names[upgrade], "#fff", 10);
-    drawIcon(0, 0, CharItem_Icons[upgrade], 40 + sin(rawTime * 8));
+    drawText(0, -h / 2 + 15, TEXT_DATA[1][upgrade], "#fff", 10);
+    drawIcon(0, 0, TEXT_DATA[0][upgrade], 40 + sin(rawTime * 8));
     drawText(0, 48, getEffectText(upgrade, nextLevel), "#fff", 8);
     drawStatsChange(upgrade, nextLevel);
 
@@ -466,7 +392,7 @@ export const openLevelUp = (newItemType: number) => {
       addTextParticle(
         cat1.x0,
         cat1.y0,
-        effectTexts[item] + " +1",
+        TEXT_DATA[2][item] + " +1",
         "#FF0",
         1,
         1

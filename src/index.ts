@@ -79,7 +79,6 @@ import {
 } from "./upgrade";
 import {
   CharItem,
-  CharItem_Icons,
   getCharItemPassive,
   StatKey,
   type SlotInstance,
@@ -128,17 +127,20 @@ import { startMusic, stopMusic } from "./music";
 import { drawScreenDimming } from "./screen_dimming";
 import { doLevelUpParticles } from "./levelup_particles";
 import { updateWeatherColors, updateWeatherParticles } from "./weather";
+import { TEXT_DATA } from "./strings";
 
 let mainMenuActive = 1;
 let mainMenuTime = 0;
 let mainMenuIntroTime = 0;
 let winTime = 0;
 let winActive = 0;
-let winTargetX = 0;
-let winTargetY = 0;
+let winTargetReached: number;
+let winTargetX: number;
+let winTargetY: number;
 let winParticles = 0;
 
-const spawnBox = (x: number, y: number) => addEnemyObject(x, y, ENEMY_BOX);
+const spawnBox = (x: number, y: number) =>
+  addEnemyObject(x, y, ENEMY_PROTOS[4]);
 
 const describeBaseEnemy = (
   enemyType: EnemyType,
@@ -147,6 +149,8 @@ const describeBaseEnemy = (
 ) => ({
   enemyType,
   hpMax,
+  damage: 5,
+  radius: 5,
   ...attrs,
 });
 
@@ -158,47 +162,38 @@ const describeBossBig = (base: Partial<Enemy>) => ({
   dropXp: -1,
 });
 
-const ENEMY_BOX: Partial<Enemy> = describeBaseEnemy(EnemyType.Box, 10, {
-  maxVelocity: 0,
-  damage: 0,
-  deadTimeMax: 0.01,
-  color: 0xccaa66,
-});
-
-const ENEMY_FROG: Partial<Enemy> = describeBaseEnemy(EnemyType.Frog, 5, {
-  maxVelocity: 20,
-  deadTimeMax: 3,
-  color: 0x0c663f,
-});
-
-const ENEMY_MICE: Partial<Enemy> = describeBaseEnemy(EnemyType.Mice, 5, {
-  maxVelocity: 20,
-  deadTimeMax: 3,
-  color: 0xffeedd,
-});
-
-const ENEMY_FLY: Partial<Enemy> = describeBaseEnemy(EnemyType.Fly, 5, {
-  maxVelocity: 25,
-  color: 0xcc99cc,
-});
-
-const ENEMY_SNAKE: Partial<Enemy> = describeBaseEnemy(EnemyType.Snake, 5, {
-  maxVelocity: 30,
-  color: 0xffff00,
-});
-
 const ENEMY_PROTOS: Partial<Enemy>[] = [
-  ENEMY_FROG,
-  ENEMY_MICE,
-  ENEMY_FLY,
-  ENEMY_SNAKE,
+  describeBaseEnemy(EnemyType.Frog, 5, {
+    maxVelocity: 20,
+    deadTimeMax: 3,
+    color: 0x0c663f,
+  }),
+  describeBaseEnemy(EnemyType.Mice, 5, {
+    maxVelocity: 20,
+    deadTimeMax: 3,
+    color: 0xffeedd,
+  }),
+  describeBaseEnemy(EnemyType.Fly, 5, {
+    maxVelocity: 25,
+    color: 0xcc99cc,
+  }),
+  describeBaseEnemy(EnemyType.Snake, 5, {
+    maxVelocity: 30,
+    color: 0xffff00,
+  }),
+  describeBaseEnemy(EnemyType.Box, 10, {
+    maxVelocity: 0,
+    damage: 0,
+    deadTimeMax: 0.01,
+    color: 0xccaa66,
+  }),
 ];
 
 const ENEMY_BOSSES: Partial<Enemy>[] = [
-  describeBossBig(ENEMY_FROG),
-  describeBossBig(ENEMY_MICE),
-  describeBossBig(ENEMY_FLY),
-  { ...describeBossBig(ENEMY_SNAKE), color: 0xff0000 },
+  describeBossBig(ENEMY_PROTOS[0]),
+  describeBossBig(ENEMY_PROTOS[1]),
+  describeBossBig(ENEMY_PROTOS[2]),
+  { ...describeBossBig(ENEMY_PROTOS[3]), color: 0xff0000 },
 ];
 
 const addEnemyObject = (
@@ -213,7 +208,6 @@ const addEnemyObject = (
     y,
     moveTime: 10 * random(),
     shadowSize: 1,
-    radius: 5,
     hit: 0,
     attackTimer: 0,
     vx: 0,
@@ -221,7 +215,6 @@ const addEnemyObject = (
     dropXp: (1 + playTime / 200) | 0,
     deadTime: 0,
     deadTimeMax: 0.5,
-    damage: 5,
     distanceToPlayer: 100,
     color: 0x777777,
     variation: (random() * 3) | 0,
@@ -259,7 +252,7 @@ const startLevel = () => {
   for (let i = 0; i < 16; ++i) {
     const a = random() * TAU;
     const d = 50 + i * 32;
-    spawnEnemy(cat1.x + d * cos(a), cat1.y + d * sin(a), 1, ENEMY_PROTOS);
+    spawnEnemy(cat1.x + d * cos(a), cat1.y + d * sin(a), 1);
   }
   {
     const a = random() * TAU;
@@ -372,23 +365,29 @@ const addCatHitParticles = (n: number) => {
   }
 };
 
-const updateCat = (cat: Cat) => {
-  updateHitCounter(cat);
-  cat.wobble = reach(cat.wobble, 0, rawDeltaTime * 4);
-  if (cat !== cat2) {
-    if (mainMenuActive) {
-      cat.moveDirection = (sin(time * PI) * PI) / 6 + PI / 4;
-      cat.moveSpeed = 1;
-    } else if (cat.hp > 0) {
-      // update hp
-      const dhp = getStat(StatKey.Hp) - cat.hpMax;
-      if (dhp > 0) {
-        cat.hpMax += dhp;
-        cat.hp += dhp;
-      }
-      cat.hp = min(cat.hpMax, cat.hp + dt * getStat(StatKey.Regen));
+const updateCatWinPath = (cat: Cat, offsetX: number) => {
+  cat.moveDirection = atan2(winTargetY - cat.y0, winTargetX + offsetX - cat.x0);
+  cat.moveSpeed =
+    hypot(winTargetY - cat.y0, winTargetX + offsetX - cat.x0) > 1 ? 1 : 0;
+  cat.vx = 20 * cos(cat.moveDirection) * cat.moveSpeed;
+  cat.vy = 20 * sin(cat.moveDirection) * cat.moveSpeed;
+};
 
-      if (!winActive) {
+const updatePlayerCat = (cat: Cat) => {
+  if (cat.hp > 0) {
+    // update hp
+    const dhp = getStat(StatKey.Hp) - cat.hpMax;
+    if (dhp > 0) {
+      cat.hpMax += dhp;
+      cat.hp += dhp;
+    }
+    cat.hp = min(cat.hpMax, cat.hp + dt * getStat(StatKey.Regen));
+
+    if (!winActive) {
+      if (mainMenuActive) {
+        cat.moveDirection = (sin(time * PI) * PI) / 6 + PI / 4;
+        cat.moveSpeed = 1;
+      } else {
         const kdx =
           (keyboardIsDown["ArrowRight"] | keyboardIsDown["KeyD"]) -
           (keyboardIsDown["ArrowLeft"] | keyboardIsDown["KeyA"]);
@@ -403,107 +402,38 @@ const updateCat = (cat: Cat) => {
         cat.moveSpeed =
           pointerIsDown || isKeyboard ? min(1, hypot(jdy, jdx)) : 0;
       }
-    } else {
-      const c = (cat.deadTime ** 2 * 8) | 0;
-      cat.deadTime += dt;
-      if (c != ((cat.deadTime ** 2 * 8) | 0) && c < 8) {
-        cat.hit = 1;
-        cat.moveDirection = random() * PI;
-        cat.x1 += (random() - 0.5) * 50;
-        cat.y1 += (random() - 0.5) * 50;
-        playSound(Snd.Hit);
-        playSound(Snd.Kick);
-        playSound(Snd.Noise);
-        shakeCamera(1);
-        sleepGame(0.1);
-        addCatHitParticles(30);
-        if (c === 7) {
-          const a = random() * TAU;
-          cat.vx = 200 * cos(a);
-          cat.vy = 200 * sin(a);
-        }
-      }
-    }
-
-    if (cat.hp > 0) {
-      if (!winActive) {
-        const moveVelocity = getStat(StatKey.MoveSpeed) * cat.moveSpeed;
-        cat.vx = moveVelocity * cos(cat.moveDirection);
-        cat.vy = moveVelocity * sin(cat.moveDirection);
-      } else {
-        cat.moveDirection = atan2(
-          winTargetY - cat.y0,
-          winTargetX + 10 - cat.x0
-        );
-        cat.moveSpeed =
-          hypot(winTargetY - cat.y0, winTargetX + 10 - cat.x0) > 1 ? 1 : 0;
-        cat.vx = 20 * cos(cat.moveDirection) * cat.moveSpeed;
-        cat.vy = 20 * sin(cat.moveDirection) * cat.moveSpeed;
-      }
-    } else {
-      cat.vx *= exp(-4 * dt);
-      cat.vy *= exp(-4 * dt);
+      const moveVelocity = getStat(StatKey.MoveSpeed) * cat.moveSpeed;
+      cat.vx = moveVelocity * cos(cat.moveDirection);
+      cat.vy = moveVelocity * sin(cat.moveDirection);
     }
   } else {
-    cat.moveDirection = atan2(
-      winTargetY - cat.y0 + 4,
-      winTargetX - cat.x0 - 10
-    );
-    const reached =
-      hypot(winTargetY - cat.y0 + 4, winTargetX - cat.x0 - 10) < 2;
-    cat.moveSpeed = +!reached;
-    cat.vx = 20 * cos(cat.moveDirection) * cat.moveSpeed;
-    cat.vy = 20 * sin(cat.moveDirection) * cat.moveSpeed;
-    if (reached) {
-      cat.wobble = 0.1;
-      cat1.wobble = 0.1;
-      // for (let i = 0; i < 10; ++i) {
-      // const a = random() * TAU;
-      // const d = random() ** 0.5 * 100;
-      winParticles += rawDeltaTime * 100;
-      while (winParticles > 0) {
-        groundParticles.push({
-          x: lerp(visibleX0, visibleX1, random()),
-          y: lerp(visibleY0 - 50, visibleY1, random()),
-          r: random() * TAU,
-          damp: 2,
-          t: 0,
-          va: 0,
-          maxTime: 1 + 0.5 * random(),
-          color: "#fff",
-          type: ParticleType.Hearth,
-          rs: 8 * (random() - 0.5),
-          vx: 0,
-          vy: random() * 100,
-          scale: 1 + random(),
-        });
-        --winParticles;
-
-        for (let i = 0; i < 16; ++i) {
-          const t = (-winTime * 6) % PI;
-          const x = (i & 1 ? -1 : 1) * 3 * 16 * sin(t) ** 3 + winTargetX;
-          const y =
-            -3 * (13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)) +
-            winTargetY * WORLD_SCALE_Y;
-          overlayParticles.push({
-            x: x + 5 * (random() - 0.5),
-            y: y + 5 * (random() - 0.5),
-            r: 0,
-            damp: 6,
-            t: 0,
-            va: 0,
-            maxTime: random(),
-            color: chance() ? "pink" : "#fff",
-            type: ParticleType.Smoke,
-            vx: 0,
-            vy: -100 * random(),
-            scale: random(),
-          });
-        }
+    const c = (cat.deadTime ** 2 * 8) | 0;
+    cat.deadTime += dt;
+    if (c != ((cat.deadTime ** 2 * 8) | 0) && c < 8) {
+      cat.hit = 1;
+      cat.moveDirection = random() * PI;
+      cat.x1 += (random() - 0.5) * 50;
+      cat.y1 += (random() - 0.5) * 50;
+      playSound(Snd.Hit);
+      playSound(Snd.Kick);
+      playSound(Snd.Noise);
+      shakeCamera(1);
+      sleepGame(0.1);
+      addCatHitParticles(30);
+      if (c === 7) {
+        const a = random() * TAU;
+        cat.vx = 200 * cos(a);
+        cat.vy = 200 * sin(a);
       }
     }
+    cat.vx *= exp(-4 * dt);
+    cat.vy *= exp(-4 * dt);
   }
+};
 
+const updateCat = (cat: Cat) => {
+  updateHitCounter(cat);
+  cat.wobble = reach(cat.wobble, 0, rawDeltaTime * 4);
   cat.x0 += cat.vx * dt;
   cat.y0 += cat.vy * dt;
 
@@ -657,12 +587,12 @@ const checkBodyCollision = (a: Entity, b: Entity) => {
   const D = a.radius + b.radius;
   if (l > 0 && l < D) {
     const pen = (D / l - 1) / 2;
-    a.x += nx * pen;
+    a.x += (nx * pen) / a.radius;
     // a.x = a.x * (1 + pen) - b.x * pen;
-    a.y += ny * pen;
-    b.x -= nx * pen;
+    a.y += (ny * pen) / a.radius;
+    b.x -= (nx * pen) / b.radius;
     // b.x = b.x * (1 + pen) - a.x * pen;
-    b.y -= ny * pen;
+    b.y -= (ny * pen) / b.radius;
   }
 };
 
@@ -858,6 +788,11 @@ let update = (_T: number) => {
 
   initTempArrays();
 
+  if (winActive) {
+    updateCatWinPath(cat1, 10);
+    updateCatWinPath(cat2, -10);
+  }
+  updatePlayerCat(cat1);
   updateCat(cat1);
   const hasCat2 = winActive;
   if (hasCat2) {
@@ -890,133 +825,15 @@ let update = (_T: number) => {
   }
 
   updateDropsForCat(cat1);
+  updateEnemies();
+  updateProjectiles();
 
-  for (let i = 0; i < enemies.length; ++i) {
-    const enemy = enemies[i];
-    for (let j = i + 1; j < enemies.length; ++j) {
-      const b = enemies[j];
-      checkBodyCollision(enemy, b);
+  if (winActive) {
+    updateWinState();
+  } else if (!mainMenuActive && cat1.hp > 0) {
+    if (__LOCAL_DEV_SERVER__) {
+      handleCheats();
     }
-    checkBodyCollision(enemy, cat1);
-    // if (hasCat2) {
-    //   checkBodyCollision(enemy, cat2);
-    // }
-
-    updateHitCounter(enemy);
-
-    if (enemy.hp) {
-      let lx = cat1.x - enemy.x;
-      let ly = cat1.y - enemy.y;
-      const l = hypot(lx, ly);
-      enemy.distanceToPlayer = l;
-      enemy.attackTimer = max(0, enemy.attackTimer - dt);
-      if (cat1.hp > 0) {
-        if (testVisible(enemy.x, enemy.y * WORLD_SCALE_Y, -enemy.radius * 4)) {
-          nearestEnemies.push(enemy);
-        }
-        if (l <= cat1.hitRadius + enemy.radius) {
-          if (enemy.damage > 0 && enemy.attackTimer <= 0) {
-            enemy.attackTimer = 1;
-            hitCat(enemy.damage);
-          }
-        }
-      } else {
-        lx = -0.5 * lx;
-        ly = -0.5 * ly;
-      }
-      enemy.moveTime += dt * 8;
-      enemy.kickBack = reach(enemy.kickBack, 0, dt * 2);
-      if (enemy.kickBack > 0) {
-        enemy.vx *= exp(-5 * dt);
-        enemy.vy *= exp(-5 * dt);
-      } else if (l > 0) {
-        const moveF =
-          enemy.enemyType === EnemyType.Frog ? max(0, sin(enemy.moveTime)) : 1;
-        const speed = moveF * enemy.maxVelocity;
-        enemy.vx = (speed * lx) / l;
-        enemy.vy = (speed * ly) / l;
-      }
-    } else {
-      enemy.vx *= exp(-5 * dt);
-      enemy.vy *= exp(-5 * dt);
-      enemy.deadTime += dt;
-      enemy.shadowSize = 1 - min(enemy.deadTime / enemy.deadTimeMax, 1);
-      if (enemy.deadTime >= enemy.deadTimeMax) {
-        enemies.splice(i--, 1);
-      }
-    }
-    enemy.x += enemy.vx * dt;
-    enemy.y += enemy.vy * dt;
-    if (testVisible(enemy.x, enemy.y * WORLD_SCALE_Y, enemy.radius * 4)) {
-      objectsToDraw.push(enemy);
-    }
-  }
-
-  for (let i = 0; i < projectiles.length; ++i) {
-    const proj = projectiles[i];
-    proj.x += proj.vx * dt;
-    proj.y += proj.vy * dt;
-
-    if (proj.followCat) {
-      proj.followCat.angle += dt * proj.followCat.rotation;
-      proj.x = proj.followCat.radius * cos(proj.followCat.angle) + cat1.x;
-      proj.y = proj.followCat.radius * sin(proj.followCat.angle) + cat1.y;
-      proj.vx = cat1.vx;
-      proj.vy = cat1.vy;
-    } else if (proj.gfx === CharItem.Boomerang) {
-      const dx = cat1.x - proj.x;
-      const dy = cat1.y - proj.y;
-      const l = hypot(dx, dy);
-      proj.vx = exp(-dt) * (proj.vx + dt * ((200 * dx) / l));
-      proj.vy = exp(-dt) * (proj.vy + dt * ((200 * dy) / l));
-      if (l < cat1.radius + proj.radius) {
-        proj.time = proj.timeMax;
-      }
-    } else if (proj.gfx === CharItem.Axe) {
-      proj.vx *= exp(-dt);
-      proj.vy *= exp(-dt);
-      proj.vy += 200 * dt;
-    }
-
-    proj.time += dt;
-
-    proj.timer -= dt;
-    if (proj.timer <= 0) {
-      let damaged = false;
-      for (let j = 0; j < enemies.length; ++j) {
-        const enemy = enemies[j];
-        if (
-          enemy.hp > 0 &&
-          hypot(proj.x - enemy.x, proj.y - enemy.y) <=
-            proj.damageRadius + enemy.radius
-        ) {
-          hitEnemy(enemy, proj.damage);
-          if (!--proj.damageCount) {
-            proj.time = proj.timeMax;
-            break;
-          }
-          damaged = true;
-        }
-      }
-      if (damaged) {
-        --proj.damageRepeat;
-        if (!proj.damageRepeat) {
-          proj.time = proj.timeMax;
-        }
-        proj.timer = proj.period;
-      }
-    }
-    if (proj.time >= proj.timeMax) {
-      projectiles.splice(i--, 1);
-    } else if (
-      proj.visible &&
-      testVisible(proj.x, proj.y * WORLD_SCALE_Y, proj.radius * 4)
-    ) {
-      objectsToDraw.push(proj);
-    }
-  }
-
-  if (!mainMenuActive && cat1.hp > 0 && !winActive) {
     if (addPlayTime(dt, 60 * 10)) {
       win();
     }
@@ -1085,22 +902,19 @@ let update = (_T: number) => {
       const radius =
         sin(time * 16) / 2 +
         (20 * getWeaponStat(slot, StatKey.DamageRadius)) / 10;
-      ctx.save();
-      ctx.translate(cat1.x, cat1.y * WORLD_SCALE_Y);
-      ctx.scale(radius, radius * WORLD_SCALE_Y);
       ctx.strokeStyle = "#c96";
-      ctx.lineWidth = 1 / radius;
-
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.arc(0, 0, 1, 0, TAU);
+      ctx.ellipse(
+        cat1.x,
+        cat1.y * WORLD_SCALE_Y,
+        radius,
+        radius * WORLD_SCALE_Y,
+        0,
+        0,
+        TAU
+      );
       ctx.stroke();
-      // ctx.beginPath();
-      // ctx.arc(0, 0, 3 / 4, time * 4, time * 4 + PI);
-      // ctx.stroke();
-      // ctx.beginPath();
-      // ctx.arc(0, 0, 1 / 2, -time * 12, PI - time * 12);
-      // ctx.stroke();
-      ctx.restore();
     }
   }
   // ctx.globalAlpha = 1;
@@ -1172,10 +986,6 @@ let update = (_T: number) => {
     }
   }
   ctx.restore();
-
-  if (__LOCAL_DEV_SERVER__) {
-    handleCheats();
-  }
 
   endFrame();
 };
@@ -1736,7 +1546,7 @@ const drawSlotArray = (
       ctx.globalAlpha = 0.3 + slot.attackTimer / 2;
       ctx.fillRect(-sz / 2, -sz / 2, sz, sz);
       ctx.globalAlpha = 1;
-      drawIcon(0, 0, CharItem_Icons[slot.type], 15);
+      drawIcon(0, 0, TEXT_DATA[0][slot.type], 15);
       drawText(8, -4, slot.level + 1, "#fff", 8);
       ctx.restore();
     }
@@ -2350,12 +2160,13 @@ const updateWeapons = () => {
 };
 
 const win = () => {
-  winActive = 1;
   for (const enemy of enemies) {
     hitEnemy(enemy, enemy.hp);
   }
+  winActive = 1;
   winTargetX = (visibleX0 + cat1.x0) / 2;
-  winTargetY = cat1.y0 + 30;
+  winTargetY = cat1.y0 + 50;
+  winTargetReached = 0;
   cat2.x0 = visibleX0;
   cat2.y0 = cat1.y0;
   stopMusic();
@@ -2515,6 +2326,190 @@ const drawShadows = (
       ctx.strokeStyle = color_debug_red;
       ctx.lineWidth = 1;
       ctx.stroke();
+    }
+  }
+};
+
+const updateWinState = (cat = cat2, reachedPrev = winTargetReached) => {
+  winTargetReached = +(
+    hypot(winTargetY - cat.y0, winTargetX - cat.x0 - 10) < 2
+  );
+  if (winTargetReached != reachedPrev) {
+    setTimeout(() => playSound(Snd.LevelUp1), 100);
+    setTimeout(() => playSound(Snd.LevelUp2), 1300);
+  }
+  if (winTargetReached) {
+    cat.wobble = 0.1;
+    cat1.wobble = 0.1;
+    winParticles += rawDeltaTime * 100;
+    while (winParticles > 0) {
+      groundParticles.push({
+        x: lerp(visibleX0, visibleX1, random()),
+        y: lerp(visibleY0 - 50, visibleY1, random()),
+        r: random() * TAU,
+        damp: 2,
+        t: 0,
+        va: 0,
+        maxTime: 1 + 0.5 * random(),
+        color: "#fff",
+        type: ParticleType.Hearth,
+        rs: 8 * (random() - 0.5),
+        vx: 0,
+        vy: random() * 100,
+        scale: 1 + random(),
+      });
+      --winParticles;
+
+      for (let i = 0; i < 16; ++i) {
+        const t = (-winTime * 6) % PI;
+        const x = (i & 1 ? -1 : 1) * 3 * 16 * sin(t) ** 3 + winTargetX;
+        const y =
+          -3 * (13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)) +
+          winTargetY * WORLD_SCALE_Y;
+        overlayParticles.push({
+          x: x + 5 * (random() - 0.5),
+          y: y + 5 * (random() - 0.5),
+          r: 0,
+          damp: 6,
+          t: 0,
+          va: 0,
+          maxTime: random(),
+          color: chance() ? "pink" : "#fff",
+          type: ParticleType.Smoke,
+          vx: 0,
+          vy: -100 * random(),
+          scale: random(),
+        });
+      }
+    }
+  }
+};
+
+const updateEnemies = () => {
+  for (let i = 0; i < enemies.length; ++i) {
+    const enemy = enemies[i];
+    for (let j = i + 1; j < enemies.length; ++j) {
+      const b = enemies[j];
+      checkBodyCollision(enemy, b);
+    }
+    checkBodyCollision(enemy, cat1);
+    // if (hasCat2) {
+    //   checkBodyCollision(enemy, cat2);
+    // }
+
+    updateHitCounter(enemy);
+
+    if (enemy.hp) {
+      let lx = cat1.x - enemy.x;
+      let ly = cat1.y - enemy.y;
+      const l = hypot(lx, ly);
+      enemy.distanceToPlayer = l;
+      enemy.attackTimer = max(0, enemy.attackTimer - dt);
+      if (cat1.hp > 0) {
+        if (testVisible(enemy.x, enemy.y * WORLD_SCALE_Y, -enemy.radius * 4)) {
+          nearestEnemies.push(enemy);
+        }
+        if (l <= cat1.hitRadius + enemy.radius) {
+          if (enemy.damage > 0 && enemy.attackTimer <= 0) {
+            enemy.attackTimer = 1;
+            hitCat(enemy.damage);
+          }
+        }
+      } else {
+        lx = -0.5 * lx;
+        ly = -0.5 * ly;
+      }
+      enemy.moveTime += dt * 8;
+      enemy.kickBack = reach(enemy.kickBack, 0, dt * 2);
+      if (enemy.kickBack > 0) {
+        enemy.vx *= exp(-5 * dt);
+        enemy.vy *= exp(-5 * dt);
+      } else if (l > 0) {
+        const moveF =
+          enemy.enemyType === EnemyType.Frog ? max(0, sin(enemy.moveTime)) : 1;
+        const speed = moveF * enemy.maxVelocity;
+        enemy.vx = (speed * lx) / l;
+        enemy.vy = (speed * ly) / l;
+      }
+    } else {
+      enemy.vx *= exp(-5 * dt);
+      enemy.vy *= exp(-5 * dt);
+      enemy.deadTime += dt;
+      enemy.shadowSize = 1 - min(enemy.deadTime / enemy.deadTimeMax, 1);
+      if (enemy.deadTime >= enemy.deadTimeMax) {
+        enemies.splice(i--, 1);
+      }
+    }
+    enemy.x += enemy.vx * dt;
+    enemy.y += enemy.vy * dt;
+    if (testVisible(enemy.x, enemy.y * WORLD_SCALE_Y, enemy.radius * 4)) {
+      objectsToDraw.push(enemy);
+    }
+  }
+};
+
+const updateProjectiles = () => {
+  for (let i = 0; i < projectiles.length; ++i) {
+    const proj = projectiles[i];
+    proj.x += proj.vx * dt;
+    proj.y += proj.vy * dt;
+
+    if (proj.followCat) {
+      proj.followCat.angle += dt * proj.followCat.rotation;
+      proj.x = proj.followCat.radius * cos(proj.followCat.angle) + cat1.x;
+      proj.y = proj.followCat.radius * sin(proj.followCat.angle) + cat1.y;
+      proj.vx = cat1.vx;
+      proj.vy = cat1.vy;
+    } else if (proj.gfx === CharItem.Boomerang) {
+      const dx = cat1.x - proj.x;
+      const dy = cat1.y - proj.y;
+      const l = hypot(dx, dy);
+      proj.vx = exp(-dt) * (proj.vx + dt * ((200 * dx) / l));
+      proj.vy = exp(-dt) * (proj.vy + dt * ((200 * dy) / l));
+      if (l < cat1.radius + proj.radius) {
+        proj.time = proj.timeMax;
+      }
+    } else if (proj.gfx === CharItem.Axe) {
+      proj.vx *= exp(-dt);
+      proj.vy *= exp(-dt);
+      proj.vy += 200 * dt;
+    }
+
+    proj.time += dt;
+
+    proj.timer -= dt;
+    if (proj.timer <= 0) {
+      let damaged = false;
+      for (let j = 0; j < enemies.length; ++j) {
+        const enemy = enemies[j];
+        if (
+          enemy.hp > 0 &&
+          hypot(proj.x - enemy.x, proj.y - enemy.y) <=
+            proj.damageRadius + enemy.radius
+        ) {
+          hitEnemy(enemy, proj.damage);
+          if (!--proj.damageCount) {
+            proj.time = proj.timeMax;
+            break;
+          }
+          damaged = true;
+        }
+      }
+      if (damaged) {
+        --proj.damageRepeat;
+        if (!proj.damageRepeat) {
+          proj.time = proj.timeMax;
+        }
+        proj.timer = proj.period;
+      }
+    }
+    if (proj.time >= proj.timeMax) {
+      projectiles.splice(i--, 1);
+    } else if (
+      proj.visible &&
+      testVisible(proj.x, proj.y * WORLD_SCALE_Y, proj.radius * 4)
+    ) {
+      objectsToDraw.push(proj);
     }
   }
 };
