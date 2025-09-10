@@ -859,7 +859,6 @@ let update = (_T: number) => {
   initTempArrays();
 
   updateCat(cat1);
-  updateDropsForCat(cat1);
   const hasCat2 = winActive;
   if (hasCat2) {
     objectsToDraw.push(cat2);
@@ -889,6 +888,8 @@ let update = (_T: number) => {
   } else {
     beginCamera(cat1.x0, cat1.y0 * WORLD_SCALE_Y, scale);
   }
+
+  updateDropsForCat(cat1);
 
   for (let i = 0; i < enemies.length; ++i) {
     const enemy = enemies[i];

@@ -1,12 +1,11 @@
 import { WORLD_SCALE_Y } from "./const";
 import { drawChest } from "./draw";
-import { DropItem, EntityType, type Drop, type Entity } from "./entity_type";
+import { DropItem, EntityType, type Drop } from "./entity_type";
 import { ctx, time } from "./system";
 import { cos, min, PI, random, sin, TAU } from "./math";
 import { bwColor, calcBaseColor } from "./colors";
 import { drops } from "./entities";
-import { css_rgba, lerp_rgb } from "./utils";
-import { XP_MOD } from "./stats";
+import { css_rgba } from "./utils";
 
 export const drawDrop = (drop: Drop) => {
   ctx.save();
