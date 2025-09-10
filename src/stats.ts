@@ -17,7 +17,7 @@ export const baseStats: number[] = [
   // ExtraProjectiles
   0,
   // damage
-  10,
+  5,
   // BulletSpeed
   0,
   // Area

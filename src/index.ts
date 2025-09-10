@@ -110,7 +110,7 @@ import {
 } from "./utils";
 import { drawVPad, updateVPad, vpadDirX, vpadDirY } from "./vpad";
 import {
-  cat as cat1,
+  cat1 as cat1,
   cat2,
   drops,
   enemies,
@@ -177,7 +177,7 @@ const createEnemyObject = (
   attackTimer: 0,
   vx: 0,
   vy: 0,
-  dropXp: 1,
+  dropXp: (1 + playTime / 200) | 0,
   deadTime: 0,
   deadTimeMax: 0.5,
   maxVelocity: 20,
@@ -186,6 +186,7 @@ const createEnemyObject = (
   distanceToPlayer: 100,
   color: 0x777777,
   variation: 0,
+  kickBack: 0,
 });
 
 const spawnEnemy = (x: number, y: number, type: number, isBoss: number) => {
@@ -299,7 +300,7 @@ const startLevel = () => {
   // spawnEnemy(cat.x + 100, cat.y + 100, 1);
   pickCharItem(CharItem.MilkGun);
 
-  // for (let i = 0; i < 40; ++i) {
+  // for (let i = 0; i < 55; ++i) {
   //   levelUpDebug(+(i % 4 === 0));
   // }
   // addPlayTime(9 * 60, 60 * 10);
@@ -487,8 +488,8 @@ const updateCat = (cat: Cat) => {
     cat.vx = 20 * cos(cat.moveDirection) * cat.moveSpeed;
     cat.vy = 20 * sin(cat.moveDirection) * cat.moveSpeed;
     if (reached) {
-      cat.wobble = 0.2;
-      cat1.wobble = 0.2;
+      cat.wobble = 0.1;
+      cat1.wobble = 0.1;
       // for (let i = 0; i < 10; ++i) {
       // const a = random() * TAU;
       // const d = random() ** 0.5 * 100;
@@ -496,14 +497,15 @@ const updateCat = (cat: Cat) => {
       while (winParticles > 0) {
         groundParticles.push({
           x: lerp(visibleX0, visibleX1, random()),
-          y: lerp(visibleY0, visibleY1, random()),
+          y: lerp(visibleY0 - 50, visibleY1, random()),
           r: random() * TAU,
           damp: 2,
           t: 0,
           va: 0,
-          maxTime: 0.5 + random(),
+          maxTime: 1 + 0.5 * random(),
           color: "#fff",
           type: ParticleType.Hearth,
+          rs: 8 * (random() - 0.5),
           vx: 0,
           vy: random() * 100,
           scale: 1 + random(),
@@ -632,7 +634,7 @@ const updateDropsForCat = (cat: Cat) => {
               t: 0,
               va: 0,
               maxTime: 0.1 + random() * 0.2,
-              color: "#7A5",
+              color: calcBaseColor(drop.color, 0.3),
               type: ParticleType.Smoke,
               vx: cat.vx + d * cos(a),
               vy: cat.vy + d * sin(a) * WORLD_SCALE_Y,
@@ -955,26 +957,28 @@ let update = (_T: number) => {
         ly = -0.5 * ly;
       }
       enemy.moveTime += dt * 8;
-      if (l > 0) {
+      enemy.kickBack = reach(enemy.kickBack, 0, dt * 2);
+      if (enemy.kickBack > 0) {
+        enemy.vx *= exp(-5 * dt);
+        enemy.vy *= exp(-5 * dt);
+      } else if (l > 0) {
         const moveF =
           enemy.enemyType === EnemyType.Frog ? max(0, sin(enemy.moveTime)) : 1;
         const speed = moveF * enemy.maxVelocity;
         enemy.vx = (speed * lx) / l;
         enemy.vy = (speed * ly) / l;
-        enemy.x += enemy.vx * dt;
-        enemy.y += enemy.vy * dt;
       }
     } else {
       enemy.vx *= exp(-5 * dt);
       enemy.vy *= exp(-5 * dt);
-      enemy.x += enemy.vx * dt;
-      enemy.y += enemy.vy * dt;
       enemy.deadTime += dt;
       enemy.shadowSize = 1 - min(enemy.deadTime / enemy.deadTimeMax, 1);
       if (enemy.deadTime >= enemy.deadTimeMax) {
         enemies.splice(i--, 1);
       }
     }
+    enemy.x += enemy.vx * dt;
+    enemy.y += enemy.vy * dt;
     if (testVisible(enemy.x, enemy.y * WORLD_SCALE_Y, enemy.radius * 4)) {
       objectsToDraw.push(enemy);
     }
@@ -1765,7 +1769,7 @@ const drawSlotArray = (
       ctx.fillRect(-sz / 2, -sz / 2, sz, sz);
       ctx.globalAlpha = 1;
       drawIcon(0, 0, CharItem_Icons[slot.type], 15);
-      drawText(8, -4, "" + (slot.level + 1), "#fff", 8);
+      drawText(8, -4, slot.level + 1, "#fff", 8);
       ctx.restore();
     }
   }
@@ -1823,7 +1827,17 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
   playSound(Snd.Kick);
   playSound(Snd.Hit);
 
-  addTextParticle(enemy.x, enemy.y, "" + (damage | 0), "#fff");
+  const df = (damage - 10) / 20;
+  addTextParticle(
+    enemy.x,
+    enemy.y,
+    damage | 0,
+    calcBaseColor(
+      lerp_rgb(0xffff00, 0xff0000, 0.5 + 0.5 * sin((df * Math.PI) / 2)),
+      clamp(1 - df)
+    ),
+    0.5 + df / 4
+  );
   splatHitParticles(
     enemy,
     enemy.enemyType === EnemyType.Box ? "#ccc" : "#930",
@@ -1832,10 +1846,12 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
 
   enemy.vx = enemy.x - cat1.x;
   enemy.vy = enemy.y - cat1.y;
+  enemy.kickBack = 1;
   const l = hypot(enemy.vx, enemy.vy);
   if (l > 0) {
-    enemy.vx *= 100 / l;
-    enemy.vy *= 100 / l;
+    const kbv = (random() * 200) / l;
+    enemy.vx *= kbv;
+    enemy.vy *= kbv;
   }
 
   if (!enemy.hp) {
@@ -1911,7 +1927,8 @@ const updateWeapons = () => {
       const wpn = slot.type;
       if (!getCharItemPassive(wpn)) {
         const fireSpeed = getWeaponStat(slot, StatKey.FireRate) / 100;
-        const damage = getWeaponStat(slot, StatKey.Damage);
+        const damage =
+          (getWeaponStat(slot, StatKey.Damage) * (1 + level * 0.02)) | 0;
         const modDamageArea = getWeaponStat(slot, StatKey.DamageRadius) / 10;
         const bulletSpeed = getWeaponStat(slot, StatKey.BulletSpeed) / 10;
         const projectilesCount = getWeaponStat(slot, StatKey.Projectile);

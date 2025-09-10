@@ -18,6 +18,7 @@ export const updateAndDrawParticles = (list: Particle[], deltaTime = dt) => {
       p.vy *= exp(-deltaTime * p.damp);
       p.x += p.vx * deltaTime;
       p.y += p.vy * deltaTime;
+      if (p.rs) p.r += p.rs * deltaTime;
       if (p.ignoreOcclusion || testVisible(p.x, p.y, 10)) {
         ctx.save();
         ctx.translate(p.x, p.y);
@@ -38,7 +39,7 @@ export const updateAndDrawParticles = (list: Particle[], deltaTime = dt) => {
             break;
           case ParticleType.Hearth:
             {
-              const s = p.scale! * (1 - t ** 2);
+              const s = p.scale! * sin(t * PI) ** 0.5;
               ctx.rotate(p.r);
               ctx.scale(s, s);
               drawIcon(0, 0, "❤️", 8);

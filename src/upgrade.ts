@@ -1,10 +1,9 @@
-import { drawIcon, drawText } from "./bubble";
+import { addTextParticle, drawIcon, drawText } from "./bubble";
 import { playSound, Snd } from "./sounds";
 import {
   addLevelDebug,
   addStat,
   addXp,
-  baseStats,
   getSlotWithItem,
   getStat,
   getWeaponOrPassiveCount,
@@ -39,11 +38,11 @@ import {
   type SlotInstance,
 } from "./upgrade_types";
 import { easeQuadOut, lerp, reach, shuffle } from "./utils";
-import { round, sin } from "./math";
+import { random, round, sin } from "./math";
 import { setScreenDimming } from "./screen_dimming";
 import { shakeCamera } from "./camera";
 import { drawChest } from "./draw";
-import { cat } from "./entities";
+import { cat1 } from "./entities";
 import { startMusic, stopMusic } from "./music";
 import {
   generateLevelUpParticles,
@@ -271,71 +270,6 @@ const passiveEffectParams: [number, number][] = [
   // Education = 11,
   [StatKey.Xp, 1],
 ];
-// const effectFunc = [
-//   // Might = 0,
-//   () => addStat(StatKey.BaseDamage, 0.1, 0),
-//   // Armor = 1,
-//   () => addStat(StatKey.Armor, 0, 1),
-//   // Candle = 2,
-//   () => addStat(StatKey.DamageRadius, 0.1, 0),
-//   // Bracer = 3,
-//   () => addStat(StatKey.BulletSpeed, 0.1, 0),
-//   // EmptyTome = 4,
-//   () => addStat(StatKey.FireRate, 0.08, 0),
-//   // Duplicator = 5,
-//   () => addStat(StatKey.ExtraProjectiles, 0, 1),
-//   // Wings = 6,
-//   () => addStat(StatKey.MoveSpeed, 0.1, 0),
-//   // Clover = 7,
-//   () => addStat(StatKey.Luck, 0, 0.02),
-//   // Hp = 8,
-//   () => addStat(StatKey.Hp, 0, 10),
-//   // Regen = 9,
-//   () => addStat(StatKey.Regen, 0, 1),
-//   // Magnet = 10,
-//   () => addStat(StatKey.MagnetRadius, 0, 0.2),
-//   // Education = 11,
-//   () => addStat(StatKey.Xp, 0.1, 0),
-
-//   // Weapons:
-
-//   // (MagicWand = 12),
-//   // (slot: SlotInstance) => (slot.projectiles += 1),
-
-//   // (FireWand = 13),
-
-//   // (Axe = 14),
-
-//   // (Knife = 15),
-
-//   // (Whip = 16),
-
-//   // (Cross = 17),
-
-//   //(Garlic = 18),
-
-//   // (Bible = 19),
-//   // (Lightning = 20),
-
-//   // (SantaWater = 21),
-//   // (Claws = 22),
-
-//   // Super
-
-//   // (BloodyTear = 23),
-
-//   // (HolyWand = 24),
-
-//   // (ThousandEdge = 25),
-
-//   // (DeathSpiral = 26),
-
-//   // (HeavenSword = 27),
-
-//   // (Hellfire = 28),
-
-//   // (ThunderLoop = 29),
-// ];
 
 const getEffectText = (
   type: number,
@@ -406,7 +340,10 @@ const upgradeCard = (
   const h = 150;
   const tx = (gameWidth - w) / 2 + x;
   const ty = (gameHeight - h) / 2 + y;
+  const slot = getSlotWithItem(upgrade);
+  const notEmpty = upgrade != null;
   const over =
+    notEmpty &&
     enabled &&
     pointerX >= tx &&
     pointerY >= ty &&
@@ -423,6 +360,7 @@ const upgradeCard = (
       (+over - cardPush[index]) * 4
   );
   ctx.rotate(0.03 * (index - 1));
+  if (!notEmpty) scale *= 0.75;
   ctx.scale(scale, scale);
   ctx.beginPath();
   ctx.fillStyle = getCharItemPassive(upgrade) ? "#446" : "#644";
@@ -432,33 +370,38 @@ const upgradeCard = (
   ctx.lineWidth = 1;
   ctx.stroke();
   // ctx.fillRect(-w / 2, -h / 2, w, h);
-  const slot = getSlotWithItem(upgrade);
-  const nextLevel = slot ? slot.level + 1 : 0;
-  const nextLvl = nextLevel + levelUpActive;
-  drawText(
-    0,
-    -h / 2 + 30,
-    nextLevel ? "Lvl " + nextLvl : "New!",
-    nextLevel ? "#fff" : "#FF0",
-    10
-  );
-  drawText(0, -h / 2 + 15, CharItem_Names[upgrade], "#fff", 10);
-  drawIcon(0, 0, CharItem_Icons[upgrade], 40 + sin(rawTime * 8));
-  drawText(0, 48, getEffectText(upgrade, nextLevel), "#fff", 8);
-  drawStatsChange(upgrade, nextLevel);
+
+  if (upgrade != null) {
+    const nextLevel = slot ? slot.level + 1 : 0;
+    const nextLvl = nextLevel + levelUpActive;
+    drawText(
+      0,
+      -h / 2 + 30,
+      nextLevel ? "LVL " + nextLvl : "New!",
+      nextLevel ? "#fff" : "#FF0",
+      10
+    );
+    drawText(0, -h / 2 + 15, CharItem_Names[upgrade], "#fff", 10);
+    drawIcon(0, 0, CharItem_Icons[upgrade], 40 + sin(rawTime * 8));
+    drawText(0, 48, getEffectText(upgrade, nextLevel), "#fff", 8);
+    drawStatsChange(upgrade, nextLevel);
+
+    if (over && pointerDown && levelUpOpen >= 1) {
+      cardPush[index] = 1;
+    } else if (!pointerIsDown) {
+      if (over && cardPush[index]) {
+        pickCharItem(upgrade);
+        pickLevelUp();
+      } else {
+        cardPush[index] = 0;
+      }
+    }
+  } else {
+    drawText(0, -h / 2 + 15, "EMPTY!", "#fff", 10);
+    drawIcon(0, 0, "🍆", 40 + sin(rawTime * 8));
+  }
 
   ctx.restore();
-
-  if (over && pointerDown && levelUpOpen >= 1) {
-    cardPush[index] = 1;
-  } else if (!pointerIsDown) {
-    if (over && cardPush[index]) {
-      pickCharItem(upgrade);
-      pickLevelUp();
-    } else {
-      cardPush[index] = 0;
-    }
-  }
 };
 
 const pickLevelUp = () => {
@@ -485,36 +428,51 @@ export const openLevelUpDelayed = (newItemType: number) =>
 export const openLevelUp = (newItemType: number) => {
   if (!levelUpPaused && !levelUpActive) {
     resetLevelUpParticles();
-    stopMusic();
     cardPush.fill(0);
-    rolledUpgrades.length = 0;
+    rolledUpgrades = [];
     for (let x = 0; x < 23; ++x) {
       if (checkUpgradeIsFine(x)) {
         rolledUpgrades.push(x);
       }
     }
-    if (level === 1) {
-      rolledUpgrades = rolledUpgrades.filter((x) => !getCharItemPassive(x));
-    }
-    shuffle(rolledUpgrades);
-    levelUpActive = 1;
-    newItemSpinTime = 0;
-    setGameTimeScale(0);
-    newItem = newItemType;
-    if (newItemType) {
-      for (let i = 0; i < rolledUpgrades.length; ) {
-        const type = rolledUpgrades[i];
-        if (!getSlotWithItem(type)) {
-          rolledUpgrades.splice(0, 1);
-          rolledUpgrades.push(type);
-        } else {
-          break;
+    if (rolledUpgrades.length > 0) {
+      stopMusic();
+      if (level === 1) {
+        rolledUpgrades = rolledUpgrades.filter((x) => !getCharItemPassive(x));
+      }
+      shuffle(rolledUpgrades);
+      levelUpActive = 1;
+      newItemSpinTime = 0;
+      setGameTimeScale(0);
+      newItem = newItemType;
+      if (newItemType) {
+        for (let i = 0; i < rolledUpgrades.length; ) {
+          const type = rolledUpgrades[i];
+          if (!getSlotWithItem(type)) {
+            rolledUpgrades.splice(0, 1);
+            rolledUpgrades.push(type);
+          } else {
+            break;
+          }
         }
       }
+      playSound(Snd.LevelUp2);
+      setScreenDimming(1);
+      shakeCamera(0);
+    } else {
+      sleepGame(1);
+      playSound(Snd.LevelUp1);
+      const item = (random() * passiveEffectParams.length) | 0;
+      addTextParticle(
+        cat1.x0,
+        cat1.y0,
+        effectTexts[item] + " +1",
+        "#FF0",
+        1,
+        1
+      );
+      addStat(passiveEffectParams[item][0], 1);
     }
-    playSound(Snd.LevelUp2);
-    setScreenDimming(1);
-    shakeCamera(0);
   }
 };
 
@@ -647,8 +605,8 @@ export const pickCharItem = (charItem: CharItem) => {
   }
   applySlotStats(s);
   applyItem(s);
-  cat.deco |= 1 << charItem;
-  ++cat.len;
+  cat1.deco |= 1 << charItem;
+  ++cat1.len;
 };
 
 export const addCatXp = (count: number) => {

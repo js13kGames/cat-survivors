@@ -10,44 +10,39 @@ export const addTextParticle = (
   x: number,
   y: number,
   text: any,
-  color: string
+  color: string,
+  scale = 1,
+  speed = 2
 ) => {
   textParticles.push({
     x,
     y,
-    text: "" + text,
+    text,
     dx: (random() - 0.5) * 10,
     dy: -10 * random(),
     r: random() - 0.5,
     t: 1,
+    s: speed,
     color,
+    scale,
   });
 };
 
 export const drawTextParticles = () => {
   textParticles.sort((a, b) => a.y - b.y);
-
-  ctx.font = getFontStyle(10);
-  ctx.textAlign = "center";
-  ctx.strokeStyle = "#000";
-  ctx.lineWidth = 3;
-  ctx.lineJoin = "round";
-
   for (let i = 0; i < textParticles.length; ++i) {
     const p = textParticles[i];
-    p.t -= rawDeltaTime * 2;
+    p.t -= rawDeltaTime * p.s;
     if (p.t > 0) {
       if (testVisible(p.x, p.y * WORLD_SCALE_Y, 10)) {
         const bb = 1 - p.t;
-        const bb2 = sin(bb * PI);
+        const bb2 = sin(bb * PI) ** 0.5;
         ctx.save();
         const tt = 1 - p.t ** 3;
         ctx.translate(p.x + p.dx * tt, p.y * WORLD_SCALE_Y - 10 + p.dy * tt);
         ctx.rotate(bb * p.r);
         ctx.scale(bb2, bb2);
-        ctx.strokeText(p.text, 0.4, 0.4);
-        ctx.fillStyle = p.color;
-        ctx.fillText(p.text, 0, 0);
+        drawText(0, 0, p.text, p.color, 10 * p.scale);
         ctx.restore();
       }
     } else {

@@ -2,9 +2,11 @@ import { WORLD_SCALE_Y } from "./const";
 import { drawChest } from "./draw";
 import { DropItem, EntityType, type Drop, type Entity } from "./entity_type";
 import { ctx, time } from "./system";
-import { cos, PI, random, sin, TAU } from "./math";
-import { bwColor } from "./colors";
+import { cos, min, PI, random, sin, TAU } from "./math";
+import { bwColor, calcBaseColor } from "./colors";
 import { drops } from "./entities";
+import { css_rgba, lerp_rgb } from "./utils";
+import { XP_MOD } from "./stats";
 
 export const drawDrop = (drop: Drop) => {
   ctx.save();
@@ -49,13 +51,12 @@ export const drawDrop = (drop: Drop) => {
       TAU
     );
     ctx.lineWidth = 1;
-    if (drop.item === DropItem.Xp) {
-      ctx.fillStyle = "#0f0";
-      ctx.strokeStyle = "#9f6";
-    } else {
-      ctx.fillStyle = "#900";
-      ctx.strokeStyle = "#fcc";
-    }
+    const col =
+      drop.item === DropItem.Xp
+        ? [0x00ff00, 0x66ffcc, 0xcc66ff][min(2, drop.count - 1)]
+        : 0x990000;
+    ctx.fillStyle = css_rgba(col);
+    ctx.strokeStyle = calcBaseColor(col, 0.5);
     ctx.stroke();
     ctx.fill();
   }
@@ -67,7 +68,7 @@ export const addDropItem = (
   y: number,
   item: DropItem,
   amount: number,
-  radius = item === DropItem.Chest ? 5 : amount
+  radius = item === DropItem.Chest ? 5 : 1
 ) =>
   drops.push({
     x,
@@ -82,4 +83,10 @@ export const addDropItem = (
     captured: 0,
     captureTime: 0,
     anim0: random() * 10,
+    color:
+      item === DropItem.Xp
+        ? [0x00ff00, 0x66ffcc, 0xcc66ff][min(2, amount - 1)]
+        : item === DropItem.Hp
+        ? 0x990000
+        : 0xcccc99,
   });

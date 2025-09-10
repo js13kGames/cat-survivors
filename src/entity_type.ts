@@ -22,6 +22,7 @@ export interface Drop extends EntityBase {
   count: number;
   captured: number;
   anim0: number;
+  color: number;
   captureTime: number;
 }
 
@@ -78,6 +79,7 @@ export interface Enemy extends Entity {
   distanceToPlayer: number;
   color: number;
   variation: number;
+  kickBack: number;
 }
 
 export interface ProjectileFollowCat {

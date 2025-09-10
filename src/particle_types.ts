@@ -15,6 +15,7 @@ export interface Particle {
   vx: number;
   vy: number;
   r: number;
+  rs?: number;
   va: number;
   t: number;
   damp: number;
@@ -32,6 +33,8 @@ export interface TextParticle {
   dy: number;
   r: number;
   t: number;
-  text: string;
+  s: number;
+  text: any;
   color: string;
+  scale: number;
 }
