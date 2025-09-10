@@ -607,11 +607,14 @@ const updateDropsForCat = (cat: Cat) => {
               }
             } else if (drop.item === DropItem.Bomb) {
               for (const enemy of enemies) {
-                if (enemy.hp > 0) {
+                if (
+                  enemy.hp > 0 &&
+                  testVisible(enemy.x, enemy.y * WORLD_SCALE_Y, 0)
+                ) {
                   hitEnemy(enemy, enemy.hp);
-                  shakeCamera(4);
                 }
               }
+              shakeCamera(4);
             } else if (drop.item === DropItem.Chest) {
               openLevelUpDelayed(1 + +chance(0.3));
             }
@@ -895,6 +898,29 @@ let update = (_T: number) => {
     checkCatsCollision(cat2, cat1);
   }
 
+  updateWeatherColors();
+
+  // begin draw
+  ctx.fillStyle = calcBaseColor(COLORS[ColorId.Ground]);
+  ctx.fillRect(0, 0, gameWidth, gameHeight);
+
+  // calc camera before update enemies ()
+  let scale = lerp(
+    lerp(2, 4, mainMenuTime ** 2),
+    4,
+    clamp((cat1.deadTime * (1 + cat1.hit / 4)) ** 2)
+  );
+  if (winActive) {
+    const t = clamp(winTime / 2) ** 0.5;
+    beginCamera(
+      lerp(cat1.x0, winTargetX, t),
+      lerp(cat1.y0, winTargetY, t) * WORLD_SCALE_Y,
+      scale
+    );
+  } else {
+    beginCamera(cat1.x0, cat1.y0 * WORLD_SCALE_Y, scale);
+  }
+
   for (let i = 0; i < enemies.length; ++i) {
     const enemy = enemies[i];
     for (let j = i + 1; j < enemies.length; ++j) {
@@ -913,9 +939,11 @@ let update = (_T: number) => {
       let ly = cat1.y - enemy.y;
       const l = hypot(lx, ly);
       enemy.distanceToPlayer = l;
-      nearestEnemies.push(enemy);
       enemy.attackTimer = max(0, enemy.attackTimer - dt);
       if (cat1.hp > 0) {
+        if (testVisible(enemy.x, enemy.y * WORLD_SCALE_Y, -enemy.radius * 4)) {
+          nearestEnemies.push(enemy);
+        }
         if (l <= cat1.hitRadius + enemy.radius) {
           if (enemy.damage > 0 && enemy.attackTimer <= 0) {
             enemy.attackTimer = 1;
@@ -1028,27 +1056,6 @@ let update = (_T: number) => {
   mainMenuIntroTime += dt * 2;
   if (mainMenuActive && isAnyKeyDown() && mainMenuIntroTime > 2) {
     startLevel();
-  }
-
-  updateWeatherColors();
-
-  ctx.fillStyle = calcBaseColor(COLORS[ColorId.Ground]);
-  ctx.fillRect(0, 0, gameWidth, gameHeight);
-
-  let scale = lerp(
-    lerp(2, 4, mainMenuTime ** 2),
-    4,
-    clamp((cat1.deadTime * (1 + cat1.hit / 4)) ** 2)
-  );
-  if (winActive) {
-    const t = clamp(winTime / 2) ** 0.5;
-    beginCamera(
-      lerp(cat1.x0, winTargetX, t),
-      lerp(cat1.y0, winTargetY, t) * WORLD_SCALE_Y,
-      scale
-    );
-  } else {
-    beginCamera(cat1.x0, cat1.y0 * WORLD_SCALE_Y, scale);
   }
 
   updateVPad();
@@ -1833,17 +1840,18 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
 
   if (!enemy.hp) {
     if (enemy.enemyType === EnemyType.Box) {
-      if (random() < 0.8 && cat1.hp < cat1.hpMax) {
-        addDropItem(enemy.x, enemy.y, DropItem.Hp, enemy.dropXp);
-      } else if (random() < 0.8) {
-        addDropItem(enemy.x, enemy.y, DropItem.Xp, enemy.dropXp);
-      } else {
-        if (random() < 0.5) {
+      if (chance(0.3)) {
+        if (chance()) {
           addDropItem(enemy.x, enemy.y, DropItem.Magnet, 1);
         } else {
           addDropItem(enemy.x, enemy.y, DropItem.Bomb, 1);
         }
+      } else if (chance(0.8) && cat1.hp < cat1.hpMax) {
+        addDropItem(enemy.x, enemy.y, DropItem.Hp, enemy.dropXp);
+      } else {
+        addDropItem(enemy.x, enemy.y, DropItem.Xp, enemy.dropXp);
       }
+
       for (let i = 0; i < 10; ++i) {
         const d = random() ** 0.5 * 100;
         const a = random() * TAU;
@@ -2178,69 +2186,91 @@ const updateWeapons = () => {
           }
         } else if (wpn === CharItem.Knife) {
           if (slot.burstTimer < 0 && slot.burstClip) {
-            for (let k = 0; k < 3; ++k) {
-              const radius = 2 * modDamageArea;
-              const speed = 0.9 + 0.1 * random();
-              const a =
-                atan2(cat1.y0 - cat1.y1, cat1.x0 - cat1.x1) + 0.2 * (k - 1);
-              projectiles.push({
-                type: EntityType.Projectile,
-                x: cat1.x + 10 * cos(a),
-                y: cat1.y + 10 * sin(a),
-                vx: speed * 100 * bulletSpeed * cos(a),
-                vy: speed * 100 * bulletSpeed * sin(a),
-                radius: radius,
-                damageRadius: radius,
-                damage: damage,
-                time: 0,
-                timeMax: 3,
-                timer: 0,
-                period: 10,
-                damageCount: 1,
-                damageRepeat: 1,
-                shadowSize: 1,
-                visible: 1,
-                gfx: CharItem.Knife,
-              });
-            }
+            const radius = 2 * modDamageArea;
+            const speed = 0.9 + 0.1 * random();
+            const a = atan2(cat1.y0 - cat1.y1, cat1.x0 - cat1.x1);
+            projectiles.push({
+              type: EntityType.Projectile,
+              x: cat1.x + 10 * cos(a) + cat1.radius * (0.5 - random()),
+              y: cat1.y + 10 * sin(a) + cat1.radius * (0.5 - random()),
+              vx: speed * 100 * bulletSpeed * cos(a),
+              vy: speed * 100 * bulletSpeed * sin(a),
+              radius: radius,
+              damageRadius: radius,
+              damage: damage,
+              time: 0,
+              timeMax: 3,
+              timer: 0,
+              period: 10,
+              damageCount: 1,
+              damageRepeat: 1,
+              shadowSize: 1,
+              visible: 1,
+              gfx: CharItem.Knife,
+            });
 
             --slot.burstClip;
             slot.burstTimer = 1;
             playSound(Snd.Noise);
           }
         } else if (wpn === CharItem.Flames) {
-          const radius = 2 * modDamageArea;
-          const enemy =
-            nearestEnemies[max(0, nearestEnemies.length - slot.burstClip)];
-          if (enemy) {
-            if (slot.burstTimer < 0 && slot.burstClip) {
-              const baseSpeed = 50;
-              // nearestEnemies.pop();
-              projectiles.push({
-                type: EntityType.Projectile,
-                x: cat1.x + (5 * (enemy.x - cat1.x)) / enemy.distanceToPlayer,
-                y: cat1.y + (5 * (enemy.y - cat1.y)) / enemy.distanceToPlayer,
-                vx:
-                  (baseSpeed * bulletSpeed * (enemy.x - cat1.x)) /
-                  enemy.distanceToPlayer,
-                vy:
-                  (baseSpeed * bulletSpeed * (enemy.y - cat1.y)) /
-                  enemy.distanceToPlayer,
-                radius: radius,
-                damageRadius: radius,
-                damage: damage,
-                time: 0,
-                timeMax: 3,
-                timer: 0,
-                period: 0.5,
-                damageCount: 1,
-                damageRepeat: 1,
-                shadowSize: 1,
-                visible: 1,
-                gfx: CharItem.Flames,
-              });
+          if (slot.burstTimer < 0 && slot.burstClip) {
+            const enemy =
+              nearestEnemies[(random() * nearestEnemies.length) | 0];
+            if (enemy) {
+              const radius = 2 * modDamageArea;
+              // for (let k = 0; k < 3; ++k) {
+              //   const radius = 2 * modDamageArea;
+              //   const speed = 0.9 + 0.1 * random();
+              //   const a =
+              //     atan2(cat1.y0 - cat1.y1, cat1.x0 - cat1.x1) + 0.2 * (k - 1);
+              //   projectiles.push({
+              //     type: EntityType.Projectile,
+              //     x: cat1.x + 10 * cos(a),
+              //     y: cat1.y + 10 * sin(a),
+              //     vx: speed * 100 * bulletSpeed * cos(a),
+              //     vy: speed * 100 * bulletSpeed * sin(a),
+              //     radius: radius,
+              //     damageRadius: radius,
+              //     damage: damage,
+              //     time: 0,
+              //     timeMax: 3,
+              //     timer: 0,
+              //     period: 10,
+              //     damageCount: 1,
+              //     damageRepeat: 1,
+              //     shadowSize: 1,
+              //     visible: 1,
+              //     gfx: CharItem.Knife,
+              //   });
+              // }
+              for (let k = 0; k < slot.burstClip; ++k) {
+                const ta =
+                  atan2(enemy.y - cat1.y, enemy.x - cat1.x) +
+                  0.1 * (k - slot.burstClip / 2);
+                const baseSpeed = 50;
+                projectiles.push({
+                  type: EntityType.Projectile,
+                  x: cat1.x + 5 * cos(ta),
+                  y: cat1.y + 5 * sin(ta),
+                  vx: baseSpeed * bulletSpeed * cos(ta),
+                  vy: baseSpeed * bulletSpeed * sin(ta),
+                  radius: radius,
+                  damageRadius: radius,
+                  damage: damage,
+                  time: 0,
+                  timeMax: 3,
+                  timer: 0,
+                  period: 0.5,
+                  damageCount: 1,
+                  damageRepeat: 1,
+                  shadowSize: 1,
+                  visible: 1,
+                  gfx: CharItem.Flames,
+                });
+              }
               playSound(Snd.Noise);
-              --slot.burstClip;
+              slot.burstClip = 0;
               slot.burstTimer = 1;
             }
           }

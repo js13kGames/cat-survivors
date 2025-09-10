@@ -45,11 +45,7 @@ export const formatMMSS = (seconds: number) =>
 //   return m.padStart(2, "0") + ":" + s.padStart(2, "0");
 // }
 
-export const clamp = (
-  x: number,
-  valueMin: number = 0,
-  valueMax: number = 1
-): number => min(valueMax, max(valueMin, x));
+export const clamp = (x: number): number => min(1, max(0, x));
 
 export const makeArray = (n: number, v: number) => Array(n).fill(v);
 

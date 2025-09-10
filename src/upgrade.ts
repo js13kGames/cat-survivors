@@ -148,15 +148,15 @@ const getWeaponUpgradeStats = (type: CharItem, level: number): number[] => {
 const weaponUpgrades: number[][][] = [
   // VoidBeam = 12,
   [
-    [1, 5, 10, 10, 50, 4],
+    [1, 5, 10, 10, 50, 2],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.FireRate, 50),
+    newWeaponUpgrade(WeaponStatKey.FireRate, 25),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 10),
   ],
   // FireWand = 13,
   [
-    [1, 5, 10, 10, 50, 4],
+    [3, 5, 10, 10, 50, 4],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 5),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
@@ -172,7 +172,7 @@ const weaponUpgrades: number[][][] = [
   ],
   // Knife = 15,
   [
-    [1, 1, 10, 10, 50, 4],
+    [3, 1, 10, 10, 50, 4],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 5),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
