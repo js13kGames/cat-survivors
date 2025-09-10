@@ -15,10 +15,8 @@ import {
 } from "./camera";
 import {
   bwColor,
+  calcBaseColor,
   color_debug_red,
-  color_ground,
-  color_shadows,
-  color_stroke_black,
   ColorId,
   COLORS,
 } from "./colors";
@@ -46,6 +44,7 @@ import {
   getNextLevelXp,
   getSlotWithItem,
   getStat,
+  getWeaponStat,
   level,
   playTime,
   resetStats,
@@ -83,7 +82,6 @@ import {
   CharItem_Icons,
   getCharItemPassive,
   StatKey,
-  WeaponStatKey,
   type SlotInstance,
 } from "./upgrade_types";
 import {
@@ -123,13 +121,13 @@ import {
   objectsToDraw,
   overlayParticles,
   projectiles,
-  uiParticles,
+  weatherParticles,
 } from "./entities";
 import { ParticleType } from "./particle_types";
-import { musicGain, startMusic, stopMusic } from "./music";
-import { audioContext } from "./zzfx";
+import { startMusic, stopMusic } from "./music";
 import { drawScreenDimming } from "./screen_dimming";
 import { doLevelUpParticles } from "./levelup_particles";
+import { updateWeatherColors, updateWeatherParticles } from "./weather";
 
 // const svgText =
 //   '<svg xmlns="http://www.w3.org/2000/svg" width="47.4" height="40.65" viewBox="21 18.5 158 135.5"><path d="M25,50 l150,0 0,100 -150,0 z" stroke-width="4" stroke="black" fill="rgb(128,224,255)" fill-opacity="1" ></path><path shape-rendering="crispEdges" d="M25,50 L175,150 M25,150 L175,50" stroke-width="4" stroke="black" fill="black" ></path><g transform="translate(0,0)" stroke-width="4" stroke="black" fill="none" ><circle cx="100" cy="30" r="7.5" fill="black" ></circle><circle cx="70" cy="30" r="7.5" fill="black" ></circle><circle cx="130" cy="30" r="7.5" fill="black" ></circle></g></svg>';
@@ -655,7 +653,7 @@ const updateDropsForCat = (cat: Cat) => {
       }
     } else {
       drop.captured = 0;
-      if (cat.hp > 0 && l <= getStat(StatKey.MagnetRadius)) {
+      if (cat.hp > 0 && l < getStat(StatKey.MagnetRadius)) {
         drop.captured = 1;
       } else {
         drop.vx = drop.vx * exp(-dt * 4);
@@ -726,7 +724,7 @@ const drawCat = (cat: Cat) => {
   const color = css_rgba(
     lerp_rgb(cat.color, COLORS[ColorId.White], easeQuadOut(cat.hit))
   );
-  const deadState = clamp(1.5 * (cat.deadTime - 1), 0, 1);
+  const deadState = clamp(1.5 * (cat.deadTime - 1));
   const z = -40 * abs(sin(deadState * TAU)) * (1 - deadState) + deadState * 5;
   const move = -cos(cat.moveDirection);
   const moveVelocity = (getStat(StatKey.MoveSpeed) * cat.moveSpeed) / 30;
@@ -1032,16 +1030,18 @@ let update = (_T: number) => {
     startLevel();
   }
 
-  ctx.fillStyle = color_ground;
+  updateWeatherColors();
+
+  ctx.fillStyle = calcBaseColor(COLORS[ColorId.Ground]);
   ctx.fillRect(0, 0, gameWidth, gameHeight);
 
   let scale = lerp(
     lerp(2, 4, mainMenuTime ** 2),
     4,
-    clamp((cat1.deadTime * (1 + cat1.hit / 4)) ** 2, 0, 1)
+    clamp((cat1.deadTime * (1 + cat1.hit / 4)) ** 2)
   );
   if (winActive) {
-    const t = clamp(winTime / 2, 0, 1) ** 0.5;
+    const t = clamp(winTime / 2) ** 0.5;
     beginCamera(
       lerp(cat1.x0, winTargetX, t),
       lerp(cat1.y0, winTargetY, t) * WORLD_SCALE_Y,
@@ -1056,7 +1056,7 @@ let update = (_T: number) => {
   drawGround();
 
   if (mainMenuIntroTime < 2) {
-    const t = clamp(mainMenuIntroTime - 1, 0, 1);
+    const t = clamp(mainMenuIntroTime - 1);
     ctx.fillStyle = "rgba(0,0,0," + (1 - t ** 3) + ")";
     ctx.fillRect(
       visibleX0,
@@ -1065,7 +1065,7 @@ let update = (_T: number) => {
       visibleY1 - visibleY0
     );
   } else if (cat1.deadTime > 0) {
-    const t = lerp(clamp(cat1.deadTime / 2, 0, 1), 1, cat1.hit);
+    const t = lerp(clamp(cat1.deadTime / 2), 1, cat1.hit);
     ctx.fillStyle = "rgba(0,0,0," + 0.8 * t ** 2 + ")";
     ctx.fillRect(
       visibleX0 - 10,
@@ -1098,37 +1098,14 @@ let update = (_T: number) => {
   }
   // ctx.globalAlpha = 0.2;
 
-  for (const obj of objectsToDraw) {
-    if (obj.shadowSize) {
-      fillWorldCircle(obj.x, obj.y, obj.radius * obj.shadowSize, color_shadows);
-    }
-
-    if (DEBUG_RADIUS) {
-      ctx.beginPath();
-      ctx.ellipse(
-        obj.x,
-        obj.y * WORLD_SCALE_Y,
-        obj.radius,
-        obj.radius * WORLD_SCALE_Y,
-        0,
-        0,
-        TAU
-      );
-      ctx.strokeStyle = color_debug_red;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    }
-  }
+  drawShadows();
 
   {
     const slot = getSlotWithItem(CharItem.Furricane);
     if (slot) {
       const radius =
         sin(time * 16) / 2 +
-        (20 *
-          (slot.stats[WeaponStatKey.DamageArea] +
-            getStat(StatKey.DamageRadius))) /
-          10;
+        (20 * getWeaponStat(slot, StatKey.DamageRadius)) / 10;
       ctx.save();
       ctx.translate(cat1.x, cat1.y * WORLD_SCALE_Y);
       ctx.scale(radius, radius * WORLD_SCALE_Y);
@@ -1170,6 +1147,11 @@ let update = (_T: number) => {
 
   ctx.restore();
 
+  beginCamera(1.1 * cat1.x0, 1.1 * cat1.y0 * WORLD_SCALE_Y, scale);
+  updateWeatherParticles();
+  updateAndDrawParticles(weatherParticles);
+  ctx.restore();
+
   drawVPad(1 - mainMenuTime ** 2);
   drawScreenDimming();
   if (levelUpOpen > 0) {
@@ -1182,7 +1164,7 @@ let update = (_T: number) => {
       ctx.fillStyle = "rgba(0,0,0," + (1 - mainMenuTime ** 3) + ")";
       ctx.fillRect(0, 0, gameWidth, gameHeight);
     }
-    const t = clamp(mainMenuIntroTime - 1, 0, 1);
+    const t = clamp(mainMenuIntroTime - 1);
     const st = (t * mainMenuTime) ** 2;
     ctx.save();
     ctx.translate(gameWidth / 2, (st * gameHeight) / 2 - 120);
@@ -1204,10 +1186,10 @@ let update = (_T: number) => {
   ctx.translate(gameWidth / 2, gameHeight / 2);
   if (!mainMenuActive) {
     if (cat1.deadTime > 0) {
-      drawEndScreen(clamp(cat1.deadTime - 1, 0, 1), "GAME OVER", "#e50");
+      drawEndScreen(clamp(cat1.deadTime - 1), "GAME OVER", "#e50");
     } else if (winActive) {
       winTime += rawDeltaTime;
-      drawEndScreen(clamp(winTime - 5, 0, 1), "YOU WIN", "#ff3");
+      drawEndScreen(clamp(winTime - 5), "YOU WIN", "#ff3");
     }
   }
   ctx.restore();
@@ -1417,23 +1399,6 @@ const drawProjectile = (proj: Projectile) => {
   ctx.restore();
 };
 
-const repeatCall = (fn: any, n: number) => {
-  while (n--) fn();
-};
-
-const calcBaseColor = (
-  rgb: number,
-  add_white: number = 0,
-  light: number = 1
-): string =>
-  css_rgba(
-    lerp_rgb(
-      lerp_rgb(0, rgb, light),
-      COLORS[ColorId.White],
-      easeQuadOut(add_white)
-    )
-  );
-
 const drawDeadEnemy = (enemy: Enemy) => {
   const scale = enemy.radius;
   const rt = enemy.deadTime / enemy.deadTimeMax;
@@ -1456,7 +1421,6 @@ const drawEnemy = (enemy: Enemy) => {
   ctx.globalAlpha = 1 - rt ** 4;
 
   if (enemy.enemyType === EnemyType.Frog) {
-    ctx.strokeStyle = color_stroke_black;
     const scale = enemy.radius;
     if (enemy.hp) {
       const iat = enemy.attackTimer ** 3;
@@ -1938,29 +1902,18 @@ const updateWeapons = () => {
     if (slot) {
       const wpn = slot.type;
       if (!getCharItemPassive(wpn)) {
-        const fireSpeed =
-          (slot.stats[WeaponStatKey.FireSpeed] + getStat(StatKey.FireRate)) /
-          100;
-        const damage =
-          slot.stats[WeaponStatKey.Damage] + getStat(StatKey.BaseDamage);
-        const modDamageArea =
-          (slot.stats[WeaponStatKey.DamageArea] +
-            getStat(StatKey.DamageRadius)) /
-          10;
-        const bulletSpeed =
-          (slot.stats[WeaponStatKey.BulletSpeed] +
-            getStat(StatKey.BulletSpeed)) /
-          10;
-        const projectilesCount =
-          getStat(StatKey.ExtraProjectiles) +
-          slot.stats[WeaponStatKey.Projectile];
+        const fireSpeed = getWeaponStat(slot, StatKey.FireRate) / 100;
+        const damage = getWeaponStat(slot, StatKey.Damage);
+        const modDamageArea = getWeaponStat(slot, StatKey.DamageRadius) / 10;
+        const bulletSpeed = getWeaponStat(slot, StatKey.BulletSpeed) / 10;
+        const projectilesCount = getWeaponStat(slot, StatKey.Projectile);
         slot.attackTimer -= dt * fireSpeed;
         if (slot.attackTimer < 0) {
           slot.burstClip = projectilesCount;
           slot.attackTimer = 1;
         }
         slot.animation += dt;
-        slot.burstTimer -= dt * slot.stats[WeaponStatKey.BurstSpeed];
+        slot.burstTimer -= dt * getWeaponStat(slot, StatKey.BurstSpeed);
         if (wpn === CharItem.Claws) {
           const enemy =
             nearestEnemies[max(0, nearestEnemies.length - slot.burstClip)];
@@ -2454,7 +2407,7 @@ const drawDebugStats = () => {
     py += dy;
     drawText(px, py, "Area: " + getStat(StatKey.DamageRadius), "#fff", 8, 0);
     py += dy;
-    drawText(px, py, "Damage: " + getStat(StatKey.BaseDamage), "#fff", 8, 0);
+    drawText(px, py, "Damage: " + getStat(StatKey.Damage), "#fff", 8, 0);
     py += dy;
     drawText(
       px,
@@ -2468,7 +2421,7 @@ const drawDebugStats = () => {
     drawText(
       px,
       py,
-      "Extra proj: " + getStat(StatKey.ExtraProjectiles),
+      "Extra proj: " + getStat(StatKey.Projectile),
       "#fff",
       8,
       0
@@ -2523,5 +2476,31 @@ const drawDebugStats = () => {
     py += dy;
     drawText(px, py, "Move Speeed " + getStat(StatKey.MoveSpeed), "#fff", 8, 0);
     py += dy;
+  }
+};
+
+const drawShadows = (
+  color = calcBaseColor(COLORS[ColorId.Ground], 0, 0.85)
+) => {
+  for (const obj of objectsToDraw) {
+    if (obj.shadowSize) {
+      fillWorldCircle(obj.x, obj.y, obj.radius * obj.shadowSize, color);
+    }
+
+    if (DEBUG_RADIUS) {
+      ctx.beginPath();
+      ctx.ellipse(
+        obj.x,
+        obj.y * WORLD_SCALE_Y,
+        obj.radius,
+        obj.radius * WORLD_SCALE_Y,
+        0,
+        0,
+        TAU
+      );
+      ctx.strokeStyle = color_debug_red;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
   }
 };

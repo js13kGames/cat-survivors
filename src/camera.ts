@@ -1,4 +1,4 @@
-import { ctx, dt, gameHeight, gameWidth, rawDeltaTime } from "./system";
+import { ctx, dt, gameHeight, gameWidth } from "./system";
 import { max, random } from "./math";
 
 export let visibleX0 = 0;

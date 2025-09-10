@@ -8,6 +8,7 @@ import {
   getSlotWithItem,
   getStat,
   getWeaponOrPassiveCount,
+  getWeaponStat,
   level,
   slots,
 } from "./stats";
@@ -149,7 +150,7 @@ const weaponUpgrades: number[][][] = [
   [
     [1, 5, 10, 10, 50, 4],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 50),
+    newWeaponUpgrade(WeaponStatKey.FireRate, 50),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 10),
   ],
@@ -159,7 +160,7 @@ const weaponUpgrades: number[][][] = [
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 5),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 20),
+    newWeaponUpgrade(WeaponStatKey.FireRate, 20),
   ],
   //Axe = 14,
   [
@@ -167,7 +168,7 @@ const weaponUpgrades: number[][][] = [
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 5),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 20),
+    newWeaponUpgrade(WeaponStatKey.FireRate, 20),
   ],
   // Knife = 15,
   [
@@ -175,15 +176,15 @@ const weaponUpgrades: number[][][] = [
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 5),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 30),
+    newWeaponUpgrade(WeaponStatKey.FireRate, 30),
   ],
   // Whip = 16,
   [
     [1, 5, 10, 10, 50, 4],
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 5),
-    newWeaponUpgrade(WeaponStatKey.DamageArea, 1),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 50),
+    newWeaponUpgrade(WeaponStatKey.DamageRadius, 1),
+    newWeaponUpgrade(WeaponStatKey.FireRate, 50),
   ],
   // Cross = 17,
   [
@@ -191,15 +192,15 @@ const weaponUpgrades: number[][][] = [
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 4),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 20),
+    newWeaponUpgrade(WeaponStatKey.FireRate, 20),
   ],
   // Garlic = 18,
   [
     [1, 3, 10, 10, 250, 4],
-    newWeaponUpgrade(WeaponStatKey.DamageArea, 2),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 50),
+    newWeaponUpgrade(WeaponStatKey.DamageRadius, 2),
+    newWeaponUpgrade(WeaponStatKey.FireRate, 50),
     newWeaponUpgrade(WeaponStatKey.Damage, 5),
-    newWeaponUpgrade(WeaponStatKey.DamageArea, 2),
+    newWeaponUpgrade(WeaponStatKey.DamageRadius, 2),
   ],
   // Sawblades = 19,
   [
@@ -207,7 +208,7 @@ const weaponUpgrades: number[][][] = [
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 5),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 30),
+    newWeaponUpgrade(WeaponStatKey.FireRate, 30),
   ],
   // Lightning = 20,
   [
@@ -215,43 +216,38 @@ const weaponUpgrades: number[][][] = [
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
     newWeaponUpgrade(WeaponStatKey.Damage, 5),
     newWeaponUpgrade(WeaponStatKey.Projectile, 1),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 50),
+    newWeaponUpgrade(WeaponStatKey.FireRate, 50),
   ],
   // SantaWater = 21,
   [
     [2, 3, 10, 10, 200, 4],
-    newWeaponUpgrade(WeaponStatKey.DamageArea, 5),
+    newWeaponUpgrade(WeaponStatKey.DamageRadius, 5),
     newWeaponUpgrade(WeaponStatKey.Damage, 3),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 30),
+    newWeaponUpgrade(WeaponStatKey.FireRate, 30),
     newWeaponUpgrade(WeaponStatKey.Damage, 3),
   ],
   // Claws = 22,
   [
     [1, 5, 10, 10, 100, 4],
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 20),
+    newWeaponUpgrade(WeaponStatKey.FireRate, 20),
     newWeaponUpgrade(WeaponStatKey.Damage, 2),
-    newWeaponUpgrade(WeaponStatKey.FireSpeed, 20),
+    newWeaponUpgrade(WeaponStatKey.FireRate, 20),
     newWeaponUpgrade(WeaponStatKey.Damage, 2),
   ],
 ];
 
-const applySlotStats = (slot: SlotInstance) => {
-  const upgrade = getWeaponUpgradeStats(slot.type, slot.level);
-  for (let i = 0; i < upgrade.length; ++i) {
-    if (upgrade[i] != null) {
-      slot.stats[i] += upgrade[i];
-    }
+const applySlotStats = (
+  slot: SlotInstance,
+  _upgrade = getWeaponUpgradeStats(slot.type, slot.level)
+) => {
+  for (let i = 0; i < _upgrade.length; ++i) {
+    slot.stats[i] += _upgrade[i] ?? 0;
   }
 };
 
-const passiveEffectMod = (key: StatKey, mod: number): [number, number] => [
-  key,
-  baseStats[key] * mod,
-];
-
 const passiveEffectParams: [number, number][] = [
   // Might = 0,
-  [StatKey.BaseDamage, 2],
+  [StatKey.Damage, 2],
   // Armor = 1,
   [StatKey.Armor, 1],
   // Candle = 2,
@@ -261,7 +257,7 @@ const passiveEffectParams: [number, number][] = [
   // EmptyTome = 4,
   [StatKey.FireRate, 8],
   // Duplicator = 5,
-  [StatKey.ExtraProjectiles, 1],
+  [StatKey.Projectile, 1],
   // Wings = 6,
   [StatKey.MoveSpeed, 5],
   // Clover = 7,
@@ -381,7 +377,7 @@ const drawStatsChange = (
     for (let i = 0; i < upgrade.length; ++i) {
       const value = upgrade[i];
       if (value != null) {
-        baseValue = getSlotWithItem(type)!.stats[i];
+        baseValue = getWeaponStat(getSlotWithItem(type)!, i);
         delta = value;
         break;
       }

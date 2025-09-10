@@ -5,6 +5,7 @@ export const enum ParticleType {
   Whip = 3,
   Oval = 4,
   Hearth = 5,
+  Line = 6,
 }
 
 export interface Particle {
@@ -21,6 +22,7 @@ export interface Particle {
   color: string;
   scale?: number;
   sy?: number;
+  ignoreOcclusion?: number;
 }
 
 export interface TextParticle {

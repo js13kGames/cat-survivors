@@ -1,18 +1,30 @@
 export const enum StatKey {
-  Hp = 0,
-  BaseDamage = 1,
-  Regen = 2,
-  MoveSpeed = 3,
-  MagnetRadius = 4,
-  Xp = 5,
-  Luck = 6,
-  FireRate = 7,
-  ExtraProjectiles = 8,
-  Armor = 9,
-  DamageRadius = 10,
-  BulletSpeed = 11,
-  WeaponSlots = 12,
-  PassiveSlots = 13,
+  // weapons
+  Projectile = 0,
+  Damage = 1,
+  BulletSpeed = 2,
+  DamageRadius = 3,
+  FireRate = 4,
+  BurstSpeed = 5,
+  // char
+  Hp = 6,
+  Regen = 7,
+  MoveSpeed = 8,
+  MagnetRadius = 9,
+  Xp = 10,
+  Luck = 11,
+  Armor = 12,
+  WeaponSlots = 13,
+  PassiveSlots = 14,
+}
+
+export const enum WeaponStatKey {
+  Projectile = 0,
+  Damage = 1,
+  BulletSpeed = 2,
+  DamageRadius = 3,
+  FireRate = 4,
+  BurstSpeed = 5,
 }
 
 export const CharItem_Icons = [
@@ -258,15 +270,6 @@ const evolutions: Evolution[] = [
   //   { base: Weapon.Garlic, passive: Passive.Pummarola, result: "🕯 Soul Eater" },
   //   { base: Weapon.SantaWater, passive: Passive.Attractorb, result: "🌊 La Borra" }, // если добавишь Attractorb
 ];
-
-export const enum WeaponStatKey {
-  Projectile = 0,
-  Damage = 1,
-  BulletSpeed = 2,
-  DamageArea = 3,
-  FireSpeed = 4,
-  BurstSpeed = 5,
-}
 
 export interface SlotInstance {
   type: CharItem;

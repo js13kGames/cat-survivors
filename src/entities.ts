@@ -3,7 +3,7 @@ import type { Particle, TextParticle } from "./particle_types";
 
 export let groundParticles: Particle[];
 export let overlayParticles: Particle[];
-export let uiParticles: Particle[];
+export let weatherParticles: Particle[];
 export let textParticles: TextParticle[];
 export let drops: Drop[];
 export let enemies: Enemy[];
@@ -14,6 +14,7 @@ export let cat2: Cat;
 export const initEntityArrays = () => {
   groundParticles = [];
   overlayParticles = [];
+  weatherParticles = [];
   textParticles = [];
   drops = [];
   enemies = [];

@@ -45,9 +45,20 @@ export const formatMMSS = (seconds: number) =>
 //   return m.padStart(2, "0") + ":" + s.padStart(2, "0");
 // }
 
-export const clamp = (x: number, valueMin: number, valueMax: number): number =>
-  min(valueMax, max(valueMin, x));
+export const clamp = (
+  x: number,
+  valueMin: number = 0,
+  valueMax: number = 1
+): number => min(valueMax, max(valueMin, x));
 
 export const makeArray = (n: number, v: number) => Array(n).fill(v);
 
 export const chance = (n = 0.5) => random() < n;
+
+export const smoothstep = (
+  edge0: number,
+  edge1: number,
+  x: number,
+  // Scale, and clamp x to 0..1 range
+  _t = clamp((x - edge0) / (edge1 - edge0))
+) => _t * _t * (3 - 2 * _t);

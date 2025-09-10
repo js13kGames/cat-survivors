@@ -1,0 +1,82 @@
+import { visibleX0, visibleX1, visibleY0, visibleY1 } from "./camera";
+import { updateColors } from "./colors";
+import { weatherParticles } from "./entities";
+import { random } from "./math";
+import { ParticleType } from "./particle_types";
+import { playTime } from "./stats";
+import { dt } from "./system";
+import { lerp, smoothstep } from "./utils";
+
+let nightParticlesTimer = 0;
+let snowParticlesTimer = 0;
+let rainParticlesTimer = 0;
+let night = 0;
+let snowing = 0;
+let raining = 0;
+export const updateWeatherColors = () => {
+  raining = smoothstep(0, 5, playTime) - smoothstep(20, 25, playTime);
+  snowing = smoothstep(30, 35, playTime) - smoothstep(55, 60, playTime);
+  night =
+    smoothstep(60 + 25, 60 + 30, playTime) - smoothstep(115, 120, playTime);
+  updateColors(night, snowing, raining);
+};
+
+export const updateWeatherParticles = () => {
+  nightParticlesTimer += dt * 200 * night;
+  while (nightParticlesTimer > 0) {
+    weatherParticles.push({
+      type: ParticleType.Smoke,
+      x: lerp(visibleX0 - 20, visibleX1 + 40, random()),
+      y: lerp(visibleY0 - 20, visibleY1 + 40, random()),
+      vx: 50 * (random() - 0.5),
+      vy: 50 * (random() - 0.5),
+      r: 0,
+      va: 1,
+      t: 0,
+      maxTime: 1 + random(),
+      color: "rgba(255,255,100," + random() + ")",
+      damp: 2,
+      scale: random() / 8,
+    });
+    --nightParticlesTimer;
+  }
+  snowParticlesTimer += dt * 1000 * snowing;
+  while (snowParticlesTimer > 0) {
+    weatherParticles.push({
+      type: ParticleType.Smoke,
+      x: lerp(visibleX0 - 20, visibleX1 + 40, random()),
+      y: lerp(visibleY0 - 50, visibleY1, random()),
+      vx: 100 * (random() - 0.5),
+      vy: 100 + 100 * random(),
+      r: 0,
+      va: 1,
+      t: 0,
+      maxTime: 1 + random(),
+      color: "#fff",
+      damp: 2,
+      scale: random() / 8,
+    });
+    --snowParticlesTimer;
+  }
+
+  rainParticlesTimer += dt * 300 * raining;
+  while (rainParticlesTimer > 0) {
+    const big = random();
+    weatherParticles.push({
+      type: ParticleType.Line,
+      x: lerp(visibleX0 - 20, visibleX1 + 40, random()),
+      y: lerp(visibleY0 - 50, visibleY1, random()),
+      //   y: visibleY0 - 50,
+      vx: 75,
+      vy: 200,
+      r: 0,
+      va: 1,
+      t: 0,
+      maxTime: 1 + big,
+      color: "rgba(100,255,255," + random() / 4 + ")",
+      damp: 2 * random(),
+      scale: big / 4,
+    });
+    --rainParticlesTimer;
+  }
+};

@@ -1,38 +1,46 @@
-// export let color_ground = "#234";
-// export let color_shadows = "#223";
-// export let color_ground_dark = "#1F2F3F";
+import { playTime } from "./stats";
+import { css_rgba, easeQuadOut, lerp_rgb } from "./utils";
 
-import { css_rgba, lerp_rgb } from "./utils";
-
-export let color_ground = "#672";
-export let color_ground_dark = "#647322";
-export let color_shadows = "#561";
-// export let color_shadows = "#647322";
-
-export let color_deco_base = "gray";
-export let color_deco_hl = "white";
 export const color_debug_red = "#F00";
-export let color_stroke_black = "black";
-export let color_gray = "gray";
 
 export const enum ColorId {
   Black = 0,
   White = 1,
   Ground = 2,
-  GroundDark = 3,
-  Shadows = 4,
 }
 
+const MAP_BASE_COLORS = [0x667722, 0x224466, 0xccddff];
 export const COLORS = [
   0, 0xffffff,
 
   //color_ground
-  0x667722,
-  //color_ground_dark
-  0x647322,
-  //shadows
-  0x556611,
+  0,
 ];
 
 export const bwColor = (t: number) =>
-  css_rgba(lerp_rgb(COLORS[0], COLORS[1], t));
+  css_rgba(lerp_rgb(0, COLORS[ColorId.White], t));
+
+export const calcBaseColor = (
+  rgb: number,
+  add_white: number = 0,
+  light: number = 1
+): string =>
+  css_rgba(
+    lerp_rgb(
+      lerp_rgb(0, rgb, light),
+      COLORS[ColorId.White],
+      easeQuadOut(add_white)
+    )
+  );
+
+export const updateColors = (night: number, snow: number, rain: number) => {
+  COLORS[ColorId.Ground] = lerp_rgb(
+    lerp_rgb(
+      lerp_rgb(MAP_BASE_COLORS[0], MAP_BASE_COLORS[1], rain),
+      MAP_BASE_COLORS[2],
+      snow
+    ),
+    0,
+    night * 0.7
+  );
+};

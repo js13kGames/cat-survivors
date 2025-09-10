@@ -4,6 +4,7 @@ import {
   StatKey,
   type CharItem,
   type SlotInstance,
+  type WeaponStatKey,
 } from "./upgrade_types";
 
 export let level: number;
@@ -13,10 +14,21 @@ export let playTime: number;
 
 export const XP_MOD = 5;
 export const baseStats: number[] = [
-  // hp
-  100,
+  // ExtraProjectiles
+  0,
   // damage
   10,
+  // BulletSpeed
+  0,
+  // Area
+  0,
+  // attack speed mod
+  0,
+  // burst speed
+  0,
+  // hp
+  100,
+
   // regen
   0,
   // move speed
@@ -27,16 +39,10 @@ export const baseStats: number[] = [
   XP_MOD,
   // luck
   1,
-  // attack speed mod
-  0,
-  // ExtraProjectiles
-  0,
+
   // Armor
   0,
-  // Area
-  0,
-  // BulletSpeed
-  0,
+
   // WeaponSlots
   6,
   // PassiveSlots
@@ -88,3 +94,6 @@ export const addLevelDebug = () => {
 
 export const getSlotWithItem = (charItem: CharItem): SlotInstance | undefined =>
   slots.find((s) => s.type === charItem);
+
+export const getWeaponStat = (slot: SlotInstance, key: StatKey): number =>
+  slot.stats[key] + stats[key];

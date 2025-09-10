@@ -1,7 +1,7 @@
 import { testVisible } from "./camera";
 import { ctx, dt } from "./system";
-import { atan2, exp, PI, sin, TAU } from "./math";
-import { easeQuadOut } from "./utils";
+import { atan2, exp, hypot, PI, sin, TAU } from "./math";
+import { clamp, easeQuadOut } from "./utils";
 import { ParticleType, type Particle } from "./particle_types";
 import { drawIcon } from "./bubble";
 
@@ -18,7 +18,7 @@ export const updateAndDrawParticles = (list: Particle[], deltaTime = dt) => {
       p.vy *= exp(-deltaTime * p.damp);
       p.x += p.vx * deltaTime;
       p.y += p.vy * deltaTime;
-      if (testVisible(p.x, p.y, 10)) {
+      if (p.ignoreOcclusion || testVisible(p.x, p.y, 10)) {
         ctx.save();
         ctx.translate(p.x, p.y);
         const a = p.r + p.va * atan2(p.vy, p.vx);
@@ -44,6 +44,15 @@ export const updateAndDrawParticles = (list: Particle[], deltaTime = dt) => {
               drawIcon(0, 0, "❤️", 8);
             }
             break;
+
+          case ParticleType.Line: {
+            const s = p.scale! * clamp(3 * sin(t * PI));
+            ctx.rotate(a);
+            ctx.scale((s * hypot(p.vy, p.vx)) / 20, s / 2);
+            ctx.beginPath();
+            ctx.arc(0, 0, 4, 0, TAU);
+            ctx.fill();
+          }
         }
         ctx.restore();
       }

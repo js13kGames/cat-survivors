@@ -34,6 +34,12 @@ TODO:
 - Keyboard: **WASD** or **Arrows** to move.
 - Or use **virtual stick** on your device touchscreen.
 
+### Content
+
+Weapons: ...
+Passive: ...
+Weather conditions: snowing, raining, night.
+
 ### Technology
 
 - [zzfx](https://github.com/KilledByAPixel/ZzFX)
