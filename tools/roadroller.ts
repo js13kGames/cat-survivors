@@ -129,12 +129,12 @@ async function embedJs(
   let startSize = inputs[0].data.length;
   let bestSize = 0;
   let bestIterations = 0;
+  process.stdout.write("\n");
   await packer.optimize(OPTIMIZE, (p) => {
     if (p.bestUpdated) {
       bestSize = p.bestSize;
       ++bestIterations;
-      process.stdout.write("working... " + p.bestSize);
-      process.stdout.cursorTo(0);
+      process.stdout.write("working... " + p.bestSize + "\r");
     }
   });
   const { firstLine, secondLine } = packer.makeDecoder();
