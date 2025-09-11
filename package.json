@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "start": "vite",
-    "build": "vite build",
+    "build": "cross-env BUILD_FOR=production vite build",
+    "zip": "cross-env BUILD_FOR=production ZIP=1 vite build",
     "check": "tsc -p src --noEmit"
   },
   "dependencies": {},
@@ -23,6 +24,7 @@
     "roadroller": "^2.1.0",
     "@types/clean-css": "^4.2.11",
     "@types/html-minifier-terser": "^7.0.2",
-    "glob": "^11.0.3"
+    "glob": "^11.0.3",
+    "cross-env": "^10.0.0"
   }
 }

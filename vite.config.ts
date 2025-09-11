@@ -6,18 +6,6 @@ import { buildIndexModuleNew } from "./tools/compiler/compiler";
 import { advzipPlugin } from "./tools/advzip";
 import { ectPlugin } from "./tools/etc";
 import { roadrollerPlugin } from "./tools/roadroller";
-import { truncate } from "node:fs";
-
-const postProcessHtml = (): Plugin => {
-  return {
-    name: "post-process-html",
-    apply: "build",
-    enforce: "post",
-    transformIndexHtml(html: string): string {
-      return html.replace(`crossorigin`, "");
-    },
-  };
-};
 
 const getTerserOptions = (command: string): Terser.MinifyOptions => {
   if (command === "build") {
@@ -157,8 +145,8 @@ export default ({ command, mode }) => {
           }
         },
       } satisfies Plugin,
-      ectPlugin(),
-      advzipPlugin(),
+      process.env.ZIP && ectPlugin(),
+      process.env.ZIP && advzipPlugin(),
       roadrollerPlugin(),
     ],
     define: getDefines(command, mode, buildForProd),
