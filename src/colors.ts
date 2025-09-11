@@ -7,12 +7,12 @@ export const enum ColorId {
   Ground = 1,
 }
 
-const MAP_BASE_COLORS = [0x667722, 0x224466, 0xccddff];
-export const COLORS = [
+const MAP_BASE_COLORS = [0x667722, 0x224455, 0xccddff];
+export const COLORS: number[] = [
   0xffffff,
   //color_ground
-  0,
-];
+  ,
+] as number[];
 
 export const bwColor = (t: number) =>
   css_rgba(lerp_rgb(0, COLORS[ColorId.White], t));

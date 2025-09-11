@@ -1,19 +1,20 @@
 import { imul } from "./math";
 
-let seed0 = 0;
+let seed0: number;
 
-const temper = (x: number): number => {
-  x ^= x >> 11;
-  x ^= (x << 7) & 0x9d2c5680;
-  x ^= (x << 15) & 0xefc60000;
-  x ^= x >> 18;
-  return x;
-};
+const temper = (x: number): number => (
+  (x ^= x >> 11),
+  (x ^= (x << 7) & 0x9d2c5680),
+  (x ^= (x << 15) & 0xefc60000),
+  (x ^= x >> 18)
+);
 
 export const setSeed = (seed: number) => (seed0 = seed);
 
-export const nextInt = (): number =>
-  temper((seed0 = imul(1103515245, seed0) + 12345)) & 0x7fffffff;
+export const nextInt = (
+  fromSeed = (seed0 = imul(1103515245, seed0) + 12345)
+): number => temper(fromSeed) & (0x80000000 - 1);
+
 export const nextFloat = (maxExclusive: number = 1): number =>
   maxExclusive * (nextInt() / 0x7fffffff);
 

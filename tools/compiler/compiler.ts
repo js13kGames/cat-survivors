@@ -6,6 +6,7 @@ import {
 } from "rollup";
 import { build as esbuild } from "esbuild";
 import { rollupTypeScriptPlugin } from "./rollupTypeScriptPlugin";
+import { writeFileSync } from "node:fs";
 
 export const buildIndexModuleNew = async (input: string, outfile: string) => {
   const logs: any[] = [];
@@ -74,16 +75,16 @@ export const postBuild = async (outfile: string) => {
     write: false,
     outfile: outfile,
     entryPoints: ["./build/index.js"],
-    charset: "utf8",
+    charset: "ascii",
     mangleProps: /^_(private|internal)_/,
-    mangleQuoted: false,
+    // mangleQuoted: false,
     minifyWhitespace: true,
     minifyIdentifiers: true,
     minifySyntax: true,
     minify: true,
     treeShaking: true,
     // define: defines,
-    // drop: ["debugger", "console"],
+    drop: ["debugger", "console"],
     legalComments: "none",
     keepNames: false,
     platform: "browser",
@@ -106,6 +107,7 @@ export const postBuild = async (outfile: string) => {
     let map = "{}";
     for (const outputFile of result.outputFiles) {
       if (outputFile.path.endsWith(".js")) {
+        writeFileSync("build/index-esbuild.js", outputFile.text);
         console.info(
           "module: " +
             outputFile.path +

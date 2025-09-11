@@ -4,8 +4,6 @@ import { audioContext } from "./zzfx";
 const htmlBody = document.body;
 const htmlCanvas = htmlBody.firstElementChild! as HTMLCanvasElement;
 export const ctx = htmlCanvas.getContext("2d", { alpha: false })!;
-ctx.imageSmoothingEnabled = false;
-//ctx.imageSmoothingQuality = "low";
 
 export let pointerX = 0;
 export let pointerY = 0;
@@ -33,15 +31,65 @@ export let keyboardUp: Record<string, number> = {};
 export const setGameTimeScale = (pauseFactor: number) =>
   (timeScale = pauseFactor);
 
-const unlockAudio = () => audioContext.state[0] == "s" && audioContext.resume();
+export const initSystem = (
+  unlockAudio = () => audioContext.state[0] == "s" && audioContext.resume(),
+  resize = (
+    _?: UIEvent,
+    w: number = htmlBody.clientWidth,
+    h: number = htmlBody.clientHeight,
+    dpr: number = devicePixelRatio
+  ) => {
+    htmlCanvas.style.width = w + "px";
+    htmlCanvas.style.height = h + "px";
+    htmlCanvas.width = w *= dpr;
+    htmlCanvas.height = h *= dpr;
+    gameScale = min(w, h) / SIZE;
+    gameWidth = w / gameScale;
+    gameHeight = h / gameScale;
+  }
+) => {
+  ctx.imageSmoothingEnabled = false;
+  //ctx.imageSmoothingQuality = "low";
+  document.onkeydown = (e, k = e.code) =>
+    (keyboardDown[k] = keyboardIsDown[k] = 1);
 
-document.onkeydown = (e, k = e.code) =>
-  (keyboardDown[k] = keyboardIsDown[k] = 1);
+  document.onkeyup = (e, k = e.code) => {
+    unlockAudio();
+    keyboardIsDown[k] = keyboardDown[k] = 0;
+    keyboardUp[k] = 1;
+  };
 
-document.onkeyup = (e, k = e.code) => {
-  unlockAudio();
-  keyboardIsDown[k] = keyboardDown[k] = 0;
-  keyboardUp[k] = 1;
+  htmlCanvas.onpointerdown = (
+    p: PointerEvent,
+    scale = min(htmlBody.clientWidth, htmlBody.clientHeight) / SIZE
+  ) => {
+    unlockAudio();
+    if (p.isPrimary) {
+      pointerX = p.x / scale;
+      pointerY = p.y / scale;
+      pointerIsDown = pointerDown = 1;
+      pointerIsMouse = +(p.pointerType === "mouse");
+    }
+  };
+
+  htmlCanvas.onpointermove = (
+    p: PointerEvent,
+    scale = min(htmlBody.clientWidth, htmlBody.clientHeight) / SIZE
+  ) => {
+    if (p.isPrimary) {
+      pointerX = p.x / scale;
+      pointerY = p.y / scale;
+    }
+  };
+
+  htmlCanvas.onpointerup = (p) => {
+    unlockAudio();
+    if (p.isPrimary) {
+      pointerIsDown = 0;
+    }
+  };
+  onresize = resize;
+  resize();
 };
 
 export const isAnyKeyDown = () =>
@@ -62,55 +110,8 @@ export const beginFrame = (_t: number) => {
 
 export const sleepGame = (time: number) => (gameSleepTimer = time);
 
-const resize = (
-  _?: UIEvent,
-  w: number = htmlBody.clientWidth,
-  h: number = htmlBody.clientHeight,
-  dpr: number = devicePixelRatio
-) => {
-  htmlCanvas.style.width = w + "px";
-  htmlCanvas.style.height = h + "px";
-  htmlCanvas.width = w *= dpr;
-  htmlCanvas.height = h *= dpr;
-  gameScale = min(w, h) / SIZE;
-  gameWidth = w / gameScale;
-  gameHeight = h / gameScale;
-};
-onresize = resize;
-resize();
-
 export const endFrame = () => {
   pointerDown = 0;
   keyboardDown = {};
   keyboardUp = {};
-};
-
-htmlCanvas.onpointerdown = (
-  p: PointerEvent,
-  scale = min(htmlBody.clientWidth, htmlBody.clientHeight) / SIZE
-) => {
-  unlockAudio();
-  if (p.isPrimary) {
-    pointerX = p.x / scale;
-    pointerY = p.y / scale;
-    pointerIsDown = pointerDown = 1;
-    pointerIsMouse = +(p.pointerType === "mouse");
-  }
-};
-
-htmlCanvas.onpointermove = (
-  p: PointerEvent,
-  scale = min(htmlBody.clientWidth, htmlBody.clientHeight) / SIZE
-) => {
-  if (p.isPrimary) {
-    pointerX = p.x / scale;
-    pointerY = p.y / scale;
-  }
-};
-
-htmlCanvas.onpointerup = (p) => {
-  unlockAudio();
-  if (p.isPrimary) {
-    pointerIsDown = 0;
-  }
 };

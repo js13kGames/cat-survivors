@@ -58,6 +58,7 @@ import {
   endFrame,
   gameHeight,
   gameWidth,
+  initSystem,
   isAnyKeyDown,
   keyboardDown,
   keyboardIsDown,
@@ -123,11 +124,19 @@ import {
   weatherParticles,
 } from "./entities";
 import { ParticleType } from "./particle_types";
-import { startMusic, stopMusic } from "./music";
+import { initMusic, startMusic, stopMusic } from "./music";
 import { drawScreenDimming } from "./screen_dimming";
 import { doLevelUpParticles } from "./levelup_particles";
 import { updateWeatherColors, updateWeatherParticles } from "./weather";
 import { TEXT_DATA_0 } from "./strings";
+import { initZZFX } from "./zzfx";
+
+const initMain = () => {
+  initZZFX();
+  initSystem();
+  initMusic();
+  requestAnimationFrame(update);
+};
 
 let mainMenuActive = 1;
 let mainMenuTime = 0;
@@ -573,6 +582,15 @@ const updateDropsForCat = (cat: Cat) => {
 const checkBodyCollision = (a: Entity, b: Entity) => {
   const nx = a.x - b.x;
   const ny = a.y - b.y;
+  const l = hypot(nx, ny);
+  const D = a.radius + b.radius;
+  if (l > 0 && l < D) {
+    const pen = (D / l - 1) / 2;
+    a.x += (nx * pen) / a.radius;
+    a.y += (ny * pen) / a.radius;
+    b.x -= (nx * pen) / b.radius;
+    b.y -= (ny * pen) / b.radius;
+  }
   // const sqrDist = nx * nx + ny * ny;
   // const D = a.radius + b.radius;
   // if (sqrDist > 0 && sqrDist < D * D) {
@@ -583,17 +601,6 @@ const checkBodyCollision = (a: Entity, b: Entity) => {
   //   b.x -= nx * scale;
   //   b.y -= ny * scale;
   // }
-  const l = hypot(nx, ny);
-  const D = a.radius + b.radius;
-  if (l > 0 && l < D) {
-    const pen = (D / l - 1) / 2;
-    a.x += (nx * pen) / a.radius;
-    // a.x = a.x * (1 + pen) - b.x * pen;
-    a.y += (ny * pen) / a.radius;
-    b.x -= (nx * pen) / b.radius;
-    // b.x = b.x * (1 + pen) - a.x * pen;
-    b.y -= (ny * pen) / b.radius;
-  }
 };
 
 const checkCatsCollision = (a: Cat, b: Cat) => {
@@ -989,7 +996,6 @@ let update = (_T: number) => {
 
   endFrame();
 };
-requestAnimationFrame(update);
 
 const drawStats = (scale: number, x = 0, y = 40, t = time) =>
   [
@@ -2513,3 +2519,5 @@ const updateProjectiles = () => {
     }
   }
 };
+
+initMain();

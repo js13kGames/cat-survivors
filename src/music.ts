@@ -1,24 +1,22 @@
-// realtime_drums_chords.ts
 import { audioContext } from "./zzfx";
-import { random, min, max } from "./math";
+import { random } from "./math";
 import { makeArray } from "./utils";
 
-/* =========================
-   AUDIO NODES
-   ========================= */
-export const musicGain = audioContext.createGain();
-musicGain.gain.value = 0;
-musicGain.connect(audioContext.destination);
-
+export let musicGain = audioContext.createGain();
 // Chord filter
-const chordOut = audioContext.createBiquadFilter();
-chordOut.type = "lowpass";
-chordOut.frequency.value = 500;
-chordOut.connect(musicGain);
+let chordOut: BiquadFilterNode = audioContext.createBiquadFilter();
+let bassOut = audioContext.createGain();
 
-const bassOut = audioContext.createGain();
-bassOut.gain.value = 0.7;
-bassOut.connect(musicGain);
+export const initMusic = () => {
+  musicGain.gain.value = 0;
+  bassOut.gain.value = 0.7;
+  chordOut.type = "lowpass";
+  chordOut.frequency.value = 500;
+
+  musicGain.connect(audioContext.destination);
+  chordOut.connect(musicGain);
+  bassOut.connect(musicGain);
+};
 
 /* =========================
    STATE
@@ -30,7 +28,7 @@ const subdivisionsPerBar = 4 * subdivisionsPerBeat; // 16 per bar
 let nextNoteTime = 0;
 let barIndex = 0;
 let subdivisionIndex = 0;
-let schedulerHandle: number | null = null;
+let schedulerHandle: number | null;
 const lookahead = 0.3; // schedule 0.3s ahead
 
 /* =========================
@@ -174,7 +172,7 @@ const snarePattern = [
 ];
 const hihatPattern = [makeArray(16, 1), makeArray(16, 1)]; // constant 16th hi-hats
 
-function generateProgression() {
+const generateProgression = () => {
   const chordTransitions: { [key: number]: number[] } = [
     [3, 4, 2], // i → iv, v, III
     [0, 3], // ii° → i, iv
@@ -192,7 +190,7 @@ function generateProgression() {
     progression.push(cc);
   }
   return progression;
-}
+};
 /* =========================
    SCHEDULER
    ========================= */

@@ -6,6 +6,7 @@ import { buildIndexModuleNew } from "./tools/compiler/compiler";
 import { advzipPlugin } from "./tools/advzip";
 import { ectPlugin } from "./tools/etc";
 import { roadrollerPlugin } from "./tools/roadroller";
+import { truncate } from "node:fs";
 
 const postProcessHtml = (): Plugin => {
   return {
@@ -51,10 +52,13 @@ const getTerserOptions = (command: string): Terser.MinifyOptions => {
         // comparisons: true,
         expression: true,
         hoist_funs: true,
-        toplevel: true,
         hoist_vars: false,
+        toplevel: true,
+        module: true,
       },
       mangle: {
+        module: true,
+        toplevel: true,
         properties: {
           keep_quoted: "strict",
           regex: /^_(private|internal)_/,

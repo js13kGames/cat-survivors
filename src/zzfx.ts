@@ -4,8 +4,12 @@ import { abs, cos, max, min, random, round, sin, tan, TAU } from "./math";
 // audio context
 export let audioContext = new AudioContext();
 export let audioBus = audioContext.createGain();
-audioBus.gain.value = 1 / 3;
-audioBus.connect(audioContext.destination);
+
+export const initZZFX = () => {
+  audioBus.gain.value = 1 / 3;
+  audioBus.connect(audioContext.destination);
+};
+
 // play sound
 export const zzfx = (
   p: number | any = 1,
