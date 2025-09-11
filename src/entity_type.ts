@@ -14,6 +14,7 @@ export interface EntityBase {
   vx: number;
   shadowSize: number;
   radius: number;
+  collisionLayer: number;
 }
 
 export interface Drop extends EntityBase {
@@ -35,13 +36,12 @@ export const enum EntityType {
 
 export const enum EnemyType {
   Frog = 0,
-  Mice = 1,
-  Fly = 2,
-  Snake = 3,
-  Box = 4,
+  Snowman = 1,
+  Mice = 2,
+  Fly = 3,
+  Snake = 4,
+  Box = 5,
 }
-
-export const ENEMY_TYPE_COUNT = 4;
 
 export interface Entity extends EntityBase {
   hp: number;
@@ -77,9 +77,11 @@ export interface Enemy extends Entity {
   enemyType: EnemyType;
   deadTimeMax: number;
   distanceToPlayer: number;
-  color: number;
   variation: number;
   kickBack: number;
+  color: number;
+  color2: number;
+  stroke: number;
 }
 
 export interface ProjectileFollowCat {

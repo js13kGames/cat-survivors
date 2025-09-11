@@ -522,18 +522,20 @@ export const levelUpScreen = (): void => {
   ctx.restore();
 };
 
-export const pickCharItem = (charItem: CharItem) => {
-  let s = getSlotWithItem(charItem);
-  if (s) {
-    ++s.level;
-  } else {
-    s = createSlotInstance(charItem);
-    slots.push(s);
+export const pickCharItem = (charItem?: CharItem) => {
+  if (charItem != null) {
+    let s = getSlotWithItem(charItem);
+    if (s) {
+      ++s.level;
+    } else {
+      s = createSlotInstance(charItem);
+      slots.push(s);
+    }
+    applySlotStats(s);
+    applyItem(s);
+    cat1.deco |= 1 << charItem;
+    ++cat1.len;
   }
-  applySlotStats(s);
-  applyItem(s);
-  cat1.deco |= 1 << charItem;
-  ++cat1.len;
 };
 
 export const addCatXp = (count: number) => {

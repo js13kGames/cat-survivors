@@ -51,7 +51,7 @@ export const formatMMSS = (
   seconds: number,
   mm = (seconds / 60) | 0,
   ss = seconds % 60 | 0
-) => "" + ((mm / 10) | 0) + mm + ":" + ((ss / 10) | 0) + ss;
+) => "" + ((mm / 10) | 0) + (mm % 10) + ":" + ((ss / 10) | 0) + (ss % 10);
 // {
 //   const m = "" + ((seconds / 60) | 0);
 //   const s = "" + (seconds % 60 | 0);

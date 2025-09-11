@@ -47,6 +47,7 @@ export const initEntityArrays = () => {
     moveDirection: 0,
     len: 0,
     deco: 0,
+    collisionLayer: 0,
   };
   cat2 = { ...cat1, color: 0xffeeff, x: 20, y: 20, x1: 10 };
 };
