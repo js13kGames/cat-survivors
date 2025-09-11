@@ -18,10 +18,10 @@ export type RoadrollerOptions = PackerOptions;
 const OPTIMIZE = 3;
 export const defaultRoadrollerOptions: RoadrollerOptions = {
   allowFreeVars: true,
-  dynamicModels: 1,
-  precision: 16,
+  // dynamicModels: 1,
+  // precision: 16,
   maxMemoryMB: 512,
-  sparseSelectors: defaultSparseSelectors(20),
+  // sparseSelectors: defaultSparseSelectors(24),
 };
 
 export type { HtmlMinifyOptions };
@@ -124,15 +124,29 @@ async function embedJs(
       action: "eval" as InputAction,
     },
   ];
-  console.info(inputs);
+  // console.info(inputs);
   const packer = new Packer(inputs, options);
+  let startSize = inputs[0].data.length;
+  let bestSize = 0;
+  let bestIterations = 0;
   await packer.optimize(OPTIMIZE, (p) => {
     if (p.bestUpdated) {
-      console.info(p.bestSize);
+      bestSize = p.bestSize;
+      ++bestIterations;
+      process.stdout.write("working... " + p.bestSize);
+      process.stdout.cursorTo(0);
     }
   });
   const { firstLine, secondLine } = packer.makeDecoder();
-  return `<script>\n${firstLine}\n${secondLine}\n</script>`;
+  const data = "";
+  // '_="💪,🛡️,🔦,🏹,📖,✨,👟,🍀,❤️,🍅,🧲,🧠,🫧,🔥,🪓,🔪,➰,🪃,🧸,💫,⚡,💧,🐾;Might,Armor,Flashlight,Bracer,Empty Tome,Duplicator,Sneakers,Clover,Hp,Regen,Dry Wool,Education,Void Beam,Fireballs,Axes,Knifes,Tail Whip,Boomerang,Furricane,Sawblades,Lightning,Unlucky Drops,Claws;Base damage,Armor,Damage Area,Bullet Speed,Rate of Fire,Extra Bullet,Moving Speed,Lucky Dodger,Max HP,Recover HP,Pickup Range,Earn XP,Target Closest Enemy,Random Direction,Throws Axes up,Move to Aim,Side-Swiping Attack,Come Back,Damage Aura,Orbit and slice,Random Area,Trace of Damage,Scratching Around;Bullets,Damage,Bullet Speed,Damage Area,Rate of Fire,Burst Frequency".split`;`.map((x) => x.split`,`)';
+  const resultHtml = `<script>${firstLine}${data}${secondLine}</script>`;
+  console.info("Start Size: " + startSize);
+  console.info("Best Size: " + bestSize);
+  console.info("Roller good iterations: " + bestIterations);
+  console.info("Final (+decoder): " + resultHtml.length);
+  writeFileSync("build/roadroller.html", resultHtml);
+  return resultHtml;
 }
 
 /**

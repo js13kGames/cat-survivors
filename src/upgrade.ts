@@ -46,7 +46,7 @@ import {
   generateLevelUpParticles,
   resetLevelUpParticles,
 } from "./levelup_particles";
-import { TEXT_DATA } from "./strings";
+import { TEXT_DATA_3, TEXT_DATA_2, TEXT_DATA_0, TEXT_DATA_1 } from "./strings";
 
 let rolledUpgrades: CharItem[] = [0, 1, 2];
 let cardPush: number[] = [0, 0, 0];
@@ -213,11 +213,11 @@ const getEffectText = (
     for (let i = 0; i < upgrade.length; ++i) {
       const value = upgrade[i];
       if (value != null) {
-        return TEXT_DATA[3][i];
+        return TEXT_DATA_3[i];
       }
     }
   }
-  return TEXT_DATA[2][type];
+  return TEXT_DATA_2[type];
 };
 
 const applyItem = (
@@ -307,8 +307,8 @@ const upgradeCard = (
       nextLevel ? "#fff" : "#FF0",
       10
     );
-    drawText(0, -h / 2 + 15, TEXT_DATA[1][upgrade], "#fff", 10);
-    drawIcon(0, 0, TEXT_DATA[0][upgrade], 40 + sin(rawTime * 8));
+    drawText(0, -h / 2 + 15, TEXT_DATA_1[upgrade], "#fff", 10);
+    drawIcon(0, 0, TEXT_DATA_0[upgrade], 40 + sin(rawTime * 8));
     drawText(0, 48, getEffectText(upgrade, nextLevel), "#fff", 8);
     drawStatsChange(upgrade, nextLevel);
 
@@ -392,7 +392,7 @@ export const openLevelUp = (newItemType: number) => {
       addTextParticle(
         cat1.x0,
         cat1.y0,
-        TEXT_DATA[2][item] + " +1",
+        TEXT_DATA_2[item] + " +1",
         "#FF0",
         1,
         1

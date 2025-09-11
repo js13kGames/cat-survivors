@@ -32,13 +32,26 @@ export const lerp_rgb = (a: number, b: number, t: number) =>
   lerp(a & 0xff, b & 0xff, t);
 
 export const css_rgba = (color: number, alpha: number = 1) =>
-  `rgba(${(color >> 16) & 0xff},${(color >> 8) & 0xff},${
-    color & 0xff
-  },${alpha})`;
+  "rgba(" +
+  ((color >> 16) & 0xff) +
+  "," +
+  ((color >> 8) & 0xff) +
+  "," +
+  (color & 0xff) +
+  "," +
+  alpha +
+  ")";
 
-export const formatMMSS = (seconds: number) =>
-  [seconds / 60, seconds % 60].map((x) => (x < 10 ? "0" : "") + (x | 0))
-    .join`:`;
+// export const formatMMSS = (seconds: number) =>
+//   // [seconds / 60, seconds % 60].map((x) => (x < 10 ? "0" : "") + (x | 0))
+//   [seconds / 60, seconds % 60].map((x) => ((x / 10) | 0) + "" + (x | 0))
+//     .join`:`;
+
+export const formatMMSS = (
+  seconds: number,
+  mm = (seconds / 60) | 0,
+  ss = seconds % 60 | 0
+) => "" + ((mm / 10) | 0) + mm + ":" + ((ss / 10) | 0) + ss;
 // {
 //   const m = "" + ((seconds / 60) | 0);
 //   const s = "" + (seconds % 60 | 0);

@@ -127,7 +127,7 @@ import { startMusic, stopMusic } from "./music";
 import { drawScreenDimming } from "./screen_dimming";
 import { doLevelUpParticles } from "./levelup_particles";
 import { updateWeatherColors, updateWeatherParticles } from "./weather";
-import { TEXT_DATA } from "./strings";
+import { TEXT_DATA_0 } from "./strings";
 
 let mainMenuActive = 1;
 let mainMenuTime = 0;
@@ -340,7 +340,7 @@ const updateLevelProgress = () => {
 
 const updateHitCounter = (entity: Entity) => {
   if (entity.hit > 0) {
-    entity.hit = max(0, entity.hit - rawDeltaTime * 8);
+    entity.hit = max(0, entity.hit - rawDeltaTime * 4);
   }
 };
 
@@ -1546,7 +1546,7 @@ const drawSlotArray = (
       ctx.globalAlpha = 0.3 + slot.attackTimer / 2;
       ctx.fillRect(-sz / 2, -sz / 2, sz, sz);
       ctx.globalAlpha = 1;
-      drawIcon(0, 0, TEXT_DATA[0][slot.type], 15);
+      drawIcon(0, 0, TEXT_DATA_0[slot.type], 15);
       drawText(8, -4, slot.level + 1, "#fff", 8);
       ctx.restore();
     }
