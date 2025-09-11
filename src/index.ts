@@ -19,6 +19,8 @@ import {
   color_debug_red,
   ColorId,
   COLORS,
+  CSS_BLACK,
+  CSS_WHITE,
 } from "./colors";
 import { DEBUG_RADIUS, WORLD_SCALE_Y } from "./const";
 import { fillCircle, fillWorldCircle } from "./draw";
@@ -130,6 +132,7 @@ import { doLevelUpParticles } from "./levelup_particles";
 import { updateWeatherColors, updateWeatherParticles } from "./weather";
 import { TEXT_DATA_0 } from "./strings";
 import { initZZFX } from "./zzfx";
+import { drawDebugStats } from "./debug";
 
 const initMain = () => {
   initZZFX();
@@ -367,7 +370,7 @@ const addCatHitParticles = (n: number) => {
       va: 1,
       t: 0,
       maxTime: 0.05 + 0.5 * random(),
-      color: "#000",
+      color: CSS_BLACK,
       scale: 0.1 + 0.3 * random(),
       sy: 1,
       damp: 9,
@@ -742,15 +745,15 @@ const drawCat = (cat: Cat) => {
         fillCircle(-3 - off, 5, 2, cc);
         ctx.fillRect(-3 - off, 3, 6, 1);
       } else {
-        fillCircle(3 - off, 5, 2, "#fff");
-        fillCircle(-3 - off, 5, 2, "#fff");
-        fillCircle(3 - off, 5, 0.5, "#000");
-        fillCircle(-3 - off, 5, 0.5, "#000");
+        fillCircle(3 - off, 5, 2, CSS_WHITE);
+        fillCircle(-3 - off, 5, 2, CSS_WHITE);
+        fillCircle(3 - off, 5, 0.5, CSS_BLACK);
+        fillCircle(-3 - off, 5, 0.5, CSS_BLACK);
       }
     } else {
       ctx.beginPath();
       ctx.lineWidth = 1;
-      ctx.strokeStyle = "#fff";
+      ctx.strokeStyle = CSS_WHITE;
       ctx.moveTo(-2.5 - off - 1, 5 - 1);
       ctx.lineTo(-2.5 - off + 1, 5 + 1);
       ctx.moveTo(-2.5 - off + 1, 5 - 1);
@@ -972,14 +975,14 @@ let update = (_T: number) => {
     ctx.save();
     ctx.translate(gameWidth / 2, (st * gameHeight) / 2 - 120);
     // ctx.rotate(sin(time * 9) * 0.1);
-    drawText(0, 0, "Cat Survivors", "#fff", 24 + 2 * sin(time * 8));
+    drawText(0, 0, "Cat Survivors", CSS_WHITE, 24 + 2 * sin(time * 8));
     ctx.restore();
     if (sin(time * 8) >= 0) {
       drawText(
         gameWidth / 2,
         gameHeight / 2 + 100 + ((1 - st) * gameHeight) / 2,
         "TAP TO START",
-        "#fff",
+        CSS_WHITE,
         15
       );
     }
@@ -1021,7 +1024,7 @@ const drawEndScreen = (
     ctx.fillStyle = "#888";
     ctx.fillStyle = css_rgba(COLORS[ColorId.White], 0.2);
     ctx.fillRect(-80, 130 + hst - 20, 160, 30);
-    drawText(0, 130 + hst, "TAP TO CONTINUE", "#fff", 16 + sin(time * 4));
+    drawText(0, 130 + hst, "TAP TO CONTINUE", CSS_WHITE, 16 + sin(time * 4));
     drawStats(st);
     if (t >= 1 && isAnyKeyDown()) {
       resetLevel();
@@ -1270,27 +1273,27 @@ const drawEnemy = (enemy: Enemy) => {
       if (enemy.variation === 2) {
         ctx.save();
         ctx.rotate(-0.3 - 0.1 * cos(enemy.moveTime));
-        ctx.fillStyle = "#000";
+        ctx.fillStyle = CSS_BLACK;
         ctx.beginPath();
         ctx.ellipse(0, -1, 1, 0.4, 0, 0, TAU);
         ctx.fillRect(-0.4, -2, 0.8, 1);
         ctx.fill();
-        ctx.fillStyle = "#fff";
+        ctx.fillStyle = CSS_WHITE;
         ctx.fillRect(-0.3, -1.9, 0.1, 0.7);
         ctx.restore();
-        ctx.fillStyle = "#fff";
+        ctx.fillStyle = CSS_WHITE;
         ctx.fillRect(0, -0.6, 0.7, 0.1);
       }
-      fillCircle(0, -0.5, 0.3, "#fff");
-      fillCircle(0.7, -0.7, 0.3, "#fff");
-      fillCircle(0, -0.5, 0.2, "#000");
-      fillCircle(0.7, -0.7, 0.2, "#000");
-      // ctx.fillStyle = "#fff";
+      fillCircle(0, -0.5, 0.3, CSS_WHITE);
+      fillCircle(0.7, -0.7, 0.3, CSS_WHITE);
+      fillCircle(0, -0.5, 0.2, CSS_BLACK);
+      fillCircle(0.7, -0.7, 0.2, CSS_BLACK);
+      // ctx.fillStyle = CSS_WHITE;
       // ctx.beginPath();
       // ctx.arc(0, -0.5, 0.3, 0, TAU);
       // ctx.arc(0.7, -0.7, 0.3, 0, TAU);
       // ctx.fill();
-      // ctx.fillStyle = "#000";
+      // ctx.fillStyle = CSS_BLACK;
       // ctx.beginPath();
       // ctx.arc(0, -0.5, 0.2, 0, TAU);
       // ctx.arc(0.7, -0.7, 0.2, 0, TAU);
@@ -1335,7 +1338,7 @@ const drawEnemy = (enemy: Enemy) => {
       ctx.fill();
 
       fillCircle(1, 0, 0.1, "pink");
-      fillCircle(0.6, -0.4, 0.1, "#000");
+      fillCircle(0.6, -0.4, 0.1, CSS_BLACK);
 
       ctx.restore();
     } else {
@@ -1384,8 +1387,8 @@ const drawEnemy = (enemy: Enemy) => {
     ctx.fill();
     ctx.restore();
     fillCircle(0, 0.5, 2, calcBaseColor(enemy.color, enemy.hit, 0.3));
-    fillCircle(-1, 1 + ts / 2, 0.75, "#000");
-    fillCircle(1, 1 + ts / 2, 0.75, "#000");
+    fillCircle(-1, 1 + ts / 2, 0.75, CSS_BLACK);
+    fillCircle(1, 1 + ts / 2, 0.75, CSS_BLACK);
   } else if (enemy.enemyType === EnemyType.Snake) {
     ctx.translate(enemy.x, enemy.y * WORLD_SCALE_Y - 10 * sin(rt * PI));
     const c2 = easeQuadOut(enemy.hit);
@@ -1395,8 +1398,8 @@ const drawEnemy = (enemy: Enemy) => {
     ctx.scale(scale * sign(cat1.x - enemy.x), scale);
     ctx.save();
 
-    fillCircle(5, -(6 - 6 * rt) + off / 2, 0.75, "#000");
-    fillCircle(5, -(6 - 6 * rt) + off / 2, 0.25, "#fff");
+    fillCircle(5, -(6 - 6 * rt) + off / 2, 0.75, CSS_BLACK);
+    fillCircle(5, -(6 - 6 * rt) + off / 2, 0.25, CSS_WHITE);
 
     ctx.beginPath();
     ctx.lineJoin = "round";
@@ -1430,8 +1433,8 @@ const drawEnemy = (enemy: Enemy) => {
     ctx.strokeStyle = calcBaseColor(enemy.color, enemy.hit);
     ctx.stroke();
 
-    fillCircle(5 + 1, -(6 - 6 * rt) + off, 0.75, "#000");
-    fillCircle(5 + 1, -(6 - 6 * rt) + off, 0.25, "#fff");
+    fillCircle(5 + 1, -(6 - 6 * rt) + off, 0.75, CSS_BLACK);
+    fillCircle(5 + 1, -(6 - 6 * rt) + off, 0.25, CSS_WHITE);
 
     ctx.restore();
   }
@@ -1521,21 +1524,11 @@ const drawXpBar = () => {
     ctx.stroke();
   }
 
-  drawText(w / 2, 3, "LVL " + (level + 1), "#fff", 8, 1);
-  drawText(w, 16, "☠️" + frags, "#fff", 8, 2);
-  drawText(w / 2, 16, formatMMSS(playTime), "#fff", 10);
-  drawSlotArray(
-    8,
-    20,
-    slots.filter((x) => !getCharItemPassive(x.type)),
-    getStat(StatKey.WeaponSlots)
-  );
-  drawSlotArray(
-    8,
-    40,
-    slots.filter((x) => getCharItemPassive(x.type)),
-    getStat(StatKey.PassiveSlots)
-  );
+  drawText(w / 2, 3, "LVL " + (level + 1), CSS_WHITE, 8, 1);
+  drawText(w, 16, "☠️" + frags, CSS_WHITE, 8, 2);
+  drawText(w / 2, 16, formatMMSS(playTime), CSS_WHITE, 10);
+  drawSlotArray(8, 20, 0);
+  drawSlotArray(8, 40, 1);
   drawDebugStats();
   ctx.restore();
 };
@@ -1543,24 +1536,23 @@ const drawXpBar = () => {
 const drawSlotArray = (
   x: number,
   y: number,
-  slots: SlotInstance[],
-  n: number
+  passive: number,
+  i = 0,
+  sz = 16
 ) => {
-  for (let i = 0; i < n; ++i) {
-    const slot = slots[i];
-    if (slot) {
-      const sz = 16;
+  for (let slot of slots) {
+    if (getCharItemPassive(slot.type) == passive) {
       ctx.save();
-      const px = x + (sz + 4) * i;
-      ctx.translate(px, y);
+      ctx.translate(x + (sz + 4) * i, y);
       ctx.rotate(-0.1 * sin(i + rawTime * 5));
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = CSS_WHITE;
       ctx.globalAlpha = 0.3 + slot.attackTimer / 2;
       ctx.fillRect(-sz / 2, -sz / 2, sz, sz);
       ctx.globalAlpha = 1;
       drawIcon(0, 0, TEXT_DATA_0[slot.type], 15);
-      drawText(8, -4, slot.level + 1, "#fff", 8);
+      drawText(8, -4, slot.level + 1, CSS_WHITE, 8);
       ctx.restore();
+      ++i;
     }
   }
 };
@@ -2240,91 +2232,6 @@ const handleCheats = () => {
   }
 };
 
-const drawDebugStats = () => {
-  if (__LOCAL_DEV_SERVER__) {
-    let px = 0;
-    let py = 80;
-    const dy = 10;
-    drawText(px, py, "max hp: " + getStat(StatKey.Hp), "#fff", 8, 0);
-    py += dy;
-    drawText(px, py, "+xp: " + getStat(StatKey.Xp), "#fff", 8, 0);
-    py += dy;
-    drawText(px, py, "Armor: " + getStat(StatKey.Armor), "#fff", 8, 0);
-    py += dy;
-    drawText(px, py, "Area: " + getStat(StatKey.DamageRadius), "#fff", 8, 0);
-    py += dy;
-    drawText(px, py, "Damage: " + getStat(StatKey.Damage), "#fff", 8, 0);
-    py += dy;
-    drawText(
-      px,
-      py,
-      "Bullet speed: " + getStat(StatKey.BulletSpeed),
-      "#fff",
-      8,
-      0
-    );
-    py += dy;
-    drawText(
-      px,
-      py,
-      "Extra proj: " + getStat(StatKey.Projectile),
-      "#fff",
-      8,
-      0
-    );
-    py += dy;
-    drawText(
-      px,
-      py,
-      "Regen " + getStat(StatKey.Regen) + " per second",
-      "#fff",
-      8,
-      0
-    );
-    py += dy;
-    drawText(
-      px,
-      py,
-      "Speed mod weapon " + getStat(StatKey.FireRate),
-      "#fff",
-      8,
-      0
-    );
-    py += dy;
-    drawText(px, py, "Luck " + getStat(StatKey.Luck), "#fff", 8, 0);
-    py += dy;
-    drawText(
-      px,
-      py,
-      "Magnet Radius " + getStat(StatKey.MagnetRadius),
-      "#fff",
-      8,
-      0
-    );
-    py += dy;
-    drawText(
-      px,
-      py,
-      "Passive Slots " + getStat(StatKey.PassiveSlots),
-      "#fff",
-      8,
-      0
-    );
-    py += dy;
-    drawText(
-      px,
-      py,
-      "Weapon Slots " + getStat(StatKey.WeaponSlots),
-      "#fff",
-      8,
-      0
-    );
-    py += dy;
-    drawText(px, py, "Move Speeed " + getStat(StatKey.MoveSpeed), "#fff", 8, 0);
-    py += dy;
-  }
-};
-
 const drawShadows = (
   color = calcBaseColor(COLORS[ColorId.Ground], 0, 0.85)
 ) => {
@@ -2372,7 +2279,7 @@ const updateWinState = (cat = cat2, reachedPrev = winTargetReached) => {
         t: 0,
         va: 0,
         maxTime: 1 + 0.5 * random(),
-        color: "#fff",
+        color: CSS_WHITE,
         type: ParticleType.Hearth,
         rs: 8 * (random() - 0.5),
         vx: 0,
@@ -2396,7 +2303,7 @@ const updateWinState = (cat = cat2, reachedPrev = winTargetReached) => {
           t: 0,
           va: 0,
           maxTime: random(),
-          color: chance() ? "pink" : "#fff",
+          color: chance() ? "pink" : CSS_WHITE,
           type: ParticleType.Smoke,
           vx: 0,
           vy: -100 * random(),

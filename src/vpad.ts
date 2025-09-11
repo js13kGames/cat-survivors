@@ -11,6 +11,7 @@ import {
 } from "./system";
 import { reach } from "./utils";
 import { hypot, TAU } from "./math";
+import { CSS_WHITE } from "./colors";
 
 let vpadStartX = 0;
 let vpadStartY = 0;
@@ -70,11 +71,11 @@ export const drawVPad = (open: number) => {
   const o = open * vPadOpen;
   if (o > 0) {
     ctx.save();
-    ctx.globalAlpha = o * 0.3;
+    ctx.globalAlpha = o / 3;
     ctx.beginPath();
     ctx.arc(vpadStartX, vpadStartY, vPadOpen * R1, 0, TAU);
     ctx.setLineDash([5, 5]);
-    ctx.strokeStyle = "#fff";
+    ctx.strokeStyle = CSS_WHITE;
     ctx.lineWidth = 2;
     ctx.fillStyle = "#333";
     ctx.stroke();
@@ -82,7 +83,7 @@ export const drawVPad = (open: number) => {
     ctx.fill();
     ctx.beginPath();
     ctx.arc(vpadX, vpadY, o * R2, 0, TAU);
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = CSS_WHITE;
     ctx.fill();
     ctx.restore();
   }

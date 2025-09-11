@@ -34,17 +34,6 @@ export const drawGround = (
     }
   }
 
-  // for (let cy = y0; cy <= y1; ++cy) {
-  //   for (let cx = x0; cx <= x1; ++cx) {
-  //     const x = cx << 4;
-  //     const y = cy << 4;
-  //     setSeed((x + (y << 8)) >>> 0);
-  //     if (!(nextInt() & 3)) {
-  //       drawFlower(x, y);
-  //     }
-  //   }
-  // }
-
   if (DEBUG_CAMERA) {
     ctx.strokeStyle = "rgba(0,0,0,0.5)";
     ctx.strokeRect(

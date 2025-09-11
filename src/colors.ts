@@ -14,6 +14,9 @@ export const COLORS: number[] = [
   ,
 ] as number[];
 
+export const CSS_WHITE = "#fff";
+export const CSS_BLACK = "#000";
+
 export const bwColor = (t: number) =>
   css_rgba(lerp_rgb(0, COLORS[ColorId.White], t));
 

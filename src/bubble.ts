@@ -3,6 +3,7 @@ import { WORLD_SCALE_Y } from "./const";
 import { ctx, rawDeltaTime } from "./system";
 import { PI, random, sin } from "./math";
 import { textParticles } from "./entities";
+import { CSS_BLACK } from "./colors";
 
 const getFontStyle = (sz: number) => "bold " + sz + "px sans-serif";
 
@@ -64,9 +65,8 @@ export const drawText = (
   ctx.font = getFontStyle(size);
   ctx.textAlign = ["left", "center", "right"][al] as "center";
   ctx.lineWidth = 2 * (size / 10);
-  ctx.lineJoin = "round";
-  ctx.lineCap = "round";
-  ctx.strokeStyle = "#000";
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.strokeStyle = CSS_BLACK;
   ctx.fillStyle = color;
   ctx.strokeText(str, x + off, y + off);
   ctx.fillText(str, x, y);
@@ -83,7 +83,7 @@ export const drawIcon = (x: number, y: number, text: string, size: number) => {
     img.height = cs;
     ictx.textAlign = "center";
     ictx.font = getFontStyle(cs - 4);
-    // ictx.fillStyle = "#fff";
+    // ictx.fillStyle = CSS_WHITE;
     ictx.filter = "contrast(1.4) drop-shadow(0px 0px 1px #000)";
     ictx.fillText(text, cs / 2, cs * (1 - 11 / 64));
     ictx.drawImage(img, 0, 0);

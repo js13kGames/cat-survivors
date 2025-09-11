@@ -47,6 +47,7 @@ import {
   resetLevelUpParticles,
 } from "./levelup_particles";
 import { TEXT_DATA_3, TEXT_DATA_2, TEXT_DATA_0, TEXT_DATA_1 } from "./strings";
+import { CSS_WHITE } from "./colors";
 
 let rolledUpgrades: CharItem[] = [0, 1, 2];
 let cardPush: number[] = [0, 0, 0];
@@ -249,7 +250,7 @@ const drawStatsChange = (
   }
   if (delta) {
     drawText(-10, 60, baseValue, "#ccc", 8, 2);
-    drawText(-2, 60, "→", "#fff", 10);
+    drawText(-2, 60, "→", CSS_WHITE, 10);
     drawText(6, 60, baseValue + delta, "#3f3", 10, 0);
   }
 };
@@ -290,7 +291,7 @@ const upgradeCard = (
   ctx.scale(scale, scale);
   ctx.beginPath();
   ctx.fillStyle = getCharItemPassive(upgrade) ? "#446" : "#644";
-  ctx.strokeStyle = over ? "#fff" : "#222";
+  ctx.strokeStyle = over ? CSS_WHITE : "#222";
   ctx.roundRect(-w / 2, -h / 2, w, h, 5);
   ctx.fill();
   ctx.lineWidth = 1;
@@ -304,12 +305,12 @@ const upgradeCard = (
       0,
       -h / 2 + 30,
       nextLevel ? "LVL " + nextLvl : "New!",
-      nextLevel ? "#fff" : "#FF0",
+      nextLevel ? CSS_WHITE : "#FF0",
       10
     );
-    drawText(0, -h / 2 + 15, TEXT_DATA_1[upgrade], "#fff", 10);
+    drawText(0, -h / 2 + 15, TEXT_DATA_1[upgrade], CSS_WHITE, 10);
     drawIcon(0, 0, TEXT_DATA_0[upgrade], 40 + sin(rawTime * 8));
-    drawText(0, 48, getEffectText(upgrade, nextLevel), "#fff", 8);
+    drawText(0, 48, getEffectText(upgrade, nextLevel), CSS_WHITE, 8);
     drawStatsChange(upgrade, nextLevel);
 
     if (over && pointerDown && levelUpOpen >= 1) {
@@ -323,7 +324,7 @@ const upgradeCard = (
       }
     }
   } else {
-    drawText(0, -h / 2 + 15, "EMPTY!", "#fff", 10);
+    drawText(0, -h / 2 + 15, "EMPTY!", CSS_WHITE, 10);
     drawIcon(0, 0, "🍆", 40 + sin(rawTime * 8));
   }
 
@@ -457,8 +458,8 @@ export const levelUpScreen = (): void => {
   ctx.translate(gameWidth / 2, gameHeight / 2);
   if (levelUpPausedTime > 0) {
     const s = ((1 - levelUpOpen) * levelUpPausedTime) ** 2;
-    drawText(0, -70, "GET READY", "#fff", (20 + 2 * sin(rawTime * 8)) * s);
-    drawText(0, 70, "TAP TO CONTINUE", "#fff", (13 + sin(rawTime * 4)) * s);
+    drawText(0, -70, "GET READY", CSS_WHITE, (20 + 2 * sin(rawTime * 8)) * s);
+    drawText(0, 70, "TAP TO CONTINUE", CSS_WHITE, (13 + sin(rawTime * 4)) * s);
   }
   if (levelUpOpen > 0) {
     drawText(

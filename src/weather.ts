@@ -1,5 +1,5 @@
 import { visibleX0, visibleX1, visibleY0, visibleY1 } from "./camera";
-import { updateColors } from "./colors";
+import { CSS_WHITE, updateColors } from "./colors";
 import { weatherParticles } from "./entities";
 import { random } from "./math";
 import { ParticleType } from "./particle_types";
@@ -53,7 +53,7 @@ export const updateWeatherParticles = () => {
       va: 1,
       t: 0,
       maxTime: 1 + random(),
-      color: "#fff",
+      color: CSS_WHITE,
       damp: 2,
       scale: random() / 8,
       sy: 1,
