@@ -29,6 +29,7 @@ export const generateLevelUpParticles = (newItemPerc: number) => {
       vx: 100 * (random() - 0.5),
       vy: 100 + random() * 100,
       scale: random() * 4,
+      sy: 1,
     });
     --gen;
   }
@@ -47,6 +48,7 @@ export const generateLevelUpParticles = (newItemPerc: number) => {
       vx: 5 * (random() - 0.5),
       vy: 0,
       scale: 10,
+      sy: 1,
     });
     --lines;
   }

@@ -3,10 +3,19 @@ export const enum ParticleType {
   RoundSpark = 1,
   Smoke = 2,
   Whip = 3,
-  Oval = 4,
-  Hearth = 5,
-  Line = 6,
+  Hearth = 4,
+  Line = 5,
 }
+
+// export const makeParticle = (attrs: Partial<Particle>): Particle =>
+//   ({
+//     color: 0,
+//     va: 0,
+//     t: 0,
+//     scale: 1,
+//     sy: 1,
+//     ...attrs,
+//   } as Particle);
 
 export interface Particle {
   type: ParticleType;
@@ -21,9 +30,8 @@ export interface Particle {
   damp: number;
   maxTime: number;
   color: string;
-  scale?: number;
-  sy?: number;
-  ignoreOcclusion?: number;
+  scale: number;
+  sy: number;
 }
 
 export interface TextParticle {

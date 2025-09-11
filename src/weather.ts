@@ -37,6 +37,7 @@ export const updateWeatherParticles = () => {
       color: "rgba(255,255,100," + random() + ")",
       damp: 2,
       scale: random() / 8,
+      sy: 1,
     });
     --nightParticlesTimer;
   }
@@ -55,6 +56,7 @@ export const updateWeatherParticles = () => {
       color: "#fff",
       damp: 2,
       scale: random() / 8,
+      sy: 1,
     });
     --snowParticlesTimer;
   }
@@ -66,7 +68,6 @@ export const updateWeatherParticles = () => {
       type: ParticleType.Line,
       x: lerp(visibleX0 - 20, visibleX1 + 40, random()),
       y: lerp(visibleY0 - 50, visibleY1, random()),
-      //   y: visibleY0 - 50,
       vx: 75,
       vy: 200,
       r: 0,
@@ -76,6 +77,7 @@ export const updateWeatherParticles = () => {
       color: "rgba(100,255,255," + random() / 4 + ")",
       damp: 2 * random(),
       scale: big / 4,
+      sy: 1,
     });
     --rainParticlesTimer;
   }

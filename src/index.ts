@@ -369,6 +369,7 @@ const addCatHitParticles = (n: number) => {
       maxTime: 0.05 + 0.5 * random(),
       color: "#000",
       scale: 0.1 + 0.3 * random(),
+      sy: 1,
       damp: 9,
     });
   }
@@ -533,17 +534,19 @@ const updateDropsForCat = (cat: Cat) => {
             const a = random() * TAU;
             const d = random() ** 0.5 * 100;
             overlayParticles.push({
+              type: ParticleType.Smoke,
               x: drop.x,
               y: drop.y * WORLD_SCALE_Y - 6,
+              vx: cat.vx + d * cos(a),
+              vy: cat.vy + d * sin(a) * WORLD_SCALE_Y,
               r: random() * TAU,
               damp: 6,
               t: 0,
               va: 0,
               maxTime: 0.1 + random() * 0.2,
               color: calcBaseColor(drop.color, 0.3),
-              type: ParticleType.Smoke,
-              vx: cat.vx + d * cos(a),
-              vy: cat.vy + d * sin(a) * WORLD_SCALE_Y,
+              sy: 1,
+              scale: 1,
             });
           }
         } else {
@@ -1076,18 +1079,20 @@ const drawProjectile = (proj: Projectile) => {
       const y = proj.y * WORLD_SCALE_Y + d * sin(a);
 
       groundParticles.push({
+        type: ParticleType.Smoke,
         x,
         y: y - proj.radius * 2,
+        vx: random() * 10 * (x - proj.x),
+        vy: random() * 10 * (y - proj.y * WORLD_SCALE_Y),
         r: random() * TAU,
         damp: 6,
         t: 0,
         va: 0,
         maxTime: 0.1 + random() * 0.3,
         color: "#F30",
-        type: ParticleType.Smoke,
-        vx: random() * 10 * (x - proj.x),
-        vy: random() * 10 * (y - proj.y * WORLD_SCALE_Y),
+
         scale: sc,
+        sy: 1,
       });
     }
     {
@@ -1097,18 +1102,19 @@ const drawProjectile = (proj: Projectile) => {
       const y = proj.y * WORLD_SCALE_Y + d * sin(a);
 
       overlayParticles.push({
+        type: ParticleType.Smoke,
         x,
         y: y - proj.radius * 2,
+        vx: proj.vx + random() * 10 * (x - proj.x),
+        vy: proj.vy + random() * 10 * (y - proj.y * WORLD_SCALE_Y),
         r: random() * TAU,
         damp: 9,
         t: 0,
         va: 0,
         maxTime: 0.1 + random() * 0.2,
         color: "#F90",
-        type: ParticleType.Smoke,
-        vx: proj.vx + random() * 10 * (x - proj.x),
-        vy: proj.vy + random() * 10 * (y - proj.y * WORLD_SCALE_Y),
         scale: sc,
+        sy: 1,
       });
     }
     // ctx.save();
@@ -1602,6 +1608,8 @@ const splatHitParticles = (obj: EntityBase, color: string, n: number) => {
       maxTime: 0.05 + 0.3 * random(),
       color: color,
       damp: 1,
+      scale: 1,
+      sy: 1,
     });
   }
 };
@@ -1667,6 +1675,8 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
           color: "#fe9",
           damp: 1,
           va: 0,
+          scale: 1,
+          sy: 1,
         });
       }
     } else {
@@ -1684,18 +1694,19 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
       const a = random() * TAU;
       const d = random() * 100;
       overlayParticles.push({
+        type: ParticleType.Smoke,
         x: enemy.x,
         y: enemy.y * WORLD_SCALE_Y - 6,
+        vx: d * cos(a),
+        vy: d * sin(a) * WORLD_SCALE_Y - 20,
         r: random() * TAU,
         damp: 4,
         t: 0,
         va: 0,
         maxTime: 0.3 + random() * 0.4,
         color: calcBaseColor(enemy.color, 0, 1),
-        type: ParticleType.Smoke,
-        vx: d * cos(a),
-        vy: d * sin(a) * WORLD_SCALE_Y - 20,
         scale: random() * 0.5 + 0.2,
+        sy: 1,
       });
     }
     playSound(Snd.Noise);
@@ -1743,6 +1754,8 @@ const updateWeapons = () => {
                 color: "#fee",
                 damp: 1,
                 va: 0,
+                scale: 1,
+                sy: 1,
               });
               --slot.burstClip;
               slot.burstTimer = 1;
@@ -1823,6 +1836,7 @@ const updateWeapons = () => {
                 color: "#c96",
                 damp: 0,
                 scale: random() * 0.2 + 0.2,
+                sy: 1,
                 va: 0,
               });
             }
@@ -2115,6 +2129,7 @@ const updateWeapons = () => {
               va: 1,
               t: 0,
               scale: radius / 3,
+              sy: 1,
               maxTime: 0.5,
               color: "rgba(255,255,255,0.5)",
               damp: 2,
@@ -2363,6 +2378,7 @@ const updateWinState = (cat = cat2, reachedPrev = winTargetReached) => {
         vx: 0,
         vy: random() * 100,
         scale: 1 + random(),
+        sy: 1,
       });
       --winParticles;
 
@@ -2385,6 +2401,7 @@ const updateWinState = (cat = cat2, reachedPrev = winTargetReached) => {
           vx: 0,
           vy: -100 * random(),
           scale: random(),
+          sy: 1,
         });
       }
     }
