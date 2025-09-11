@@ -12,7 +12,7 @@
 //   "Bullets,Damage,Bullet Speed,Damage Area,Rate of Fire,Burst Frequency",
 // ].map((x) => x.split`,`);
 
-export const TEXT_DATA_0 = [
+export const TEXT_ICON = [
   "💪",
   "🛡️",
   "🔦",
@@ -37,7 +37,7 @@ export const TEXT_DATA_0 = [
   "💧",
   "🐾",
 ];
-export const TEXT_DATA_1 = [
+export const TEXT_NAME = [
   "Might",
   "Armor",
   "Flashlight",
@@ -62,7 +62,7 @@ export const TEXT_DATA_1 = [
   "Unlucky Drops",
   "Claws",
 ];
-export const TEXT_DATA_2 = [
+export const TEXT_DESC = [
   "Base damage",
   "Armor",
   "Damage Area",
@@ -87,7 +87,7 @@ export const TEXT_DATA_2 = [
   "Trace of Damage",
   "Scratching Around",
 ];
-export const TEXT_DATA_3 = [
+export const TEXT_WEAPON_STAT = [
   "Bullets",
   "Damage",
   "Bullet Speed",

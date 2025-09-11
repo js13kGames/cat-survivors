@@ -46,7 +46,7 @@ import {
   generateLevelUpParticles,
   resetLevelUpParticles,
 } from "./levelup_particles";
-import { TEXT_DATA_3, TEXT_DATA_2, TEXT_DATA_0, TEXT_DATA_1 } from "./strings";
+import { TEXT_WEAPON_STAT, TEXT_DESC, TEXT_ICON, TEXT_NAME } from "./strings";
 import { CSS_WHITE } from "./colors";
 
 let rolledUpgrades: CharItem[] = [0, 1, 2];
@@ -214,11 +214,11 @@ const getEffectText = (
     for (let i = 0; i < upgrade.length; ++i) {
       const value = upgrade[i];
       if (value != null) {
-        return TEXT_DATA_3[i];
+        return TEXT_WEAPON_STAT[i];
       }
     }
   }
-  return TEXT_DATA_2[type];
+  return TEXT_DESC[type];
 };
 
 const applyItem = (
@@ -308,8 +308,8 @@ const upgradeCard = (
       nextLevel ? CSS_WHITE : "#FF0",
       10
     );
-    drawText(0, -h / 2 + 15, TEXT_DATA_1[upgrade], CSS_WHITE, 10);
-    drawIcon(0, 0, TEXT_DATA_0[upgrade], 40 + sin(rawTime * 8));
+    drawText(0, -h / 2 + 15, TEXT_NAME[upgrade], CSS_WHITE, 10);
+    drawIcon(0, 0, TEXT_ICON[upgrade], 40 + sin(rawTime * 8));
     drawText(0, 48, getEffectText(upgrade, nextLevel), CSS_WHITE, 8);
     drawStatsChange(upgrade, nextLevel);
 
@@ -390,14 +390,7 @@ export const openLevelUp = (newItemType: number) => {
       sleepGame(1);
       playSound(Snd.LevelUp1);
       const item = (random() * passiveEffectParams.length) | 0;
-      addTextParticle(
-        cat1.x0,
-        cat1.y0,
-        TEXT_DATA_2[item] + " +1",
-        "#FF0",
-        1,
-        1
-      );
+      addTextParticle(cat1.x0, cat1.y0, TEXT_DESC[item] + " +1", "#FF0", 1, 1);
       addStat(passiveEffectParams[item][0], 1);
     }
   }

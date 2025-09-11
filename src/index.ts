@@ -51,6 +51,7 @@ import {
   resetStats,
   slots,
   xp,
+  XP_MOD,
 } from "./stats";
 import {
   beginFrame,
@@ -107,6 +108,7 @@ import {
   formatMMSS,
   lerp,
   lerp_rgb,
+  pickRandom,
   reach,
 } from "./utils";
 import { drawVPad, updateVPad, vpadDirX, vpadDirY } from "./vpad";
@@ -129,7 +131,7 @@ import { initMusic, startMusic, stopMusic } from "./music";
 import { drawScreenDimming } from "./screen_dimming";
 import { doLevelUpParticles } from "./levelup_particles";
 import { updateWeatherColors, updateWeatherParticles } from "./weather";
-import { TEXT_DATA_0 } from "./strings";
+import { TEXT_ICON } from "./strings";
 import { initZZFX } from "./zzfx";
 import { drawDebugStats } from "./debug";
 
@@ -137,6 +139,7 @@ const initMain = () => {
   initZZFX();
   initSystem();
   initMusic();
+  resetLevel();
   requestAnimationFrame(update);
 };
 
@@ -149,9 +152,6 @@ let winTargetReached: number;
 let winTargetX: number;
 let winTargetY: number;
 let winParticles = 0;
-
-const spawnBox = (x: number, y: number) =>
-  addEnemyObject(x, y, ENEMY_PROTOS[4]);
 
 const describeBaseEnemy = (
   enemyType: EnemyType,
@@ -173,84 +173,6 @@ const describeBossBig = (base: Partial<Enemy>): Enemy =>
     damage: base.damage! * 5,
     dropXp: -1,
   } as Enemy);
-
-const ENEMY_PROTOS: Partial<Enemy>[] = [
-  describeBaseEnemy(EnemyType.Frog, 5, {
-    maxVelocity: 15,
-    deadTimeMax: 3,
-    color: 0x0c663f,
-  }),
-  describeBaseEnemy(EnemyType.Frog, 30, {
-    maxVelocity: 20,
-    deadTimeMax: 3,
-    color: 0x446633,
-    radius: 8,
-  }),
-  describeBaseEnemy(EnemyType.Snowman, 20, {
-    maxVelocity: 20,
-    deadTimeMax: 3,
-    color: COLORS[ColorId.White],
-  }),
-  describeBaseEnemy(EnemyType.Snowman, 30, {
-    maxVelocity: 40,
-    deadTimeMax: 3,
-    radius: 3,
-    damage: 10,
-    color: 0xffffcc,
-    color2: 0xff0000,
-    stroke: 1,
-  }),
-  describeBaseEnemy(EnemyType.Mice, 5, {
-    maxVelocity: 30,
-    deadTimeMax: 3,
-    radius: 3,
-    color: 0xffeedd,
-  }),
-  describeBaseEnemy(EnemyType.Mice, 10, {
-    maxVelocity: 20,
-    deadTimeMax: 3,
-    radius: 5,
-    color: 0x666655,
-  }),
-  describeBaseEnemy(EnemyType.Fly, 5, {
-    maxVelocity: 25,
-    color: 0xcc99cc,
-    color2: COLORS[ColorId.White],
-    collisionLayer: 1,
-  }),
-  describeBaseEnemy(EnemyType.Fly, 10, {
-    maxVelocity: 25,
-    radius: 4,
-    color: 0x333333,
-    color2: 0x999988,
-    collisionLayer: 1,
-  }),
-  describeBaseEnemy(EnemyType.Snake, 20, {
-    maxVelocity: 30,
-    radius: 7,
-    color: 0,
-    color2: 0xffff00,
-  }),
-  describeBaseEnemy(EnemyType.Snake, 5, {
-    maxVelocity: 40,
-    radius: 5,
-    color: 0,
-    color2: 0,
-  }),
-  describeBaseEnemy(EnemyType.Box, 10, {
-    maxVelocity: 0,
-    damage: 0,
-    deadTimeMax: 0.01,
-    color: 0xccaa66,
-  }),
-];
-
-const ENEMY_BOSSES: Partial<Enemy>[] = [
-  describeBossBig(ENEMY_PROTOS[0]),
-  describeBossBig(ENEMY_PROTOS[1]),
-  describeBossBig(ENEMY_PROTOS[2]),
-  { ...describeBossBig(ENEMY_PROTOS[3]), color: 0xff0000 },
-];
 
 const addEnemyObject = (
   x: number,
@@ -289,12 +211,8 @@ const addEnemyObject = (
       (1 + level / 100),
   } as Enemy);
 
-const spawnEnemy = (
-  x: number,
-  y: number,
-  type: number,
-  custom: Enemy = ENEMY_PROTOS[type] as Enemy
-) => addEnemyObject(x, y, custom);
+const spawnEnemy = (x: number, y: number, custom: Partial<Enemy>) =>
+  addEnemyObject(x, y, custom as Enemy);
 
 const resetLevel = () => {
   winActive = 0;
@@ -305,25 +223,311 @@ const resetLevel = () => {
   initEntityArrays();
   resetStats();
   resetLevelUps();
+  activeGenerators = [];
+  {
+    const frog = describeBaseEnemy(EnemyType.Frog, 5, {
+      maxVelocity: 15,
+      deadTimeMax: 3,
+      color: 0x0c663f,
+    });
+    const frog2 = describeBaseEnemy(EnemyType.Frog, 30, {
+      maxVelocity: 20,
+      deadTimeMax: 3,
+      color: 0x446633,
+      radius: 8,
+    });
+    const snowman = describeBaseEnemy(EnemyType.Snowman, 20, {
+      maxVelocity: 20,
+      deadTimeMax: 3,
+      color: COLORS[ColorId.White],
+    });
+    const snowmanYellow = describeBaseEnemy(EnemyType.Snowman, 30, {
+      maxVelocity: 40,
+      deadTimeMax: 3,
+      radius: 3,
+      damage: 10,
+      color: 0xffffcc,
+      color2: 0xff0000,
+      stroke: 1,
+    });
+    const miceSmall = describeBaseEnemy(EnemyType.Mice, 5, {
+      maxVelocity: 30,
+      deadTimeMax: 3,
+      radius: 3,
+      color: 0xffeedd,
+    });
+    const mice = describeBaseEnemy(EnemyType.Mice, 10, {
+      maxVelocity: 20,
+      deadTimeMax: 3,
+      radius: 5,
+      color: 0x666655,
+    });
+    const fly = describeBaseEnemy(EnemyType.Fly, 5, {
+      maxVelocity: 25,
+      color: 0xcc99cc,
+      color2: 0,
+      collisionLayer: 1,
+    });
+    const fly_slow = describeBaseEnemy(EnemyType.Fly, 5, {
+      maxVelocity: 15,
+      color: 0xaaaa99,
+      color2: 0x330000,
+      radius: 7,
+      collisionLayer: 1,
+    });
+    const flyBlack = describeBaseEnemy(EnemyType.Fly, 10, {
+      maxVelocity: 25,
+      radius: 4,
+      color: 0x333333,
+      color2: 0x999988,
+      collisionLayer: 1,
+    });
+    const snakeYellow = describeBaseEnemy(EnemyType.Snake, 20, {
+      maxVelocity: 30,
+      radius: 7,
+      color: 0,
+      color2: 0xffff00,
+    });
+    const snake = describeBaseEnemy(EnemyType.Snake, 5, {
+      maxVelocity: 40,
+      radius: 5,
+      color: 0,
+      color2: 0,
+    });
+    const box = describeBaseEnemy(EnemyType.Box, 5, {
+      maxVelocity: 0,
+      damage: 0,
+      deadTimeMax: 0.01,
+      color: 0xccaa66,
+    });
+
+    const boss_frog = describeBossBig(frog);
+    const boss_fly = describeBossBig(fly);
+    const boss_snowman = describeBossBig(snowman);
+    const boss_snake = describeBossBig({ ...snakeYellow, color: 0xff0000 });
+    const frog_naked = { ...frog, variation: 0 };
+    // const genSimpleWave = (waveRelTime: number, types: Partial<Enemy>[]) => {
+    //   levelEvents.push({
+    //     time: waveRelTime * 60,
+    //     spawnTime: 60,
+    //     enemies: types,
+    //     spawnCount: 40,
+    //   });
+    // };
+    // genSimpleWave(0, [fly]);
+    levelEvents = [
+      // первая коробка
+      {
+        time: 0.3,
+        enemies: [box],
+        dist: 0.5,
+      },
+      // все коробки в игре каждые 20 секунд
+      {
+        time: 0,
+        spawnTime: 60 * 10,
+        spawnCount: (60 * 10) / 20,
+        enemies: [box],
+      },
+      // 0
+      {
+        time: 0,
+        spawnTime: 60,
+        spawnCount: 60,
+        enemies: [fly_slow],
+      },
+      // 1 - босс
+      {
+        time: 60,
+        enemies: [boss_fly],
+      },
+      {
+        time: 60,
+        spawnTime: 60,
+        enemies: [flyBlack, fly_slow, frog_naked],
+        spawnCount: 60,
+      },
+      // 2 - толпы слабых
+      {
+        time: 2 * 60,
+        enemies: [flyBlack, fly, fly_slow, fly_slow, fly_slow],
+        spawnTime: 60,
+        spawnCount: 120,
+      },
+      // 3 - босс маленькая муха
+      {
+        time: 3 * 60,
+        enemies: [describeBossBig(flyBlack)],
+      },
+      // 3 - толпы жаб
+      {
+        time: 3 * 60,
+        spawnTime: 60,
+        spawnCount: 120,
+        enemies: [frog],
+      },
+      // 4 - босс ЖАБА
+      {
+        time: 4 * 60,
+        enemies: [boss_frog],
+      },
+      // 4 - змей
+      {
+        time: 4 * 60,
+        spawnTime: 60,
+        spawnCount: 120,
+        enemies: [snake, snake, snake, snakeYellow],
+      },
+
+      // 5 - босс ЗМЕЯ
+      {
+        time: 5 * 60,
+        enemies: [boss_snake],
+      },
+      // 5 - змеи и толстые жабы, маленькие мухи
+      {
+        time: 5 * 60,
+        spawnTime: 60,
+        spawnCount: 120,
+        enemies: [flyBlack, flyBlack, snakeYellow, frog2],
+      },
+      // 6 - зима
+      {
+        time: 6 * 60,
+        spawnTime: 60,
+        spawnCount: 120,
+        enemies: [snowman],
+      },
+      {
+        time: 6 * 60 + 30,
+        spawnTime: 30,
+        spawnCount: 30,
+        enemies: [snowmanYellow],
+      },
+      {
+        time: 6 * 60 + 30,
+        enemies: [boss_snowman],
+      },
+      // 7 - лето
+      // TODO:
+      {
+        time: 7 * 60,
+        spawnTime: 60,
+        spawnCount: 200,
+        enemies: [mice, miceSmall],
+      },
+      {
+        time: 7 * 60 + 30,
+        enemies: [describeBossBig(mice)],
+      },
+      // 8 - ночь
+      // TODO:
+      {
+        time: 8 * 60,
+        spawnTime: 60,
+        spawnCount: 250,
+        enemies: [snakeYellow, frog2],
+      },
+      {
+        time: 8 * 60 + 30,
+        enemies: [describeBossBig(snowmanYellow)],
+      },
+      // 9 - конец (всех навалить)
+      {
+        time: 9 * 60,
+        spawnTime: 60,
+        spawnCount: 300,
+        enemies: [
+          frog,
+          frog2,
+          snowman,
+          snowmanYellow,
+          snakeYellow,
+          snake,
+          fly,
+          flyBlack,
+          mice,
+          miceSmall,
+        ],
+      },
+      {
+        time: 9 * 60,
+        spawnTime: 60,
+        spawnCount: 3,
+        enemies: [boss_fly, boss_frog, boss_snake, boss_snowman],
+      },
+      // 00:00 -> 01:00
+      // {
+      //   time: 1,
+      //   spawnTime: 1,
+      //   spawnCount: 10,
+      //   enemies: [fly],
+      // },
+      // {
+      //   time: 10,
+      //   spawnTime: 40,
+      //   spawnCount: 30,
+      //   enemies: [miceSmall, fly],
+      // },
+      // {
+      //   time: 30,
+      //   spawnTime: 30,
+      //   spawnCount: 30,
+      //   enemies: [frog, fly],
+      // },
+      // {
+      //   time: 60,
+      //   spawnTime: 0,
+      //   spawnCount: 1,
+      //   enemies: [boss_frog],
+      // },
+      // {
+      //   time: 60,
+      //   spawnTime: 1,
+      //   spawnCount: 30,
+      //   enemies: [frog],
+      // },
+
+      // rest of the game until win
+      // {
+      //   time: 60 + 30,
+      //   spawnTime: 60 * 10 - 30 - 60,
+      //   spawnCount: 600,
+      //   enemies: [
+      //     frog,
+      //     frog2,
+      //     snowman,
+      //     snowmanYellow,
+      //     snakeYellow,
+      //     snake,
+      //     fly,
+      //     flyBlack,
+      //     mice,
+      //     miceSmall,
+      //   ],
+      // },
+      // {
+      //   time: 60 * 2,
+      //   spawnTime: 8 * 60,
+      //   spawnCount: 8,
+      //   enemies: [boss_fly, boss_frog, boss_snake, boss_snowman],
+      // },
+    ];
+  }
 };
 
 const startLevel = () => {
   startMusic();
-  timeToNextBoss = 60;
-  timeGenerateEnemy = 0;
-  timeToNextBox = 30;
   mainMenuActive = 0;
-  for (let i = 0; i < 16; ++i) {
-    const a = random() * TAU;
-    const d = 50 + i * 32;
-    spawnEnemy(cat1.x + d * cos(a), cat1.y + d * sin(a), 1);
-  }
-  {
-    const a = random() * TAU;
-    const d = 100;
-    spawnBox(cat1.x + d * cos(a), cat1.y + d * sin(a));
-  }
   // spawnEnemy(cat.x + 100, cat.y + 100, 1);
+  for (let i = 0; i < 20; ++i) {
+    // for (let i = 0; i < getNextLevelXp() / XP_MOD; ++i) {
+    // cat1.x0 + 30 * (0.5 - random()),
+    //   cat1.y0 + 100 + 30 * (0.5 - random()),
+    const a = random() * TAU;
+    const d = 50 + 100 * random();
+    addDropItem(cat1.x0 + d * cos(a), cat1.y0 + d * sin(a), DropItem.Xp, 1);
+  }
   pickCharItem(CharItem.MilkGun);
 
   // for (let i = 0; i < 55; ++i) {
@@ -332,79 +536,136 @@ const startLevel = () => {
   // addPlayTime(9 * 60, 60 * 10);
 };
 
-resetLevel();
+let activeGenerators: Generator[];
+let levelEvents: LevelEvent[];
 
-let timeGenerateEnemy: number;
-let timeToNextBoss: number;
-let timeToNextBox: number;
+interface LevelEvent {
+  time: number;
+  enemies: Partial<Enemy>[];
+  spawnCount?: number;
+  spawnTime?: number;
+  dist?: number;
+}
+
+interface Generator {
+  t: number;
+  // timeMax / count
+  period: number;
+  timeAcc: number;
+  enemies: Partial<Enemy>[];
+}
+
+const startGenerator = (
+  time: number,
+  count: number,
+  enemies: Partial<Enemy>[]
+) =>
+  activeGenerators.push({
+    t: time,
+    period: time / count,
+    timeAcc: 0,
+    enemies,
+  });
 
 const updateLevelProgress = () => {
-  const visibleDist =
-    hypot(visibleX1 - visibleX0, visibleY1 - visibleY0) / 2 + 45;
-  timeToNextBoss -= dt;
+  const visibleDist = hypot(visibleX1 - visibleX0, visibleY1 - visibleY0) / 2;
 
-  if (timeToNextBoss <= 0) {
-    const type = (((playTime - 10) / 60) | 0) % (ENEMY_PROTOS.length - 1);
-    for (let i = 0; i < 20 + level * 2; ++i) {
-      const a = random() * TAU;
-      const d = visibleDist + random() * 100;
-      spawnEnemy(cat1.x + d * cos(a), cat1.y + d * sin(a), type);
-    }
-    {
-      const a = random() * TAU;
-      const d = visibleDist + random() * 100;
-      spawnEnemy(
-        cat1.x + d * cos(a),
-        cat1.y + d * sin(a),
-        type,
-        describeBossBig(ENEMY_PROTOS[type])
-      );
-    }
-
-    timeToNextBoss = 120 - (60 * level) / 100;
-    timeGenerateEnemy = 30;
-  }
-
-  timeToNextBox -= dt;
-  if (timeToNextBox <= 0) {
-    timeToNextBox = 20;
-    {
-      const a = random() * TAU;
-      const d = visibleDist + random() * 100;
-      spawnBox(cat1.x + d * cos(a), cat1.y + d * sin(a));
+  for (const ev of levelEvents) {
+    if (playTime >= ev.time) {
+      if (ev.spawnTime) {
+        startGenerator(ev.spawnTime, ev.spawnCount || 1, ev.enemies);
+      } else {
+        const a = random() * TAU;
+        const d = visibleDist * (ev.dist || 1);
+        const x = cat1.x + d * cos(a);
+        const y = cat1.y + d * sin(a);
+        for (let i = 0; i < (ev.spawnCount || 1); ++i) {
+          spawnEnemy(x + random(), y + random(), pickRandom(ev.enemies));
+        }
+      }
     }
   }
 
-  timeGenerateEnemy -= dt * (1 + level / 10);
-  if (timeGenerateEnemy <= 0) {
-    // timeGenerateEnemy = 5 / (level + 1);
-
-    // if (playTime > 8) {
-    const a = random() * TAU;
-    const d = visibleDist + random() * 100;
-
-    if (playTime > 9 * 60) {
+  activeGenerators = activeGenerators.filter((gen) => gen.t > 0);
+  levelEvents = levelEvents.filter((ev) => playTime < ev.time);
+  for (const gen of activeGenerators) {
+    gen.t -= dt;
+    let n = ((gen.timeAcc += dt) / gen.period) | 0;
+    gen.timeAcc -= gen.period * n;
+    while (n-- > 0) {
+      const a = random() * TAU;
+      const d = visibleDist;
       spawnEnemy(
         cat1.x + d * cos(a),
         cat1.y + d * sin(a),
-        (random() * (ENEMY_PROTOS.length - 1)) | 0
+        pickRandom(gen.enemies)
       );
-      timeGenerateEnemy = 0.3;
-    } else {
-      spawnEnemy(
-        cat1.x + d * cos(a),
-        cat1.y + d * sin(a),
-        ((playTime / 60) | 0) % (ENEMY_PROTOS.length - 1)
-      );
-      timeGenerateEnemy = 1;
     }
-    // spawnBox(cat.x + d * cos(a), cat.y + d * sin(a));
-    // }
   }
 
   if (playTime >= 60 * 10) {
     win();
   }
+
+  // timeToNextBoss -= dt;
+  // if (timeToNextBoss <= 0) {
+  //   const type = (((playTime - 10) / 60) | 0) % (ENEMY_PROTOS.length - 1);
+  //   for (let i = 0; i < 20 + level * 2; ++i) {
+  //     const a = random() * TAU;
+  //     const d = visibleDist + random() * 100;
+  //     spawnEnemy(cat1.x + d * cos(a), cat1.y + d * sin(a), type);
+  //   }
+  //   {
+  //     const a = random() * TAU;
+  //     const d = visibleDist + random() * 100;
+  //     spawnEnemy(
+  //       cat1.x + d * cos(a),
+  //       cat1.y + d * sin(a),
+  //       type,
+  //       describeBossBig(ENEMY_PROTOS[type])
+  //     );
+  //   }
+
+  //   timeToNextBoss = 120 - (60 * level) / 100;
+  //   timeGenerateEnemy = 30;
+  // }
+
+  // timeToNextBox -= dt;
+  // if (timeToNextBox <= 0) {
+  //   timeToNextBox = 20;
+  //   {
+  //     const a = random() * TAU;
+  //     const d = visibleDist + random() * 100;
+  //     spawnBox(cat1.x + d * cos(a), cat1.y + d * sin(a));
+  //   }
+  // }
+
+  // timeGenerateEnemy -= dt * (1 + level / 10);
+  // if (timeGenerateEnemy <= 0) {
+  //   // timeGenerateEnemy = 5 / (level + 1);
+
+  //   // if (playTime > 8) {
+  //   const a = random() * TAU;
+  //   const d = visibleDist + random() * 100;
+
+  //   if (playTime > 9 * 60) {
+  //     spawnEnemy(
+  //       cat1.x + d * cos(a),
+  //       cat1.y + d * sin(a),
+  //       (random() * (ENEMY_PROTOS.length - 1)) | 0
+  //     );
+  //     timeGenerateEnemy = 0.3;
+  //   } else {
+  //     spawnEnemy(
+  //       cat1.x + d * cos(a),
+  //       cat1.y + d * sin(a),
+  //       ((playTime / 60) | 0) % (ENEMY_PROTOS.length - 1)
+  //     );
+  //     timeGenerateEnemy = 1;
+  //   }
+  //   // spawnBox(cat.x + d * cos(a), cat.y + d * sin(a));
+  //   // }
+  // }
 };
 
 const updateHitCounter = (entity: Entity) => {
@@ -1604,7 +1865,31 @@ const drawXpBar = () => {
 
   drawText(w / 2, 3, "LVL " + (level + 1), CSS_WHITE, 8, 1);
   drawText(w, 16, "☠️" + frags, CSS_WHITE, 8, 2);
-  drawText(w / 2, 16, formatMMSS(playTime), CSS_WHITE, 10);
+  if (level) {
+    drawText(w / 2, 16, formatMMSS(playTime), CSS_WHITE, 10);
+  } else {
+    drawText(
+      w / 2,
+      gameHeight / 2 - 120,
+      "Use WASD or Touch to Move",
+      CSS_WHITE,
+      16 + sin(time * 2 + 2)
+    );
+    drawText(
+      w / 2,
+      gameHeight / 2 - 80,
+      "eat green bubbles to level up",
+      CSS_WHITE,
+      16 + sin(time * 2)
+    );
+    drawText(
+      w / 2,
+      gameHeight / 2 - 60,
+      xp / XP_MOD + " of " + getNextLevelXp() / XP_MOD,
+      CSS_WHITE,
+      12 + sin(time)
+    );
+  }
   drawSlotArray(8, 20, 0);
   drawSlotArray(8, 40, 1);
   drawDebugStats();
@@ -1627,7 +1912,7 @@ const drawSlotArray = (
       ctx.globalAlpha = 0.3 + slot.attackTimer / 2;
       ctx.fillRect(-sz / 2, -sz / 2, sz, sz);
       ctx.globalAlpha = 1;
-      drawIcon(0, 0, TEXT_DATA_0[slot.type], 15);
+      drawIcon(0, 0, TEXT_ICON[slot.type], 15);
       drawText(8, -4, slot.level + 1, CSS_WHITE, 8);
       ctx.restore();
       ++i;
@@ -2301,27 +2586,6 @@ const handleCheats = () => {
       levelUpDebug(+(i % 4 === 0));
     }
   } else if (keyboardDown["Digit0"]) {
-    for (let i = 0; i < 50; ++i) {
-      const a = random() * TAU;
-      const d = 100 + random() * 100;
-      spawnEnemy(
-        cat1.x + d * cos(a),
-        cat1.y + d * sin(a),
-        (random() * (ENEMY_PROTOS.length - 1)) | 0
-      );
-    }
-    {
-      const a = random() * TAU;
-      const d = 100 + random() * 100;
-      spawnEnemy(
-        cat1.x + d * cos(a),
-        cat1.y + d * sin(a),
-        (random() * (ENEMY_PROTOS.length - 1)) | 0,
-        describeBossBig(
-          ENEMY_PROTOS[(random() * (ENEMY_PROTOS.length - 1)) | 0]
-        )
-      );
-    }
   }
 };
 

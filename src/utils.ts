@@ -24,6 +24,9 @@ export const shuffle = <T>(array: T[]): void => {
   }
 };
 
+export const pickRandom = <T>(array: T[]): T =>
+  array[(random() * array.length) | 0];
+
 export const easeQuadOut = (t: number) => t * (2 - t);
 
 export const lerp_rgb = (a: number, b: number, t: number) =>

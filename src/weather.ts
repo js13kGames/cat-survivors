@@ -14,10 +14,15 @@ let night = 0;
 let snowing = 0;
 let raining = 0;
 export const updateWeatherColors = () => {
-  raining = smoothstep(0, 5, playTime) - smoothstep(20, 25, playTime);
-  snowing = smoothstep(30, 35, playTime) - smoothstep(55, 60, playTime);
+  raining =
+    smoothstep(2 * 60, 2 * 60 + 5, playTime) -
+    smoothstep(4 * 60 - 5, 4 * 60, playTime);
+  snowing =
+    smoothstep(6 * 60, 6 * 60 + 5, playTime) -
+    smoothstep(7 * 60 - 5, 7 * 60, playTime);
   night =
-    smoothstep(60 + 25, 60 + 30, playTime) - smoothstep(115, 120, playTime);
+    smoothstep(8 * 60, 8 * 60 + 5, playTime) -
+    smoothstep(9 * 60 - 5, 9 * 60, playTime);
   updateColors(night, snowing, raining);
 };
 
