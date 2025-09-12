@@ -1825,7 +1825,9 @@ const drawXpBar = () => {
   }
   drawSlotArray(8, 20, 0);
   drawSlotArray(8, 40, 1);
-  drawDebugStats();
+  if (__LOCAL_DEV_SERVER__) {
+    drawDebugStats();
+  }
   ctx.restore();
 };
 
@@ -1901,7 +1903,7 @@ const splatHitParticles = (obj: EntityBase, color: string, n: number) => {
     });
   }
 };
-const hitEnemy = (enemy: Enemy, damage: number) => {
+const hitEnemy = (enemy: Enemy, damage: number, kickForce = 1) => {
   enemy.hp = max(0, enemy.hp - damage);
   enemy.hit = 1;
   playSound(Snd.Kick);
@@ -1933,7 +1935,7 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
     enemy.vy = enemy.y - cat1.y;
     const l = hypot(enemy.vx, enemy.vy);
     if (l > 0) {
-      const kbv = (random() * 500) / enemy.radius / l;
+      const kbv = (kickForce * (random() * 500)) / enemy.radius / l;
       enemy.vx *= kbv;
       enemy.vy *= kbv;
     }
@@ -2183,7 +2185,7 @@ const updateWeapons = () => {
               vy: 0,
               r: 0,
               t: 0,
-              maxTime: lifeTime,
+              maxTime: lifeTime * 2,
               color: "#012",
               va: 0,
               damp: 0,
@@ -2200,7 +2202,7 @@ const updateWeapons = () => {
               damageRadius: radius,
               damage: damage,
               time: 0,
-              timeMax: lifeTime / 2,
+              timeMax: lifeTime,
               timer: 0,
               period: 0.3,
               damageCount: 100,
@@ -2209,6 +2211,7 @@ const updateWeapons = () => {
               visible: 0,
               gfx: CharItem.SantaWater,
               collisionLayer: 0,
+              kickForce: 0,
             });
             // playSound_noise();
             // slot.burstClip = 0;
@@ -2293,6 +2296,7 @@ const updateWeapons = () => {
               visible: 1,
               gfx: CharItem.Lightning,
               collisionLayer: 0,
+              kickForce: 0,
             });
             --slot.burstClip;
             slot.burstTimer = 1;
@@ -2504,7 +2508,7 @@ const handleCheats = () => {
     addCatXp(getNextLevelXp() - xp);
   } else if (keyboardDown["Digit3"]) {
     for (const enemy of enemies) {
-      hitEnemy(enemy, 100);
+      hitEnemy(enemy, enemy.hp);
     }
   } else if (keyboardDown["Digit4"]) {
     for (const drop of drops) {
@@ -2712,7 +2716,7 @@ const updateProjectiles = () => {
           hypot(proj.x - enemy.x, proj.y - enemy.y) <=
             proj.damageRadius + enemy.radius
         ) {
-          hitEnemy(enemy, proj.damage);
+          hitEnemy(enemy, proj.damage, proj.kickForce);
           if (!--proj.damageCount) {
             proj.time = proj.timeMax;
             break;

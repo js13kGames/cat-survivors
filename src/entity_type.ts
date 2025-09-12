@@ -103,4 +103,5 @@ export interface Projectile extends EntityBase {
   visible: number;
   gfx: number;
   followCat?: ProjectileFollowCat;
+  kickForce?: number;
 }

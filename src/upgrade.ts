@@ -263,14 +263,13 @@ const upgradeCard = (
   scale: number,
   enabled: number
 ) => {
+  if (upgrade == null) return;
   const w = 90;
   const h = 150;
   const tx = (gameWidth - w) / 2 + x;
   const ty = (gameHeight - h) / 2 + y;
   const slot = getSlotWithItem(upgrade);
-  const notEmpty = upgrade != null;
   const over =
-    notEmpty &&
     enabled &&
     pointerX >= tx &&
     pointerY >= ty &&
@@ -287,7 +286,6 @@ const upgradeCard = (
       (+over - cardPush[index]) * 4
   );
   ctx.rotate(0.03 * (index - 1));
-  if (!notEmpty) scale *= 0.75;
   ctx.scale(scale, scale);
   ctx.beginPath();
   ctx.fillStyle = getCharItemPassive(upgrade) ? "#446" : "#644";
@@ -298,34 +296,29 @@ const upgradeCard = (
   ctx.stroke();
   // ctx.fillRect(-w / 2, -h / 2, w, h);
 
-  if (upgrade != null) {
-    const nextLevel = slot ? slot.level + 1 : 0;
-    const nextLvl = nextLevel + levelUpActive;
-    drawText(
-      0,
-      -h / 2 + 30,
-      nextLevel ? "LVL " + nextLvl : "New!",
-      nextLevel ? CSS_WHITE : "#FF0",
-      10
-    );
-    drawText(0, -h / 2 + 15, TEXT_NAME[upgrade], CSS_WHITE, 10);
-    drawIcon(0, 0, TEXT_ICON[upgrade], 40 + sin(rawTime * 8));
-    drawText(0, 48, getEffectText(upgrade, nextLevel), CSS_WHITE, 8);
-    drawStatsChange(upgrade, nextLevel);
+  const nextLevel = slot ? slot.level + 1 : 0;
+  const nextLvl = nextLevel + levelUpActive;
+  drawText(
+    0,
+    -h / 2 + 30,
+    nextLevel ? "LVL " + nextLvl : "New!",
+    nextLevel ? CSS_WHITE : "#FF0",
+    10
+  );
+  drawText(0, -h / 2 + 15, TEXT_NAME[upgrade], CSS_WHITE, 10);
+  drawIcon(0, 0, TEXT_ICON[upgrade], 40 + sin(rawTime * 8));
+  drawText(0, 48, getEffectText(upgrade, nextLevel), CSS_WHITE, 8);
+  drawStatsChange(upgrade, nextLevel);
 
-    if (over && pointerDown && levelUpOpen >= 1) {
-      cardPush[index] = 1;
-    } else if (!pointerIsDown) {
-      if (over && cardPush[index]) {
-        pickCharItem(upgrade);
-        pickLevelUp();
-      } else {
-        cardPush[index] = 0;
-      }
+  if (over && pointerDown && levelUpOpen >= 1) {
+    cardPush[index] = 1;
+  } else if (!pointerIsDown) {
+    if (over && cardPush[index]) {
+      pickCharItem(upgrade);
+      pickLevelUp();
+    } else {
+      cardPush[index] = 0;
     }
-  } else {
-    drawText(0, -h / 2 + 15, "EMPTY!", CSS_WHITE, 10);
-    drawIcon(0, 0, "🍆", 40 + sin(rawTime * 8));
   }
 
   ctx.restore();
@@ -334,8 +327,13 @@ const upgradeCard = (
 const pickLevelUp = () => {
   levelUpActive = 0;
   playSound(Snd.LevelUp1);
-  levelUpPaused = 1;
   cardPush.fill(0);
+  if (levelUpEvents.length) {
+    levelUpOpen = 0;
+    openLevelUp(levelUpEvents.shift()!);
+  } else {
+    levelUpPaused = 1;
+  }
 };
 
 const checkUpgradeIsFine = (charItem: CharItem): boolean => {
@@ -458,7 +456,7 @@ export const levelUpScreen = (): void => {
     drawText(
       0,
       -100 - (gameHeight / 2) * (1 - levelUpOpen) ** 3,
-      newItem ? "REWARDS:" : "NEW LEVEL!",
+      newItem ? "REWARDS!" : "NEW LEVEL!",
       "#ff0",
       20 + 2 * sin(rawTime * 8)
     );
@@ -507,8 +505,8 @@ export const levelUpScreen = (): void => {
       }
     } else {
       generateLevelUpParticles(0);
-      upgradeCard(-110, 0, 0, rolledUpgrades[0], 1, 1);
-      upgradeCard(0, 0, 1, rolledUpgrades[1], 1, 1);
+      upgradeCard(-110, 0, 0, rolledUpgrades[1], 1, 1);
+      upgradeCard(0, 0, 1, rolledUpgrades[0], 1, 1);
       upgradeCard(110, 0, 2, rolledUpgrades[2], 1, 1);
     }
   }
