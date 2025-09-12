@@ -124,7 +124,7 @@ import {
   weatherParticles,
 } from "./entities";
 import { ParticleType } from "./particle_types";
-import { initMusic, startMusic, stopMusic } from "./music";
+import { initMusic, setMusicProgress, startMusic, stopMusic } from "./music";
 import { drawScreenDimming, setScreenDimming } from "./screen_dimming";
 import { doLevelUpParticles } from "./levelup_particles";
 import { updateWeatherColors, updateWeatherParticles } from "./weather";
@@ -1107,6 +1107,7 @@ let update = (_T: number) => {
     if (addPlayTime(dt, 60 * 10)) {
       win();
     }
+    setMusicProgress(playTime);
     updateWeapons();
     updateLevelProgress();
   }

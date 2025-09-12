@@ -1,6 +1,4 @@
-import { random } from "./math";
-import { gammas, getScaleNote } from "./music";
-import { time } from "./system";
+import { getScaleNote } from "./music";
 import { audioContext, zzfx } from "./zzfx";
 
 // old XP = [
@@ -131,7 +129,7 @@ const sounds = [
     0.19,
     0.23,
   ],
-  [, 0, 440, 0.1, 0.3, , 2, 1.9, , , , , , , , , , 0.3, 0.03, , -786],
+  [1 / 4, 0, 440, 0.1, 0.3, , 2, 1.9, , , , , , , , , , 0.3, 0.03, , -786],
 ];
 
 export const enum Snd {
@@ -164,7 +162,7 @@ export const resetSounds = () => (r = []);
 export const playMusicMoment = () => {
   let t = 0;
   for (let i = 0; i < 6; ++i) {
-    playSound(Snd.Note2, gammas[0][[0, 1, 2, 1, 2, 3, 4, 5][i]], t, 0);
+    playSound(Snd.Note2, getScaleNote([0, 1, 2, 1, 2, 3, 4, 5][i]), t, 0);
     t += 0.15;
   }
 };
@@ -186,7 +184,7 @@ export const playMusicMoment2 = () => {
   playSound(Snd.Note, getScaleNote(7), t, 0);
   t += dur;
   for (let i = 0; i < 8; ++i) {
-    playSound(Snd.Note2, gammas[0][[0, 1, 2, 1, 2, 3, 4, 5][i]], t, 0);
+    playSound(Snd.Note2, getScaleNote([0, 1, 2, 1, 2, 3, 4, 5][i]), t, 0);
     t += 0.15;
   }
 };

@@ -1,6 +1,6 @@
 import { audioContext } from "./zzfx";
 import { random } from "./math";
-import { makeArray } from "./utils";
+import { makeArray, smoothstep } from "./utils";
 
 export let musicGain = audioContext.createGain();
 // Chord filter
@@ -22,7 +22,7 @@ export const initMusic = () => {
    STATE
    ========================= */
 let isPlaying: number = 0;
-let tempo = 120; // BPM
+let tempo = 90; // BPM
 const subdivisionsPerBeat = 4; // 16th notes
 const subdivisionsPerBar = 4 * subdivisionsPerBeat; // 16 per bar
 let nextNoteTime = 0;
@@ -35,16 +35,16 @@ const lookahead = 0.3; // schedule 0.3s ahead
    SCALES / CHORDS
    ========================= */
 // const aMinor = ;
-export const gammas = [
-  [0, 2, 4, 5, 7, 9, 10],
-  [0, 2, 3, 5, 7, 8, 10],
-];
-const aMinor = gammas[0];
+// export const gammas = [
+//   [0, 2, 4, 5, 7, 9, 10],
+//   [0, 2, 3, 5, 7, 8, 10],
+// ];
+const aMajor = [0, 2, 4, 5, 7, 9, 10];
 
 const noteFreq = (semitonesFromA4: number) => 440 * 2 ** (semitonesFromA4 / 12);
 
 export const getScaleNote = (scaleIdx: number, octave = 0) =>
-  aMinor[scaleIdx % aMinor.length] + 12 * ((scaleIdx / aMinor.length) | 0);
+  aMajor[scaleIdx % aMajor.length] + 12 * ((scaleIdx / aMajor.length) | 0);
 
 const triadSemis = (rootScaleIdx: number) => {
   return [
@@ -201,29 +201,31 @@ const generateProgression = () => {
 const scheduleAhead = () => {
   const now = audioContext.currentTime;
   while (nextNoteTime < now + lookahead) {
+    const subIdx = subdivisionIndex % subdivisionsPerBar;
     // bar start
-    if (subdivisionIndex % subdivisionsPerBar === 0) {
-      currentChordRoot = progression[barIndex % progression.length];
-      const chordSemis = triadSemis(currentChordRoot);
-      playChordAt(nextNoteTime, chordSemis, 4);
-      barIndex++;
-      if (barIndex % 4 === 0 && random() > 0.7) {
-        generateProgression();
+    if (subIdx === 0) {
+      if (barIndex % 4 === 0) {
+        if (barIndex) {
+          if (random() > 0.7) {
+            currentChordRoot = progression[(barIndex - 1) % progression.length];
+            generateProgression();
+          }
+        }
         drumPattern = random() > 0.5 ? 0 : 1;
       }
+      currentChordRoot = progression[barIndex % progression.length];
+      playChordAt(nextNoteTime, triadSemis(currentChordRoot), 4);
+      ++barIndex;
     }
 
     // drum hits
-    const subIdx = subdivisionIndex % subdivisionsPerBar;
-    const subTime = nextNoteTime;
-
-    if (kickPattern[drumPattern][subIdx]) playKickAt(subTime);
-    if (snarePattern[drumPattern][subIdx]) playSnareAt(subTime);
-    if (hihatPattern[drumPattern][subIdx]) playHatAt(subTime);
+    if (kickPattern[drumPattern][subIdx]) playKickAt(nextNoteTime);
+    if (snarePattern[drumPattern][subIdx]) playSnareAt(nextNoteTime);
+    if (hihatPattern[drumPattern][subIdx]) playHatAt(nextNoteTime);
 
     // advance
     nextNoteTime += 60 / tempo / subdivisionsPerBeat;
-    subdivisionIndex++;
+    ++subdivisionIndex;
   }
 };
 
@@ -255,6 +257,15 @@ export const startMusic = () => {
     schedulerHandle = window.setInterval(scheduleAhead, 25);
     musicGain.gain.value = 0.05;
   }
+};
+
+export const setMusicProgress = (x: number) => {
+  const y = x % (2 * 60);
+  const chordsVol = smoothstep(30, 90, y) - smoothstep(2 * 60 - 5, 2 * 60, y);
+  const bassVol =
+    (smoothstep(0, 30, y) - smoothstep(2 * 60 - 5, 2 * 60, y)) / 2;
+  chordOut.frequency.value = chordsVol * 500;
+  bassOut.gain.value = bassVol;
 };
 
 export const stopMusic = () => {

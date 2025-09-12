@@ -541,7 +541,13 @@ export const levelUpScreen = (): void => {
       upgradeCard(-110, 0, 0, rolledUpgrades[0], 1, 1);
       upgradeCard(0, 0, 1, rolledUpgrades[1], 1, 1);
       upgradeCard(110, 0, 2, rolledUpgrades[2], 1, 1);
-      drawText(0, 110, "CHOOSE AN UPGRADE", "#699", 13 + sin(rawTime * 4));
+      drawText(
+        0,
+        110 + (gameHeight / 2) * (1 - levelUpOpen) ** 3,
+        "CHOOSE AN UPGRADE",
+        "#699",
+        13 + sin(rawTime * 4)
+      );
     }
   }
   ctx.restore();
