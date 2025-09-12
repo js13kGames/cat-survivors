@@ -131,12 +131,15 @@ import { TEXT_ICON } from "./strings";
 import { initZZFX } from "./zzfx";
 import { drawDebugStats } from "./debug";
 
+const doPause = () =>
+  !mainMenuActive && !winActive && cat1.hp && openPauseScreen();
+
 const initMain = () => {
   initZZFX();
   initSystem();
   initMusic();
   resetLevel();
-  onblur = () => !mainMenuActive && !winActive && cat1.hp && openPauseScreen();
+  onblur = doPause;
   requestAnimationFrame(update);
 };
 
@@ -1219,6 +1222,10 @@ let update = (_T: number) => {
   }
   drawXpBar();
   levelUpScreen();
+  if (keyboardDown["Escape"]) {
+    doPause();
+  }
+
   if (mainMenuTime > 0) {
     if (mainMenuIntroTime < 1) {
       ctx.fillStyle = "rgba(0,0,0," + (1 - mainMenuTime ** 3) + ")";

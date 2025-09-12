@@ -93,7 +93,7 @@ export const initSystem = (
 };
 
 export const isAnyKeyDown = () =>
-  pointerDown || Object.keys(keyboardDown).length;
+  pointerDown || Object.entries(keyboardDown).some(([, v]) => v);
 
 export const beginFrame = (_t: number) => {
   // if (_t - rawTime < 1 / 60) return 1;

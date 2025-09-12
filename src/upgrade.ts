@@ -329,6 +329,7 @@ export const openPauseScreen = () => {
     setScreenDimming(1);
     setGameTimeScale(0);
     levelUpPausedTime = levelUpPaused = 1;
+    stopMusic();
   }
 };
 
