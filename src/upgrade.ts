@@ -324,13 +324,20 @@ const upgradeCard = (
   ctx.restore();
 };
 
+export const openPauseScreen = () => {
+  if (!levelUpActive) {
+    setScreenDimming(1);
+    setGameTimeScale(0);
+    levelUpPausedTime = levelUpPaused = 1;
+  }
+};
+
 const pickLevelUp = () => {
   levelUpActive = 0;
   playSound(Snd.LevelUp1);
   cardPush.fill(0);
-  if (levelUpEvents.length) {
+  if (levelUpEvents.length && openLevelUp(levelUpEvents.shift()!)) {
     levelUpOpen = 0;
-    openLevelUp(levelUpEvents.shift()!);
   } else {
     levelUpPaused = 1;
   }
@@ -350,7 +357,7 @@ const checkUpgradeIsFine = (charItem: CharItem): boolean => {
 export const openLevelUpDelayed = (newItemType: number) =>
   levelUpEvents.push(newItemType);
 
-export const openLevelUp = (newItemType: number) => {
+export const openLevelUp = (newItemType: number): number | void => {
   if (!levelUpPaused && !levelUpActive) {
     resetLevelUpParticles();
     cardPush.fill(0);
@@ -384,6 +391,7 @@ export const openLevelUp = (newItemType: number) => {
       playSound(Snd.LevelUp2);
       setScreenDimming(1);
       shakeCamera(0);
+      return 1;
     } else {
       sleepGame(1);
       playSound(Snd.LevelUp1);

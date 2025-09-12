@@ -77,15 +77,11 @@ import {
   levelUpOpen,
   levelUpScreen,
   openLevelUpDelayed,
+  openPauseScreen,
   pickCharItem,
   resetLevelUps,
 } from "./upgrade";
-import {
-  CharItem,
-  getCharItemPassive,
-  StatKey,
-  type SlotInstance,
-} from "./upgrade_types";
+import { CharItem, getCharItemPassive, StatKey } from "./upgrade_types";
 import {
   abs,
   atan2,
@@ -128,7 +124,7 @@ import {
 } from "./entities";
 import { ParticleType } from "./particle_types";
 import { initMusic, startMusic, stopMusic } from "./music";
-import { drawScreenDimming } from "./screen_dimming";
+import { drawScreenDimming, setScreenDimming } from "./screen_dimming";
 import { doLevelUpParticles } from "./levelup_particles";
 import { updateWeatherColors, updateWeatherParticles } from "./weather";
 import { TEXT_ICON } from "./strings";
@@ -140,6 +136,7 @@ const initMain = () => {
   initSystem();
   initMusic();
   resetLevel();
+  onblur = () => !mainMenuActive && !winActive && cat1.hp && openPauseScreen();
   requestAnimationFrame(update);
 };
 
@@ -528,10 +525,12 @@ const startLevel = () => {
       // },
     ];
   }
-  // for (let i = 0; i < 55; ++i) {
-  //   levelUpDebug(+(i % 4 === 0));
-  // }
-  // addPlayTime(9 * 60, 60 * 10);
+  for (let i = 0; i < 55; ++i) {
+    levelUpDebug(+(i % 4 === 0));
+  }
+  const startTime = 9 * 60;
+  addPlayTime(startTime, 60 * 10);
+  levelEvents = levelEvents.filter((ev) => ev.time < playTime);
 };
 
 let activeGenerators: Generator[];
