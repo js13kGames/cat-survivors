@@ -322,7 +322,9 @@ const upgradeCard = (
   drawText(0, 48, getEffectText(upgrade, nextLevel), CSS_WHITE, 8);
   drawStatsChange(upgrade, nextLevel);
 
-  drawText(0, h / 2, "PRESS [" + (index + 1) + "]", "#999", 6);
+  if (enabled) {
+    drawText(0, h / 2, "PRESS [" + (index + 1) + "]", "#999", 6);
+  }
   if (levelUpActive && levelUpOpen >= 1) {
     if (over && pointerDown) {
       cardPush[index] = 1;
