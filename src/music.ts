@@ -34,12 +34,16 @@ const lookahead = 0.3; // schedule 0.3s ahead
 /* =========================
    SCALES / CHORDS
    ========================= */
-// const aMinor = [0, 2, 3, 5, 7, 8, 10];
-const aMinor = [2, 4, 6, 7, 9, 11, 12];
+// const aMinor = ;
+export const gammas = [
+  [0, 2, 4, 5, 7, 9, 10],
+  [0, 2, 3, 5, 7, 8, 10],
+];
+const aMinor = gammas[0];
 
 const noteFreq = (semitonesFromA4: number) => 440 * 2 ** (semitonesFromA4 / 12);
 
-const getScaleNote = (scaleIdx: number, octave = 0) =>
+export const getScaleNote = (scaleIdx: number, octave = 0) =>
   aMinor[scaleIdx % aMinor.length] + 12 * ((scaleIdx / aMinor.length) | 0);
 
 const triadSemis = (rootScaleIdx: number) => {

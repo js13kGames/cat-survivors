@@ -22,7 +22,7 @@ import {
   CSS_BLACK,
   CSS_WHITE,
 } from "./colors";
-import { DEBUG_RADIUS, WORLD_SCALE_Y } from "./const";
+import { DEBUG_RADIUS, TEST_LAST_MINUTE, WORLD_SCALE_Y } from "./const";
 import { fillCircle, fillWorldCircle } from "./draw";
 import { addDropItem, drawDrop } from "./drops";
 import {
@@ -76,6 +76,7 @@ import {
   levelUpDebug,
   levelUpOpen,
   levelUpScreen,
+  openLevelUp,
   openLevelUpDelayed,
   openPauseScreen,
   pickCharItem,
@@ -528,7 +529,7 @@ const startLevel = () => {
       // },
     ];
   }
-  if (__LOCAL_DEV_SERVER__) {
+  if (TEST_LAST_MINUTE) {
     for (let i = 0; i < 55; ++i) {
       levelUpDebug(+(i % 4 === 0));
     }
@@ -551,20 +552,19 @@ interface LevelEvent {
 
 interface Generator {
   t: number;
-  // timeMax / count
   period: number;
   timeAcc: number;
   enemies: Partial<Enemy>[];
 }
 
 const startGenerator = (
-  time: number,
-  count: number,
-  enemies: Partial<Enemy>[]
+  enemies: Partial<Enemy>[],
+  duration: number,
+  count: number = 1
 ) =>
   activeGenerators.push({
-    t: time,
-    period: time / count,
+    t: duration,
+    period: duration / count,
     timeAcc: 0,
     enemies,
   });
@@ -573,7 +573,7 @@ const updateLevelProgress = () => {
   for (const ev of levelEvents) {
     if (playTime >= ev.time) {
       if (ev.spawnTime) {
-        startGenerator(ev.spawnTime, ev.spawnCount || 1, ev.enemies);
+        startGenerator(ev.enemies, ev.spawnTime, ev.spawnCount);
       } else {
         for (let i = 0, a = random() * TAU; i < (ev.spawnCount || 1); ++i) {
           spawnEnemyOutside(pickRandom(ev.enemies), ev.dist, a);
@@ -2518,7 +2518,8 @@ const handleCheats = () => {
     //   hitEnemy(enemy, enemy.hp);
     // }
   } else if (keyboardDown["Digit4"]) {
-    addCatXp(getNextLevelXp() - xp);
+    // addCatXp(getNextLevelXp() - xp);
+    openLevelUp(1);
     // for (const drop of drops) {
     // drop.captured = 1;
     // }

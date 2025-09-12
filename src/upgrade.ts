@@ -1,5 +1,5 @@
 import { addTextParticle, drawIcon, drawText } from "./bubble";
-import { playSound, Snd } from "./sounds";
+import { playMusicMoment, playMusicMoment2, playSound, Snd } from "./sounds";
 import {
   addLevelDebug,
   addStat,
@@ -400,6 +400,7 @@ export const openLevelUp = (newItemType: number): number | void => {
       setGameTimeScale(0);
       newItem = newItemType;
       if (newItemType) {
+        playMusicMoment2();
         for (let i = 0; i < rolledUpgrades.length; ) {
           const type = rolledUpgrades[i];
           if (!getSlotWithItem(type)) {
@@ -409,6 +410,8 @@ export const openLevelUp = (newItemType: number): number | void => {
             break;
           }
         }
+      } else {
+        playMusicMoment();
       }
       playSound(Snd.LevelUp2);
       setScreenDimming(1);
@@ -468,7 +471,7 @@ export const levelUpScreen = (): void => {
 
   levelUpOpen = reach(levelUpOpen, levelUpActive, rawDeltaTime * 4);
   levelUpPausedTime = reach(levelUpPausedTime, levelUpPaused, rawDeltaTime * 4);
-  newItemSpinTime = reach(newItemSpinTime, 1, rawDeltaTime / 8);
+  newItemSpinTime = reach(newItemSpinTime, 1, rawDeltaTime / 7);
   if (levelUpPaused && isAnyKeyDown()) {
     levelUpPaused = 0;
     setGameTimeScale(1);
@@ -522,7 +525,7 @@ export const levelUpScreen = (): void => {
       drawChest(rawTime * 4 + easeQuadOut(newItemSpinTime) * 100);
       ctx.restore();
 
-      if (newItemSpinTime >= 1) {
+      if (r < 0.2) {
         drawText(0, 100, "TAP TO COLLECT", "#0F0", 13 + sin(rawTime * 4));
         if (isAnyKeyDown()) {
           pickCharItem(rolledUpgrades[i % rolledUpgrades.length]);
@@ -538,6 +541,7 @@ export const levelUpScreen = (): void => {
       upgradeCard(-110, 0, 0, rolledUpgrades[0], 1, 1);
       upgradeCard(0, 0, 1, rolledUpgrades[1], 1, 1);
       upgradeCard(110, 0, 2, rolledUpgrades[2], 1, 1);
+      drawText(0, 110, "CHOOSE AN UPGRADE", "#699", 13 + sin(rawTime * 4));
     }
   }
   ctx.restore();

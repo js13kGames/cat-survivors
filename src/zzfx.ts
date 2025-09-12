@@ -10,7 +10,6 @@ export const initZZFX = () => {
   audioBus.connect(audioContext.destination);
 };
 
-// play sound
 export const zzfx = (
   p: number | any = 1,
   k: number | any = 0.05,
@@ -111,5 +110,5 @@ export const zzfx = (
   b = audioContext.createBufferSource();
   b.buffer = p;
   b.connect(audioBus);
-  b.start();
+  return b;
 };

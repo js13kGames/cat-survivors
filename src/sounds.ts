@@ -1,4 +1,7 @@
-import { zzfx } from "./zzfx";
+import { random } from "./math";
+import { gammas, getScaleNote } from "./music";
+import { time } from "./system";
+import { audioContext, zzfx } from "./zzfx";
 
 // old XP = [
 //   0.1,
@@ -104,6 +107,31 @@ const sounds = [
   [1 / 8, , 304, 0.1, 0.3, , 5, 0.1, -46, , , , , , -165],
   // shoot wind
   [, , 150, 0.05, , 0.05, , 1.3, , , , , , 3],
+
+  // note
+  [
+    1 / 2,
+    0,
+    440,
+    ,
+    0.94,
+    0.34,
+    ,
+    0.7,
+    ,
+    ,
+    ,
+    ,
+    0.11,
+    0.2,
+    ,
+    ,
+    ,
+    0.34,
+    0.19,
+    0.23,
+  ],
+  [1 / 2, 0, 440, 0.1, 0.1, , 2, 3.5, , , , , , 0.4, , , 0.17, 0.5, 0.1, , 385],
 ];
 
 export const enum Snd {
@@ -116,24 +144,49 @@ export const enum Snd {
   CatOuch = 6,
   Lightning = 7,
   ShootWind = 8,
+  Note = 9,
+  Note2 = 10,
 }
 
 let r: number[] = [];
 
-export const playSound = (id: number) => {
+export const playSound = (id: number, note = 0, timeOffset = 0, set = 1) => {
   if (!r[id]) {
-    zzfx(...sounds[id]);
-    r[id] = 1;
+    const src = zzfx(...sounds[id]);
+    src.detune.value = note * 100;
+    src.start(audioContext.currentTime + timeOffset);
+    r[id] = set;
   }
 };
 
-export const playSound_getXp = () => playSound(2);
-export const playSound_hit = () => playSound(3);
-
-export const playSound_kick = () => playSound(4);
-
 export const resetSounds = () => (r = []);
 
-export const playSound_noise = () => playSound(5);
+export const playMusicMoment = () => {
+  let t = 0;
+  for (let i = 0; i < 6; ++i) {
+    playSound(Snd.Note2, gammas[0][[0, 1, 2, 1, 2, 3, 4, 5][i]], t, 0);
+    t += 0.15;
+  }
+};
 
-export const playSound_catOuch = () => playSound(6);
+export const playMusicMoment2 = () => {
+  let t = 0;
+  let dur = 0.1;
+  for (let i = 0; i < 24; ++i) {
+    if ([1, 0, 1, 0][i % 4]) playSound(Snd.Kick, 12, t, 0);
+    if ([0, 1, 0, 1][i % 4]) playSound(Snd.ShootWind, 12 - i / 2, t, 0);
+    playSound(Snd.Noise, 12 - (i & 3), t, 0);
+    // if (!(i & 1)) {
+    // const j = i / 2;
+    playSound(Snd.Note, getScaleNote((i % 3) + ((i / 3) | 0)), t, 0);
+    // }
+    t += dur;
+    dur *= 1.055;
+  }
+  playSound(Snd.Note, getScaleNote(7), t, 0);
+  t += dur;
+  for (let i = 0; i < 8; ++i) {
+    playSound(Snd.Note2, gammas[0][[0, 1, 2, 1, 2, 3, 4, 5][i]], t, 0);
+    t += 0.15;
+  }
+};
