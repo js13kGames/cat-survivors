@@ -211,8 +211,18 @@ const addEnemyObject = (
       (1 + level / 100),
   } as Enemy);
 
-const spawnEnemy = (x: number, y: number, custom: Partial<Enemy>) =>
-  addEnemyObject(x, y, custom as Enemy);
+const spawnEnemyOutside = (
+  enemy: Partial<Enemy>,
+  dist = 1,
+  a = random() * TAU,
+  d = dist *
+    (hypot(visibleX1 - visibleX0, visibleY1 - visibleY0) / 2 + enemy.radius!)
+) =>
+  addEnemyObject(
+    cat1.x0 + d * cos(a) + random(),
+    cat1.y0 + (d * sin(a)) / WORLD_SCALE_Y + random(),
+    enemy as Enemy
+  );
 
 const resetLevel = () => {
   winActive = 0;
@@ -224,6 +234,20 @@ const resetLevel = () => {
   resetStats();
   resetLevelUps();
   activeGenerators = [];
+  levelEvents = [];
+};
+
+const startLevel = () => {
+  startMusic();
+  mainMenuActive = 0;
+  // spawnEnemy(cat.x + 100, cat.y + 100, 1);
+  for (let i = 0; i < 20; ++i) {
+    const a = random() * TAU;
+    const d = 50 + 100 * random();
+    addDropItem(cat1.x0 + d * cos(a), cat1.y0 + d * sin(a), DropItem.Xp, 1);
+  }
+  pickCharItem(CharItem.MilkGun);
+
   {
     const frog = describeBaseEnemy(EnemyType.Frog, 5, {
       maxVelocity: 15,
@@ -306,22 +330,12 @@ const resetLevel = () => {
     const boss_snowman = describeBossBig(snowman);
     const boss_snake = describeBossBig({ ...snakeYellow, color: 0xff0000 });
     const frog_naked = { ...frog, variation: 0 };
-    // const genSimpleWave = (waveRelTime: number, types: Partial<Enemy>[]) => {
-    //   levelEvents.push({
-    //     time: waveRelTime * 60,
-    //     spawnTime: 60,
-    //     enemies: types,
-    //     spawnCount: 40,
-    //   });
-    // };
-    // genSimpleWave(0, [fly]);
+
+    // первая коробка x2
+    spawnEnemyOutside(box, 0, random() * TAU, 100);
+    spawnEnemyOutside(box, 0, random() * TAU, 100);
+
     levelEvents = [
-      // первая коробка
-      {
-        time: 0.3,
-        enemies: [box],
-        dist: 0.5,
-      },
       // все коробки в игре каждые 20 секунд
       {
         time: 0,
@@ -514,22 +528,6 @@ const resetLevel = () => {
       // },
     ];
   }
-};
-
-const startLevel = () => {
-  startMusic();
-  mainMenuActive = 0;
-  // spawnEnemy(cat.x + 100, cat.y + 100, 1);
-  for (let i = 0; i < 20; ++i) {
-    // for (let i = 0; i < getNextLevelXp() / XP_MOD; ++i) {
-    // cat1.x0 + 30 * (0.5 - random()),
-    //   cat1.y0 + 100 + 30 * (0.5 - random()),
-    const a = random() * TAU;
-    const d = 50 + 100 * random();
-    addDropItem(cat1.x0 + d * cos(a), cat1.y0 + d * sin(a), DropItem.Xp, 1);
-  }
-  pickCharItem(CharItem.MilkGun);
-
   // for (let i = 0; i < 55; ++i) {
   //   levelUpDebug(+(i % 4 === 0));
   // }
@@ -568,19 +566,13 @@ const startGenerator = (
   });
 
 const updateLevelProgress = () => {
-  const visibleDist = hypot(visibleX1 - visibleX0, visibleY1 - visibleY0) / 2;
-
   for (const ev of levelEvents) {
     if (playTime >= ev.time) {
       if (ev.spawnTime) {
         startGenerator(ev.spawnTime, ev.spawnCount || 1, ev.enemies);
       } else {
-        const a = random() * TAU;
-        const d = visibleDist * (ev.dist || 1);
-        const x = cat1.x + d * cos(a);
-        const y = cat1.y + d * sin(a);
-        for (let i = 0; i < (ev.spawnCount || 1); ++i) {
-          spawnEnemy(x + random(), y + random(), pickRandom(ev.enemies));
+        for (let i = 0, a = random() * TAU; i < (ev.spawnCount || 1); ++i) {
+          spawnEnemyOutside(pickRandom(ev.enemies), ev.dist, a);
         }
       }
     }
@@ -593,79 +585,13 @@ const updateLevelProgress = () => {
     let n = ((gen.timeAcc += dt) / gen.period) | 0;
     gen.timeAcc -= gen.period * n;
     while (n-- > 0) {
-      const a = random() * TAU;
-      const d = visibleDist;
-      spawnEnemy(
-        cat1.x + d * cos(a),
-        cat1.y + d * sin(a),
-        pickRandom(gen.enemies)
-      );
+      spawnEnemyOutside(pickRandom(gen.enemies));
     }
   }
 
   if (playTime >= 60 * 10) {
     win();
   }
-
-  // timeToNextBoss -= dt;
-  // if (timeToNextBoss <= 0) {
-  //   const type = (((playTime - 10) / 60) | 0) % (ENEMY_PROTOS.length - 1);
-  //   for (let i = 0; i < 20 + level * 2; ++i) {
-  //     const a = random() * TAU;
-  //     const d = visibleDist + random() * 100;
-  //     spawnEnemy(cat1.x + d * cos(a), cat1.y + d * sin(a), type);
-  //   }
-  //   {
-  //     const a = random() * TAU;
-  //     const d = visibleDist + random() * 100;
-  //     spawnEnemy(
-  //       cat1.x + d * cos(a),
-  //       cat1.y + d * sin(a),
-  //       type,
-  //       describeBossBig(ENEMY_PROTOS[type])
-  //     );
-  //   }
-
-  //   timeToNextBoss = 120 - (60 * level) / 100;
-  //   timeGenerateEnemy = 30;
-  // }
-
-  // timeToNextBox -= dt;
-  // if (timeToNextBox <= 0) {
-  //   timeToNextBox = 20;
-  //   {
-  //     const a = random() * TAU;
-  //     const d = visibleDist + random() * 100;
-  //     spawnBox(cat1.x + d * cos(a), cat1.y + d * sin(a));
-  //   }
-  // }
-
-  // timeGenerateEnemy -= dt * (1 + level / 10);
-  // if (timeGenerateEnemy <= 0) {
-  //   // timeGenerateEnemy = 5 / (level + 1);
-
-  //   // if (playTime > 8) {
-  //   const a = random() * TAU;
-  //   const d = visibleDist + random() * 100;
-
-  //   if (playTime > 9 * 60) {
-  //     spawnEnemy(
-  //       cat1.x + d * cos(a),
-  //       cat1.y + d * sin(a),
-  //       (random() * (ENEMY_PROTOS.length - 1)) | 0
-  //     );
-  //     timeGenerateEnemy = 0.3;
-  //   } else {
-  //     spawnEnemy(
-  //       cat1.x + d * cos(a),
-  //       cat1.y + d * sin(a),
-  //       ((playTime / 60) | 0) % (ENEMY_PROTOS.length - 1)
-  //     );
-  //     timeGenerateEnemy = 1;
-  //   }
-  //   // spawnBox(cat.x + d * cos(a), cat.y + d * sin(a));
-  //   // }
-  // }
 };
 
 const updateHitCounter = (entity: Entity) => {
@@ -909,12 +835,19 @@ const checkBodyCollision = (a: Entity, b: Entity) => {
     const ny = a.y - b.y;
     const l = hypot(nx, ny);
     const D = a.radius + b.radius;
-    if (l > 0 && l < D) {
-      const pen = (D / l - 1) / 2;
-      a.x += (nx * pen) / a.radius;
-      a.y += (ny * pen) / a.radius;
-      b.x -= (nx * pen) / b.radius;
-      b.y -= (ny * pen) / b.radius;
+    if (l < D) {
+      if (l > 0) {
+        const pen = (D / l - 1) / 2;
+        a.x += (nx * pen) / a.radius;
+        a.y += (ny * pen) / a.radius;
+        b.x -= (nx * pen) / b.radius;
+        b.y -= (ny * pen) / b.radius;
+      } else {
+        a.x += random();
+        a.y += random();
+        b.x -= random();
+        b.y -= random();
+      }
     }
   }
   // const sqrDist = nx * nx + ny * ny;
@@ -1991,17 +1924,19 @@ const hitEnemy = (enemy: Enemy, damage: number) => {
     10
   );
 
-  if (enemy.kickBack <= 0) {
-    enemy.moveTime = 0;
-  }
-  enemy.kickBack = 1;
-  enemy.vx = enemy.x - cat1.x;
-  enemy.vy = enemy.y - cat1.y;
-  const l = hypot(enemy.vx, enemy.vy);
-  if (l > 0) {
-    const kbv = (random() * 500) / enemy.radius / l;
-    enemy.vx *= kbv;
-    enemy.vy *= kbv;
+  if (chance() || !enemy.hp) {
+    if (enemy.kickBack <= 0) {
+      enemy.moveTime = 0;
+    }
+    enemy.kickBack = 1;
+    enemy.vx = enemy.x - cat1.x;
+    enemy.vy = enemy.y - cat1.y;
+    const l = hypot(enemy.vx, enemy.vy);
+    if (l > 0) {
+      const kbv = (random() * 500) / enemy.radius / l;
+      enemy.vx *= kbv;
+      enemy.vy *= kbv;
+    }
   }
 
   if (!enemy.hp) {
