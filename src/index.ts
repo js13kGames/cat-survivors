@@ -528,12 +528,14 @@ const startLevel = () => {
       // },
     ];
   }
-  for (let i = 0; i < 55; ++i) {
-    levelUpDebug(+(i % 4 === 0));
+  if (__LOCAL_DEV_SERVER__) {
+    for (let i = 0; i < 55; ++i) {
+      levelUpDebug(+(i % 4 === 0));
+    }
+    const startTime = 9 * 60;
+    addPlayTime(startTime, 60 * 10);
+    levelEvents = levelEvents.filter((ev) => ev.time < playTime);
   }
-  const startTime = 9 * 60;
-  addPlayTime(startTime, 60 * 10);
-  levelEvents = levelEvents.filter((ev) => ev.time < playTime);
 };
 
 let activeGenerators: Generator[];
@@ -2625,10 +2627,6 @@ const updateEnemies = () => {
       checkBodyCollision(enemy, b);
     }
     checkBodyCollision(enemy, cat1);
-    // if (hasCat2) {
-    //   checkBodyCollision(enemy, cat2);
-    // }
-
     updateHitCounter(enemy);
 
     if (enemy.hp) {
