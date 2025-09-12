@@ -2509,17 +2509,17 @@ const win = () => {
 
 const handleCheats = () => {
   if (keyboardDown["Digit1"]) {
-    addPlayTime(60, 60 * 10);
+    //addPlayTime(60, 60 * 10);
   } else if (keyboardDown["Digit2"]) {
-    addCatXp(getNextLevelXp() - xp);
   } else if (keyboardDown["Digit3"]) {
-    for (const enemy of enemies) {
-      hitEnemy(enemy, enemy.hp);
-    }
+    // for (const enemy of enemies) {
+    //   hitEnemy(enemy, enemy.hp);
+    // }
   } else if (keyboardDown["Digit4"]) {
-    for (const drop of drops) {
-      drop.captured = 1;
-    }
+    addCatXp(getNextLevelXp() - xp);
+    // for (const drop of drops) {
+    // drop.captured = 1;
+    // }
   } else if (keyboardDown["Digit5"]) {
     resetLevel();
   } else if (keyboardDown["Digit6"]) {

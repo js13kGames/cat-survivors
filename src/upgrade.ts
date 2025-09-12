@@ -17,6 +17,9 @@ import {
   gameHeight,
   gameWidth,
   isAnyKeyDown,
+  keyboardDown,
+  keyboardIsDown,
+  keyboardUp,
   pointerDown,
   pointerIsDown,
   pointerX,
@@ -261,7 +264,8 @@ const upgradeCard = (
   index: number,
   upgrade: number,
   scale: number,
-  enabled: number
+  enabled: number,
+  hotkey = "Digit" + (index + 1)
 ) => {
   if (upgrade == null) return;
   const w = 90;
@@ -271,10 +275,19 @@ const upgradeCard = (
   const slot = getSlotWithItem(upgrade);
   const over =
     enabled &&
-    pointerX >= tx &&
-    pointerY >= ty &&
-    pointerX <= tx + w &&
-    pointerY <= ty + h;
+    ((pointerX >= tx &&
+      pointerY >= ty &&
+      pointerX <= tx + w &&
+      pointerY <= ty + h) ||
+      keyboardIsDown[hotkey] | 0);
+
+  //   const over =
+  // enabled &&
+  // ((pointerX >= tx &&
+  //   pointerY >= ty &&
+  //   pointerX <= tx + w &&
+  //   pointerY <= ty + h) ||
+  //   keyboardIsDown["Digit" + (index + 1)]);
 
   ctx.fillStyle = over ? "gray" : "#444";
   ctx.save();
@@ -294,7 +307,6 @@ const upgradeCard = (
   ctx.fill();
   ctx.lineWidth = 1;
   ctx.stroke();
-  // ctx.fillRect(-w / 2, -h / 2, w, h);
 
   const nextLevel = slot ? slot.level + 1 : 0;
   const nextLvl = nextLevel + levelUpActive;
@@ -310,14 +322,21 @@ const upgradeCard = (
   drawText(0, 48, getEffectText(upgrade, nextLevel), CSS_WHITE, 8);
   drawStatsChange(upgrade, nextLevel);
 
-  if (over && pointerDown && levelUpOpen >= 1) {
-    cardPush[index] = 1;
-  } else if (!pointerIsDown) {
-    if (over && cardPush[index]) {
+  drawText(0, h / 2, "PRESS [" + (index + 1) + "]", "#999", 6);
+  if (levelUpActive && levelUpOpen >= 1) {
+    if (over && pointerDown) {
+      cardPush[index] = 1;
+    } else if (!pointerDown) {
+      if (over && cardPush[index]) {
+        pickCharItem(upgrade);
+        pickLevelUp();
+      } else {
+        cardPush[index] = 0;
+      }
+    }
+    if (keyboardUp[hotkey] && levelUpOpen >= 1) {
       pickCharItem(upgrade);
       pickLevelUp();
-    } else {
-      cardPush[index] = 0;
     }
   }
 
@@ -514,8 +533,8 @@ export const levelUpScreen = (): void => {
       }
     } else {
       generateLevelUpParticles(0);
-      upgradeCard(-110, 0, 0, rolledUpgrades[1], 1, 1);
-      upgradeCard(0, 0, 1, rolledUpgrades[0], 1, 1);
+      upgradeCard(-110, 0, 0, rolledUpgrades[0], 1, 1);
+      upgradeCard(0, 0, 1, rolledUpgrades[1], 1, 1);
       upgradeCard(110, 0, 2, rolledUpgrades[2], 1, 1);
     }
   }
