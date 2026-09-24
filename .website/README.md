@@ -1,4 +1,8 @@
 ---
+genres:
+  - roguelike
+  - action
+  - survival
 directors_cut: https://eliasku.win/s/cat-survivors/
 video: https://youtu.be/qy2ndPHUXfs
 post:
