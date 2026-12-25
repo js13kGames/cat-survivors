@@ -3,7 +3,7 @@ genres:
   - roguelike
   - action
   - survival
-directors_cut: https://eliasku.win/s/cat-survivors/
+directors_cut: https://cat-survivors.netlify.app/
 video: https://youtu.be/qy2ndPHUXfs
 post:
   url: https://eliasku.win/blog/cat-survivors-js13k-2025-postmortem/
